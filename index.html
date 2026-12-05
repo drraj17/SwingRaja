@@ -28,8 +28,8 @@
       --rose-bg: rgba(251, 113, 133, 0.14);
       --cyan: #22d3ee;
       --cyan-bg: rgba(34, 211, 238, 0.14);
-      --indigo: #818cf8;
-      --indigo-bg: rgba(129, 140, 248, 0.15);
+      --violet: #a78bfa;
+      --violet-bg: rgba(167, 139, 250, 0.15);
       --orange: #fb923c;
       --orange-bg: rgba(251, 146, 60, 0.14);
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -39,7 +39,6 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     html, body {
       background: var(--bg);
       color: var(--text);
@@ -57,7 +56,7 @@
     .text-emerald { color: var(--emerald-bright); }
     .text-rose { color: var(--rose); }
     .text-cyan { color: var(--cyan); }
-    .text-indigo { color: var(--indigo); }
+    .text-violet { color: var(--violet); }
     .text-muted { color: var(--muted); }
     .text-dim { color: var(--dim); }
 
@@ -82,366 +81,185 @@
       justify-content: space-between;
       gap: 10px;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .brand-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
+      width: 32px; height: 32px; border-radius: 9px;
       background: linear-gradient(135deg, #facc15, #d97706);
       color: #0b0f19;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
     }
-    .brand-title {
-      font-weight: 800;
-      font-size: 15px;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-    }
+    .brand-title { font-weight: 800; font-size: 15px; letter-spacing: -0.02em; white-space: nowrap; }
     .brand-title span { color: var(--gold-bright); }
 
     .desktop-tabs {
-      display: none;
-      align-items: center;
-      gap: 4px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 3px;
-      border-radius: 11px;
+      display: none; align-items: center; gap: 4px;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 3px; border-radius: 11px;
     }
     .desktop-tabs button {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 600;
-      padding: 6px 20px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.15s;
+      background: transparent; border: none; color: var(--muted);
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+      padding: 6px 20px; border-radius: 8px; cursor: pointer; transition: all 0.15s;
     }
     .desktop-tabs button:hover { color: var(--text); }
     .desktop-tabs button.active { background: var(--gold-bright); color: #0b0f19; }
 
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
-      border-radius: 99px;
-      font-size: 10px;
-      font-family: var(--font-mono);
-      font-weight: 700;
-      border: 1px solid var(--border);
-      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 99px;
+      font-size: 10px; font-family: var(--font-mono); font-weight: 700;
+      border: 1px solid var(--border); white-space: nowrap;
     }
-    .status-pill.live {
-      background: var(--emerald-bg);
-      color: var(--emerald-bright);
-      border-color: rgba(16, 185, 129, 0.35);
-    }
-    .status-pill.demo {
-      background: var(--gold-bg);
-      color: var(--gold-bright);
-      border-color: rgba(245, 158, 11, 0.35);
-    }
+    .status-pill.live { background: var(--emerald-bg); color: var(--emerald-bright); border-color: rgba(16, 185, 129, 0.35); }
+    .status-pill.demo { background: var(--gold-bg); color: var(--gold-bright); border-color: rgba(245, 158, 11, 0.35); }
     .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
     .sync-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.15s;
+      width: 34px; height: 34px; border-radius: 9px;
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--text); display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.15s;
     }
     .sync-btn:hover { border-color: var(--gold-bright); color: var(--gold-bright); background: #182235; }
 
     /* ==================== CONTAINER ==================== */
-    .container {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 10px 12px 84px;
-    }
+    .container { max-width: 1380px; margin: 0 auto; padding: 8px 12px 84px; }
     @media (min-width: 768px) {
       .desktop-tabs { display: flex; }
       .bottom-nav { display: none !important; }
-      .container { padding: 14px 20px 36px; }
+      .container { padding: 12px 20px 36px; }
     }
 
-    /* Sticky Filter Bar */
+    /* Sticky Controls Bar */
     .sticky-bar {
-      position: sticky;
-      top: 56px;
-      z-index: 20;
+      position: sticky; top: 56px; z-index: 20;
       background: rgba(11, 15, 25, 0.96);
       backdrop-filter: blur(10px);
-      padding: 10px 0 11px;
-      margin-bottom: 12px;
+      padding: 8px 0 10px; margin-bottom: 12px;
       border-bottom: 1px solid rgba(30, 41, 59, 0.85);
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
+      display: flex; flex-direction: column; gap: 8px;
     }
-
-    .bar-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .bar-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
     .input, .select {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      color: var(--text);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      padding: 7px 10px;
-      outline: none;
-      transition: border-color 0.15s;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text);
+      font-family: var(--font-sans); font-size: 12.5px; padding: 6px 10px;
+      outline: none; transition: border-color 0.15s;
     }
     .input:focus, .select:focus { border-color: var(--gold-bright); }
     .input.mono { font-family: var(--font-mono); }
 
     .seg-group {
-      display: inline-flex;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 3px;
-      gap: 2px;
+      display: inline-flex; background: var(--card);
+      border: 1px solid var(--border); border-radius: 9px;
+      padding: 2px; gap: 2px;
     }
     .seg-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 5px 9px;
-      border-radius: 7px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s;
+      background: transparent; border: none; color: var(--muted);
+      font-size: 11px; font-weight: 700; padding: 5px 8px;
+      border-radius: 7px; cursor: pointer; white-space: nowrap; transition: all 0.15s;
     }
+    .seg-btn:hover { color: var(--text); }
     .seg-btn.active { background: #1e293b; color: var(--text); }
     .seg-btn.active-gold { background: var(--gold-bright); color: #0b0f19; }
 
     .toggle-btn {
-      height: 30px;
-      padding: 0 9px;
-      border-radius: 9px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-      white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      height: 29px; padding: 0 9px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--muted); font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
     }
     .toggle-btn.on { border-color: var(--gold-bright); color: var(--gold-bright); background: var(--gold-bg); }
 
     .edit-screen-btn {
-      height: 30px;
-      padding: 0 11px;
-      border-radius: 9px;
-      background: var(--indigo-bg);
-      border: 1px solid rgba(129, 140, 248, 0.42);
-      color: #c7d2fe;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.15s;
-      white-space: nowrap;
+      height: 29px; padding: 0 11px; border-radius: 8px;
+      background: var(--violet-bg); border: 1px solid rgba(167, 139, 250, 0.42);
+      color: #ddd6fe; font-size: 11px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s; white-space: nowrap;
     }
-    .edit-screen-btn:hover { background: rgba(129, 140, 248, 0.28); border-color: var(--indigo); color: #fff; }
+    .edit-screen-btn:hover { background: rgba(167, 139, 250, 0.28); border-color: var(--violet); color: #fff; }
 
-    /* Filter Chips & Stage Sub-Filter */
-    .chips {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-      align-items: center;
-    }
+    /* Chips */
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; align-items: center; }
     .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 11px;
-      border-radius: 99px;
-      font-size: 12px;
-      font-weight: 600;
-      background: var(--card);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 99px;
+      font-size: 11.5px; font-weight: 600;
+      background: var(--card); color: var(--muted);
+      border: 1px solid var(--border); cursor: pointer; white-space: nowrap; transition: all 0.15s;
     }
     .chip:hover { color: var(--text); border-color: var(--border-hi); }
     .chip.active { background: var(--emerald-bright); color: #0b0f19; border-color: var(--emerald-bright); }
     .chip-cnt {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 99px;
+      font-family: var(--font-mono); font-size: 10px;
+      padding: 1px 5px; border-radius: 99px;
       background: rgba(255, 255, 255, 0.08);
     }
     .chip.active .chip-cnt { background: rgba(11, 15, 25, 0.22); color: #0b0f19; }
 
-    .chip-wl {
-      background: var(--gold-bg);
-      color: var(--gold-bright);
-      border-color: rgba(250, 204, 21, 0.45);
-    }
-    .chip-wl.active {
-      background: linear-gradient(135deg, #facc15, #f59e0b);
-      color: #0b0f19;
-      border-color: #facc15;
-    }
+    .chip-wl { background: var(--gold-bg); color: var(--gold-bright); border-color: rgba(250, 204, 21, 0.4); }
+    .chip-wl.active { background: linear-gradient(135deg, #facc15, #f59e0b); color: #0b0f19; border-color: #facc15; }
+    .chip-add-wl { background: transparent; border: 1px dashed var(--border-hi); color: var(--muted); }
+    .chip-add-wl:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
 
-    /* Stage Sub-Filter Bar */
-    .stage-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding-top: 2px;
-    }
+    /* Stage Sub-Filter */
+    .stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .stage-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 11px;
-      font-weight: 600;
-      background: var(--card-alt);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 8px; font-size: 11px; font-weight: 600;
+      background: var(--card-alt); color: var(--muted);
+      border: 1px solid var(--border); cursor: pointer; white-space: nowrap; transition: all 0.15s;
     }
-    .stage-pill:hover { color: var(--text); border-color: var(--border-hi); }
-    .stage-pill.active {
-      background: var(--indigo-bg);
-      color: #e0e7ff;
-      border-color: var(--indigo);
-    }
+    .stage-pill.active { background: var(--violet-bg); color: #ede9fe; border-color: var(--violet); }
 
     /* Star Button */
     .star-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--dim);
-      font-size: 16px;
-      line-height: 1;
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.15s;
-      flex-shrink: 0;
+      background: transparent; border: 1px solid transparent; color: var(--dim);
+      font-size: 16px; line-height: 1; width: 26px; height: 26px; border-radius: 7px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.15s; flex-shrink: 0;
     }
-    .star-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--gold-bright); }
-    .star-btn.starred {
-      color: var(--gold-bright);
-      background: var(--gold-bg);
-      border-color: rgba(250, 204, 21, 0.3);
-    }
+    .star-btn:hover { background: rgba(255, 255, 255, 0.07); color: var(--gold-bright); }
+    .star-btn.starred { color: var(--gold-bright); background: var(--gold-bg); border-color: rgba(250, 204, 21, 0.35); }
 
     /* Badges */
     .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 7px;
-      border-radius: 99px;
-      font-size: 10px;
-      font-weight: 700;
-      border: 1px solid transparent;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; padding: 2px 7px;
+      border-radius: 99px; font-size: 10px; font-weight: 700;
+      border: 1px solid transparent; white-space: nowrap;
     }
     .b-vcp { background: var(--gold-bg); color: var(--gold-bright); border-color: rgba(250, 204, 21, 0.35); }
-    .b-mybo { background: var(--indigo-bg); color: #c7d2fe; border-color: rgba(129, 140, 248, 0.4); }
+    .b-mybo { background: var(--violet-bg); color: #ddd6fe; border-color: rgba(167, 139, 250, 0.4); }
     .b-ipo { background: var(--cyan-bg); color: var(--cyan); border-color: rgba(34, 211, 238, 0.4); }
     .b-breakout { background: var(--emerald-bg); color: var(--emerald-bright); border-color: rgba(52, 211, 153, 0.4); }
     .b-climbing { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; border-color: rgba(110, 231, 183, 0.45); }
     .b-atpivot { background: var(--orange-bg); color: var(--orange); border-color: rgba(251, 146, 60, 0.4); }
     .b-coiling { background: var(--gold-bg); color: var(--gold-bright); border-color: rgba(250, 204, 21, 0.35); }
-    .b-pocket { background: var(--indigo-bg); color: var(--indigo); border-color: rgba(129, 140, 248, 0.35); }
+    .b-pocket { background: var(--violet-bg); color: var(--violet); border-color: rgba(167, 139, 250, 0.35); }
     .b-vdu { background: var(--cyan-bg); color: var(--cyan); border-color: rgba(34, 211, 238, 0.35); }
     .b-flag { background: var(--orange-bg); color: var(--orange); border-color: rgba(251, 146, 60, 0.35); }
     .b-pos { background: var(--emerald-bg); color: var(--emerald-bright); border-color: rgba(52, 211, 153, 0.32); }
     .b-neg { background: var(--rose-bg); color: var(--rose); border-color: rgba(251, 113, 133, 0.32); }
     .b-muted { background: #1e293b; color: var(--muted); border-color: #334155; }
 
-    /* ==================== CHART FEED GRID ==================== */
-    .chart-feed {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-    @media (min-width: 900px) {
-      .chart-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
+    /* ==================== CHART FEED ==================== */
+    .chart-feed { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 900px) { .chart-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
     .chart-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: border-color 0.15s;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px;
+      display: flex; flex-direction: column; gap: 7px; transition: border-color 0.15s;
     }
     .chart-card:hover { border-color: var(--border-hi); }
-    .chart-card.is-wl { border-color: rgba(245, 158, 11, 0.3); }
+    .chart-card.is-wl { border-color: rgba(245, 158, 11, 0.32); }
 
-    .card-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .card-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .card-sym { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .card-sub { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
@@ -450,230 +268,126 @@
     .card-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 
     .metrics-strip {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 10px;
-      padding: 5px 9px;
-      background: var(--card-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      align-items: center;
+      display: flex; gap: 8px; flex-wrap: wrap; font-size: 10px;
+      padding: 5px 9px; background: var(--card-alt);
+      border: 1px solid var(--border); border-radius: 8px; align-items: center;
+      justify-content: space-between;
     }
+    .m-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .m-item { display: inline-flex; gap: 3px; align-items: baseline; }
 
+    .ema-legend { display: inline-flex; gap: 6px; font-size: 10px; font-weight: 700; align-items: center; }
+
     .canvas-container {
-      position: relative;
-      width: 100%;
-      height: 255px;
-      background: #070b13;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      cursor: pointer;
+      position: relative; width: 100%; height: 255px;
+      background: #070b13; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; cursor: pointer;
     }
     .canvas-container canvas { display: block; width: 100%; height: 100%; }
 
-    .sentinel {
-      text-align: center;
-      padding: 18px;
-      color: var(--dim);
-      font-size: 12px;
-      font-family: var(--font-mono);
-    }
+    .sentinel { text-align: center; padding: 16px; color: var(--dim); font-size: 12px; font-family: var(--font-mono); }
 
-    /* ==================== RETURNS FILTER BUILDER ==================== */
+    /* ==================== RETURNS TAB ==================== */
     .builder-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 12px;
+      display: flex; flex-direction: column; gap: 9px;
     }
     .rule-row {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      flex-wrap: wrap;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 10px;
     }
-    .rule-row .select, .rule-row .input {
-      padding: 5px 8px;
-      font-size: 12px;
-      height: 31px;
-    }
-    .rule-num { width: 68px; }
+    .rule-row .select, .rule-row .input { padding: 4px 8px; font-size: 12px; height: 30px; }
+    .rule-num { width: 66px; }
     .rule-rm {
-      margin-left: auto;
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--rose);
-      cursor: pointer;
-      font-weight: 700;
+      margin-left: auto; width: 26px; height: 26px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--card); color: var(--rose);
+      cursor: pointer; font-weight: 700;
     }
 
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      transition: all 0.15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); transition: all 0.15s;
     }
     .btn:hover { border-color: var(--border-hi); }
     .btn-gold { background: var(--gold-bright); color: #0b0f19; border-color: var(--gold-bright); }
     .btn-gold:hover { background: #fde047; }
+    .btn-danger { color: var(--rose); border-color: rgba(251, 113, 133, 0.35); }
 
     .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
+      width: 100%; overflow-x: auto;
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
     }
     table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
     th {
-      background: var(--card-alt);
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
+      background: var(--card-alt); color: var(--muted); font-size: 11px;
+      font-weight: 600; text-transform: uppercase; padding: 10px 11px;
+      border-bottom: 1px solid var(--border); white-space: nowrap;
     }
-    td {
-      padding: 9px 12px;
-      border-bottom: 1px solid rgba(30, 41, 59, 0.7);
-      white-space: nowrap;
-    }
+    td { padding: 8px 11px; border-bottom: 1px solid rgba(30, 41, 59, 0.7); white-space: nowrap; }
     tr:last-child td { border-bottom: none; }
     tbody tr { cursor: pointer; transition: background 0.12s; }
     tbody tr:hover { background: rgba(30, 41, 59, 0.5); }
 
     /* ==================== MOBILE BOTTOM NAV ==================== */
     .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 30;
-      background: rgba(11, 15, 25, 0.96);
-      backdrop-filter: blur(12px);
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(11, 15, 25, 0.96); backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
-      gap: 8px;
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); gap: 8px;
     }
     .bottom-nav button {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-family: var(--font-sans);
-      font-size: 11px;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      padding: 7px;
-      border-radius: 10px;
-      cursor: pointer;
+      background: transparent; border: none; color: var(--muted);
+      font-family: var(--font-sans); font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 7px; border-radius: 10px; cursor: pointer;
     }
     .bottom-nav button.active { color: var(--gold-bright); background: var(--gold-bg); }
 
-    /* ==================== MODALS ==================== */
+    /* ==================== MODALS & POPOVERS ==================== */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(4, 7, 13, 0.86);
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px;
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(4, 7, 13, 0.86); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 10px;
     }
     .modal-panel {
-      background: var(--card);
-      border: 1px solid var(--border-hi);
-      border-radius: 16px;
-      width: 100%;
-      max-width: 1060px;
-      max-height: 92vh;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      background: var(--card); border: 1px solid var(--border-hi);
+      border-radius: 16px; width: 100%; max-width: 1080px;
+      max-height: 92vh; overflow-y: auto; padding: 15px;
+      display: flex; flex-direction: column; gap: 11px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
     .modal-panel.inspect-panel { height: 92vh; }
+    .modal-panel.sm-panel { max-width: 480px; }
     .modal-panel.dial-panel { max-width: 560px; }
 
     .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
     }
     .close-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--muted);
-      cursor: pointer;
-      font-size: 15px;
-      flex-shrink: 0;
+      width: 30px; height: 30px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--muted); cursor: pointer; font-size: 14px; flex-shrink: 0;
     }
     .close-btn:hover { color: var(--text); border-color: var(--border-hi); }
 
     .inspect-canvas-wrap {
-      flex: 1;
-      min-height: 260px;
-      background: #070b13;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      position: relative;
+      flex: 1; min-height: 250px; background: #070b13;
+      border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; position: relative;
     }
     .inspect-canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-    .breakdown-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 8px;
-    }
+    .breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
     .breakdown-item {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px; font-size: 11px;
+      display: flex; flex-direction: column; gap: 3px;
     }
     .bd-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .bd-pass { color: var(--emerald-bright); font-weight: 700; font-family: var(--font-mono); font-size: 10px; }
@@ -681,70 +395,38 @@
 
     /* Edit Screen Dials */
     .pillar-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px; display: flex; flex-direction: column; gap: 8px;
     }
-    .pillar-title {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--gold-bright);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .dial-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-    @media (max-width: 500px) {
-      .dial-grid { grid-template-columns: 1fr; }
-    }
+    .pillar-title { font-size: 11px; font-weight: 700; color: var(--gold-bright); text-transform: uppercase; letter-spacing: 0.04em; }
+    .dial-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    @media (max-width: 500px) { .dial-grid { grid-template-columns: 1fr; } }
     .dial-field { display: flex; flex-direction: column; gap: 4px; }
-    .dial-field label { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+    .dial-field label { font-size: 11px; color: var(--muted); }
     .dial-field input[type="number"] {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      padding: 7px 10px;
-      outline: none;
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-family: var(--font-mono); font-size: 13px; padding: 6px 9px; outline: none;
     }
     .dial-field input[type="number"]:focus { border-color: var(--gold-bright); }
-    .dial-check {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--text);
-      cursor: pointer;
-      grid-column: 1 / -1;
+    .dial-check { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; grid-column: 1 / -1; }
+    .dial-check input { width: 16px; height: 16px; accent-color: var(--gold-bright); }
+
+    /* Watchlist Picker / Manager Rows */
+    .wl-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px;
     }
-    .dial-check input { width: 16px; height: 16px; accent-color: var(--gold-bright); cursor: pointer; }
+    .wl-check-lbl { display: flex; align-items: center; gap: 9px; cursor: pointer; flex: 1; font-size: 13px; font-weight: 600; }
+    .wl-check-lbl input { width: 17px; height: 17px; accent-color: var(--gold-bright); cursor: pointer; }
 
     /* Toast */
     .toast {
-      position: fixed;
-      bottom: 76px;
-      right: 14px;
-      z-index: 60;
-      background: #1e293b;
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      color: var(--text);
-      padding: 9px 14px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      transform: translateY(18px);
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.22s;
+      position: fixed; bottom: 76px; right: 14px; z-index: 60;
+      background: #1e293b; border: 1px solid rgba(250, 204, 21, 0.45);
+      color: var(--text); padding: 9px 14px; border-radius: 10px;
+      font-size: 12px; font-weight: 600;
+      transform: translateY(18px); opacity: 0; pointer-events: none; transition: all 0.22s;
     }
     .toast.show { transform: translateY(0); opacity: 1; }
     .spin { animation: spin 0.9s linear infinite; }
@@ -789,38 +471,67 @@
   <!-- ==================== MAIN CONTENT ==================== -->
   <main class="container">
 
-    <!-- ==================== TAB 1: PATTERNS ==================== -->
-    <section id="tab-patterns">
-      <div class="sticky-bar">
-        <div class="bar-row">
-          <input id="pat-search" class="input" type="text" placeholder="Search symbol or company..." style="flex:1; min-width:140px; max-width:250px;" oninput="resetAndRenderPatterns()" />
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <select id="pat-sort" class="select" style="padding:5px 8px; font-size:12px;" onchange="resetAndRenderPatterns()">
-              <option value="score">Score</option>
-              <option value="rs">RS Rating</option>
-              <option value="chg">1D Chg %</option>
-              <option value="rvol">RVOL</option>
-              <option value="sym">Symbol A-Z</option>
-            </select>
-            <div class="seg-group" title="Candle Style">
-              <button id="tog-std" class="seg-btn active" onclick="setCandleMode(false)">Candles</button>
-              <button id="tog-ha" class="seg-btn" onclick="setCandleMode(true)">Heikin Ashi</button>
-            </div>
-            <button id="tog-mas" class="toggle-btn on" onclick="toggleMAs()">MAs</button>
-            <button id="tog-zones" class="toggle-btn on" onclick="toggleZones()">Pivot/Base</button>
+    <!-- ==================== GLOBAL CHART CONTROLS (SHARED) ==================== -->
+    <div class="sticky-bar" id="shared-sticky">
+      <!-- Row 1: Watchlist Bar -->
+      <div id="watchlist-bar" class="chips no-scrollbar"></div>
+
+      <!-- Row 2: Chart Timeframe (D/W/M), Range, Candles/HA, Overlays -->
+      <div class="bar-row">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div class="seg-group" title="Chart Timeframe">
+            <button class="seg-btn active-gold" data-tf="D" onclick="setTimeframe('D')">D</button>
+            <button class="seg-btn" data-tf="W" onclick="setTimeframe('W')">W</button>
+            <button class="seg-btn" data-tf="M" onclick="setTimeframe('M')">M</button>
+          </div>
+          <div class="seg-group" title="Zoom Range">
+            <button class="seg-btn" data-rng="3M" onclick="setRange('3M')">3M</button>
+            <button class="seg-btn active" data-rng="6M" onclick="setRange('6M')">6M</button>
+            <button class="seg-btn" data-rng="1Y" onclick="setRange('1Y')">1Y</button>
+            <button class="seg-btn" data-rng="3Y" onclick="setRange('3Y')">3Y</button>
+            <button class="seg-btn" data-rng="5Y" onclick="setRange('5Y')">5Y</button>
+            <button class="seg-btn" data-rng="All" onclick="setRange('All')">All</button>
           </div>
         </div>
 
-        <!-- Primary Pattern Chips -->
-        <div id="pat-chips" class="chips no-scrollbar"></div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div class="seg-group" title="Candle Type">
+            <button id="tog-std" class="seg-btn active" onclick="setCandleMode(false)">Candles</button>
+            <button id="tog-ha" class="seg-btn" onclick="setCandleMode(true)">Heikin Ashi</button>
+          </div>
+          <button id="tog-emas" class="toggle-btn on" onclick="toggleOverlay('showEMAs')">EMAs</button>
+          <button id="tog-zones" class="toggle-btn on" onclick="toggleOverlay('showZones')">Pivot/Base</button>
+          <button id="tog-vol" class="toggle-btn on" onclick="toggleOverlay('showVol')">Vol</button>
+        </div>
+      </div>
 
-        <!-- Contextual Stage Sub-Filters + Edit Screen Button (VCP / Multi-Year BO / IPO Base) -->
-        <div id="stage-bar" class="stage-bar hidden">
-          <div id="stage-pills" class="chips no-scrollbar"></div>
-          <button id="edit-screen-btn" class="edit-screen-btn" onclick="openEditScreenModal()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-            <span id="edit-screen-lbl">Edit Screen</span>
-          </button>
+      <!-- Row 3: Pattern Filter Chips (Available in BOTH Patterns & Returns tabs) -->
+      <div id="pattern-chips" class="chips no-scrollbar"></div>
+
+      <!-- Row 4: Contextual Stage Sub-Filter + Edit Screen Button -->
+      <div id="stage-bar" class="stage-bar hidden">
+        <div id="stage-pills" class="chips no-scrollbar"></div>
+        <button class="edit-screen-btn" onclick="openEditScreenModal()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span id="edit-screen-lbl">Edit Screen</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: PATTERNS ==================== -->
+    <section id="tab-patterns">
+      <div class="bar-row" style="margin-bottom:10px;">
+        <input id="pat-search" class="input" type="text" placeholder="Search symbol or company..." style="flex:1; min-width:160px; max-width:280px;" oninput="resetAndRenderPatterns()" />
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="pat-count" class="mono text-muted" style="font-size:12px;">0 stocks</span>
+          <select id="pat-sort" class="select" onchange="resetAndRenderPatterns()">
+            <option value="score">Score</option>
+            <option value="rs">RS Rating</option>
+            <option value="chg">1D Chg %</option>
+            <option value="rvol">RVOL</option>
+            <option value="turn">Turnover</option>
+            <option value="sym">Symbol A-Z</option>
+          </select>
         </div>
       </div>
 
@@ -832,29 +543,30 @@
     <section id="tab-returns" class="hidden">
       <div class="builder-card">
         <div class="chips no-scrollbar">
-          <button id="ret-wl-chip" class="chip chip-wl" onclick="toggleWatchlistOnly()">★ Watchlist <span id="ret-wl-cnt" class="chip-cnt">0</span></button>
-          <button class="chip" onclick="applyPreset(10, 1, 'weeks')">10%+ in 1W</button>
-          <button class="chip" onclick="applyPreset(20, 1, 'months')">20%+ in 1M</button>
-          <button class="chip active" onclick="applyPreset(30, 3, 'months')">30%+ in 3M</button>
-          <button class="chip" onclick="applyPreset(50, 6, 'months')">50%+ in 6M</button>
-          <button class="chip" onclick="applyPreset(100, 1, 'years')">100%+ in 1Y</button>
+          <button class="chip" onclick="applyPreset(10, 1, 'weeks')">10%+ 1W</button>
+          <button class="chip" onclick="applyPreset(20, 1, 'months')">20%+ 1M</button>
+          <button class="chip active" onclick="applyPreset(30, 3, 'months')">30%+ 3M</button>
+          <button class="chip" onclick="applyPreset(50, 6, 'months')">50%+ 6M</button>
+          <button class="chip" onclick="applyPreset(100, 1, 'years')">100%+ 1Y</button>
+          <button class="chip" onclick="applyPreset(200, 3, 'years')">200%+ 3Y</button>
+          <button class="chip" onclick="applyPreset(300, 5, 'years')">300%+ 5Y</button>
         </div>
 
-        <div id="ret-rules" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div id="ret-rules" style="display:flex; flex-direction:column; gap:7px;"></div>
 
         <div class="bar-row">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-gold" onclick="addReturnRule()">+ Add Rule</button>
-            <input id="ret-search" class="input" type="text" placeholder="Search symbol..." style="width:140px; padding:6px 10px; font-size:12px;" oninput="resetAndRenderReturns()" />
+            <input id="ret-search" class="input" type="text" placeholder="Search symbol..." style="width:140px; padding:5px 9px;" oninput="resetAndRenderReturns()" />
             <span id="ret-match-count" class="mono text-muted" style="font-size:12px;">0 matches</span>
           </div>
 
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <select id="ret-sort" class="select" style="padding:6px 10px; font-size:12px;" onchange="resetAndRenderReturns()">
+            <select id="ret-sort" class="select" onchange="resetAndRenderReturns()">
               <option value="ret_desc">Return % (High)</option>
               <option value="ret_asc">Return % (Low)</option>
               <option value="rs">RS Rating</option>
-              <option value="rvol">RVOL (High)</option>
+              <option value="turn">Turnover</option>
               <option value="chg">Day Chg %</option>
               <option value="sym">Symbol (A-Z)</option>
             </select>
@@ -880,8 +592,8 @@
               <th id="ret-col-custom">Return %</th>
               <th>1M %</th>
               <th>3M %</th>
-              <th>6M %</th>
-              <th>RVOL</th>
+              <th>1Y %</th>
+              <th>Turn (Cr)</th>
               <th>Patterns</th>
             </tr>
           </thead>
@@ -904,19 +616,53 @@
     </button>
   </nav>
 
+  <!-- ==================== MODAL: WATCHLIST PICKER (FOR A STOCK) ==================== -->
+  <div id="wl-picker-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('wl-picker-modal')">
+    <div class="modal-panel sm-panel">
+      <div class="modal-head">
+        <div>
+          <strong id="wlp-title" style="font-size:15px;">Save to Watchlist</strong>
+          <div class="text-muted" style="font-size:11px; margin-top:2px;">Add or remove across multiple watchlists</div>
+        </div>
+        <button class="close-btn" onclick="closeModal('wl-picker-modal')">✕</button>
+      </div>
+      <div id="wlp-list" style="display:flex; flex-direction:column; gap:7px;"></div>
+      <div style="display:flex; gap:7px; padding-top:4px;">
+        <input id="wlp-new-name" class="input" type="text" placeholder="New watchlist name..." style="flex:1;" />
+        <button class="btn btn-gold" onclick="createWatchlistFromPicker()">+ Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MANAGE WATCHLISTS ==================== -->
+  <div id="wl-manager-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('wl-manager-modal')">
+    <div class="modal-panel sm-panel">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:15px;">Manage Watchlists</strong>
+          <div class="text-muted" style="font-size:11px; margin-top:2px;">Create, rename, or delete custom watchlists</div>
+        </div>
+        <button class="close-btn" onclick="closeModal('wl-manager-modal')">✕</button>
+      </div>
+      <div id="wlm-list" style="display:flex; flex-direction:column; gap:7px;"></div>
+      <div style="display:flex; gap:7px; padding-top:4px;">
+        <input id="wlm-new-name" class="input" type="text" placeholder="e.g. VCP Focus, IPO Radar..." style="flex:1;" />
+        <button class="btn btn-gold" onclick="createWatchlistFromManager()">+ Add List</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CONTEXTUAL EDIT SCREEN DIALS ==================== -->
-  <div id="edit-screen-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditScreenModal()">
+  <div id="edit-screen-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('edit-screen-modal')">
     <div class="modal-panel dial-panel">
       <div class="modal-head">
         <div>
           <strong id="dial-modal-title" style="font-size:16px;">Edit Screen Dials</strong>
-          <div class="text-muted" style="font-size:11px; margin-top:2px;">Re-scans the entire NSE universe immediately</div>
+          <div class="text-muted" style="font-size:11px; margin-top:2px;">Re-scans the loaded NSE universe immediately</div>
         </div>
-        <button class="close-btn" onclick="closeEditScreenModal()" aria-label="Close">✕</button>
+        <button class="close-btn" onclick="closeModal('edit-screen-modal')">✕</button>
       </div>
-
-      <div id="dial-modal-body" style="display:flex; flex-direction:column; gap:10px;"></div>
-
+      <div id="dial-modal-body" style="display:flex; flex-direction:column; gap:9px;"></div>
       <div class="bar-row" style="padding-top:4px;">
         <button class="btn" onclick="resetActiveDials()">Reset Defaults</button>
         <button class="btn btn-gold" onclick="applyActiveDials()">Apply &amp; Re-Scan</button>
@@ -925,12 +671,12 @@
   </div>
 
   <!-- ==================== FULLSCREEN INSPECT MODAL ==================== -->
-  <div id="inspect-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeInspectModal()">
+  <div id="inspect-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('inspect-modal')">
     <div class="modal-panel inspect-panel">
       <div class="modal-head">
         <div>
           <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
-            <button id="ins-star" class="star-btn" onclick="toggleStarFromModal()" title="Toggle Watchlist">☆</button>
+            <button id="ins-star" class="star-btn" onclick="openWatchlistPickerFromModal()" title="Manage Watchlists">☆</button>
             <strong id="ins-sym" style="font-size:18px;">TRENT</strong>
             <span id="ins-price" class="mono" style="font-size:15px; font-weight:700;">₹0.00</span>
             <span id="ins-chg" class="mono" style="font-size:13px; font-weight:700;">+0.00%</span>
@@ -938,12 +684,30 @@
             <span id="ins-stage" class="badge b-breakout">Coiling</span>
           </div>
           <div id="ins-name" class="text-dim" style="font-size:11px; margin-top:2px;">Company Name</div>
-          <div id="ins-hud" class="mono text-muted" style="font-size:11px; margin-top:4px;">Touch or hover chart for OHLCV &amp; MAs</div>
+          <div id="ins-hud" class="mono text-muted" style="font-size:11px; margin-top:4px;">Touch or hover chart for OHLCV &amp; EMAs</div>
         </div>
-        <button class="close-btn" onclick="closeInspectModal()" aria-label="Close">✕</button>
+        <button class="close-btn" onclick="closeModal('inspect-modal')">✕</button>
       </div>
 
-      <div id="ins-tags" class="card-tags"></div>
+      <!-- Mirrored Chart Controls in Modal -->
+      <div class="bar-row">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div class="seg-group">
+            <button class="seg-btn" data-mtf="D" onclick="setTimeframe('D')">D</button>
+            <button class="seg-btn" data-mtf="W" onclick="setTimeframe('W')">W</button>
+            <button class="seg-btn" data-mtf="M" onclick="setTimeframe('M')">M</button>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn" data-mrng="3M" onclick="setRange('3M')">3M</button>
+            <button class="seg-btn" data-mrng="6M" onclick="setRange('6M')">6M</button>
+            <button class="seg-btn" data-mrng="1Y" onclick="setRange('1Y')">1Y</button>
+            <button class="seg-btn" data-mrng="3Y" onclick="setRange('3Y')">3Y</button>
+            <button class="seg-btn" data-mrng="5Y" onclick="setRange('5Y')">5Y</button>
+            <button class="seg-btn" data-mrng="All" onclick="setRange('All')">All</button>
+          </div>
+        </div>
+        <div id="ins-tags" class="card-tags"></div>
+      </div>
 
       <div class="inspect-canvas-wrap" id="ins-canvas-wrap">
         <canvas id="ins-canvas"></canvas>
@@ -959,7 +723,7 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     // =========================================================================
-    // 1. PWA MANIFEST & INDEXEDDB OFFLINE CACHE
+    // 1. PWA MANIFEST & INDEXEDDB (SwingRajaDB)
     // =========================================================================
     function initPWA() {
       const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23facc15'/%3E%3Cpath d='M32 138h128v16H32zM38 124L30 62l34 26 32-42 32 42 34-26-8 62z' fill='%230b0f19'/%3E%3C/svg%3E";
@@ -982,7 +746,7 @@
     }
 
     const IDB = {
-      dbName: "swing_raja_db_v2",
+      dbName: "SwingRajaDB",
       storeName: "eod_cache",
       open() {
         return new Promise((resolve, reject) => {
@@ -999,95 +763,74 @@
       async get(key) {
         try {
           const db = await this.open();
-          return await new Promise((resolve, reject) => {
+          return await new Promise((res, rej) => {
             const tx = db.transaction(this.storeName, "readonly");
-            const req = tx.objectStore(this.storeName).get(key);
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
+            const r = tx.objectStore(this.storeName).get(key);
+            r.onsuccess = () => res(r.result);
+            r.onerror = () => rej(r.error);
           });
         } catch { return null; }
       },
       async set(key, val) {
         try {
           const db = await this.open();
-          return await new Promise((resolve, reject) => {
+          return await new Promise((res, rej) => {
             const tx = db.transaction(this.storeName, "readwrite");
-            const req = tx.objectStore(this.storeName).put(val, key);
-            req.onsuccess = () => resolve(true);
-            req.onerror = () => reject(req.error);
+            const r = tx.objectStore(this.storeName).put(val, key);
+            r.onsuccess = () => res(true);
+            r.onerror = () => rej(r.error);
           });
         } catch { return false; }
       }
     };
 
     // =========================================================================
-    // 2. STATE, DIALS (localStorage) & WATCHLIST
+    // 2. STATE, DIALS & MULTIPLE WATCHLISTS
     // =========================================================================
-    const WL_ADD_KEY = "swingraja_wl_add_v2";
-    const WL_REM_KEY = "swingraja_wl_rem_v2";
-    const DIALS_KEY = "swingraja_all_dials_v2";
+    const WL_KEY = "swingraja_watchlists_v1";
+    const DIALS_KEY = "swingraja_dials_v3";
 
     const DEFAULT_DIALS = {
-      vcp: {
-        minMcapCr: 300,
-        minTurnoverCr: 1.0,
-        minRS: 70,
-        requireAboveMAs: true,
-        maxOffHighPct: 30,
-        minBaseWeeks: 3,
-        maxBaseDepthPct: 35,
-        maxAtrRatio: 0.9,
-        maxVolRatio: 0.9
-      },
-      mybo: {
-        minMcapCr: 300,
-        minTurnoverCr: 1.0,
-        minBaseWeeks: 52,
-        requireAbove200: true,
-        minRS: 60,
-        maxPivotDistPct: 20
-      },
-      ipo: {
-        minMcapCr: 300,
-        minTurnoverCr: 1.0,
-        maxListingWeeks: 50,
-        minBaseWeeks: 3,
-        maxBaseDepthPct: 35,
-        requireAbove50: true,
-        maxPivotDistPct: 20
-      }
+      vcp: { minMcapCr: 300, minTurnoverCr: 1.0, minRS: 70, requireAboveMAs: true, maxOffHighPct: 30, minBaseWeeks: 3, maxBaseDepthPct: 35, maxAtrRatio: 0.9, maxVolRatio: 0.9 },
+      mybo: { minMcapCr: 300, minTurnoverCr: 1.0, minBaseWeeks: 52, requireAbove200: true, minRS: 60, maxPivotDistPct: 20 },
+      ipo: { minMcapCr: 300, minTurnoverCr: 1.0, maxListingWeeks: 50, minBaseWeeks: 3, maxBaseDepthPct: 35, requireAbove50: true, maxPivotDistPct: 20 }
     };
 
     function loadDials() {
       try {
         const s = JSON.parse(localStorage.getItem(DIALS_KEY) || "null");
-        if (s) {
-          return {
-            vcp: { ...DEFAULT_DIALS.vcp, ...(s.vcp || {}) },
-            mybo: { ...DEFAULT_DIALS.mybo, ...(s.mybo || {}) },
-            ipo: { ...DEFAULT_DIALS.ipo, ...(s.ipo || {}) }
-          };
-        }
+        if (s) return { vcp: { ...DEFAULT_DIALS.vcp, ...(s.vcp || {}) }, mybo: { ...DEFAULT_DIALS.mybo, ...(s.mybo || {}) }, ipo: { ...DEFAULT_DIALS.ipo, ...(s.ipo || {}) } };
       } catch {}
       return JSON.parse(JSON.stringify(DEFAULT_DIALS));
     }
 
+    function loadWatchlists() {
+      try {
+        const w = JSON.parse(localStorage.getItem(WL_KEY) || "null");
+        if (Array.isArray(w) && w.length && w[0].id === "core") return w;
+      } catch {}
+      return [{ id: "core", name: "Core Watchlist", symbols: [], isDefault: true }];
+    }
+
     let dials = loadDials();
-    let wlAdd = new Set(JSON.parse(localStorage.getItem(WL_ADD_KEY) || "[]"));
-    let wlRem = new Set(JSON.parse(localStorage.getItem(WL_REM_KEY) || "[]"));
+    let watchlists = loadWatchlists();
+    let activeWatchlistId = "all"; // 'all' or watchlist id
+    let pickerSymbol = null;
 
     let rawUniverse = [];
     let stocks = [];
     let currentTab = "patterns";
-    let watchlistOnly = false;
     let activePattern = "VCP";
     let activeStage = "All Stages";
-    let chartPrefs = { heikinAshi: false, showMAs: true, showZones: true, lookback: 100 };
+    let chartPrefs = { tf: "D", range: "6M", heikinAshi: false, showEMAs: true, showZones: true, showVol: true };
     let returnsViewMode = "charts";
     let returnRules = [{ id: 1, cond: ">=", val: 30, maxVal: 60, period: 3, unit: "months" }];
     let inspectState = { stock: null, hoverIdx: -1, highlightDays: null };
 
-    const CHUNK_SIZE = 20;
+    // Lazy Resampling Memo Cache: key = `${symbol}_${tf}`
+    const resampleCache = new Map();
+
+    const CHUNK_SIZE = 16;
     let patFiltered = [], patRendered = 0;
     let retFiltered = [], retRendered = 0;
     let retPrimaryLbl = "3M", retPrimaryDays = 63;
@@ -1104,95 +847,193 @@
       setTimeout(() => t.classList.remove("show"), 2300);
     }
 
-    function isStockWatchlisted(s) {
-      if (wlAdd.has(s.symbol)) return true;
-      if (wlRem.has(s.symbol)) return false;
-      return s.baseWatchlist;
-    }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
 
-    function toggleStockStar(sym, event) {
-      if (event) event.stopPropagation();
-      const s = stocks.find(x => x.symbol === sym);
-      if (!s) return;
-      const cur = isStockWatchlisted(s);
-      if (cur) {
-        wlAdd.delete(sym);
-        if (s.baseWatchlist) wlRem.add(sym);
-        showToast(`Removed ${sym} from Watchlist`);
-      } else {
-        wlRem.delete(sym);
-        if (!s.baseWatchlist) wlAdd.add(sym);
-        showToast(`Added ${sym} to Watchlist`);
-      }
-      localStorage.setItem(WL_ADD_KEY, JSON.stringify([...wlAdd]));
-      localStorage.setItem(WL_REM_KEY, JSON.stringify([...wlRem]));
-      updateWatchlistCounts();
+    // =========================================================================
+    // 3. MULTIPLE WATCHLISTS MANAGEMENT
+    // =========================================================================
+    function saveWatchlists() { localStorage.setItem(WL_KEY, JSON.stringify(watchlists)); }
 
-      if (watchlistOnly) {
-        if (currentTab === "patterns") resetAndRenderPatterns();
-        else resetAndRenderReturns();
-      } else {
-        document.querySelectorAll(`.star-btn[data-sym="${sym}"]`).forEach(btn => {
-          const now = isStockWatchlisted(s);
-          btn.textContent = now ? "★" : "☆";
-          btn.classList.toggle("starred", now);
-          const card = btn.closest(".chart-card");
-          if (card) card.classList.toggle("is-wl", now);
-        });
-      }
-      if (inspectState.stock && inspectState.stock.symbol === sym) {
-        const btn = document.getElementById("ins-star");
-        const now = isStockWatchlisted(s);
-        btn.textContent = now ? "★" : "☆";
-        btn.classList.toggle("starred", now);
+    function seedCoreWatchlist(normalizedStocks) {
+      const core = watchlists.find(w => w.id === "core");
+      if (!core) return;
+      if (core.symbols.length === 0) {
+        const seeded = normalizedStocks.filter(s => s.baseWatchlist).map(s => s.symbol);
+        if (seeded.length) { core.symbols = [...new Set(seeded)]; saveWatchlists(); }
       }
     }
 
-    function toggleStarFromModal() { if (inspectState.stock) toggleStockStar(inspectState.stock.symbol); }
+    function isSymbolInAnyWatchlist(sym) { return watchlists.some(w => w.symbols.includes(sym)); }
 
-    function toggleWatchlistOnly() {
-      watchlistOnly = !watchlistOnly;
-      updateWatchlistCounts();
+    function isStockInActiveWatchlist(sym) {
+      if (activeWatchlistId === "all") return true;
+      const wl = watchlists.find(w => w.id === activeWatchlistId);
+      return wl ? wl.symbols.includes(sym) : true;
+    }
+
+    function selectWatchlist(id) {
+      activeWatchlistId = id;
+      renderWatchlistBar();
+      renderPatternChips();
       if (currentTab === "patterns") resetAndRenderPatterns();
       else resetAndRenderReturns();
     }
 
-    function updateWatchlistCounts() {
-      const cnt = stocks.filter(isStockWatchlisted).length;
-      const retChip = document.getElementById("ret-wl-chip");
-      const retCnt = document.getElementById("ret-wl-cnt");
-      if (retChip) retChip.classList.toggle("active", watchlistOnly);
-      if (retCnt) retCnt.textContent = cnt;
-      renderPatternChips();
+    function renderWatchlistBar() {
+      const bar = document.getElementById("watchlist-bar");
+      const allBtn = `<button class="chip ${activeWatchlistId === 'all' ? 'active' : ''}" onclick="selectWatchlist('all')">All Stocks<span class="chip-cnt">${stocks.length}</span></button>`;
+      const wlBtns = watchlists.map(w => `
+        <button class="chip chip-wl ${activeWatchlistId === w.id ? 'active' : ''}" onclick="selectWatchlist('${w.id}')">
+          ★ ${w.name}<span class="chip-cnt">${w.symbols.length}</span>
+        </button>
+      `).join("");
+      const addBtn = `<button class="chip chip-add-wl" onclick="openWatchlistManager()">+ List</button>`;
+      bar.innerHTML = allBtn + wlBtns + addBtn;
+    }
+
+    function openWatchlistPicker(sym, event) {
+      if (event) event.stopPropagation();
+      pickerSymbol = sym;
+      document.getElementById("wlp-title").textContent = `Watchlists — ${sym}`;
+      renderWatchlistPickerList();
+      document.getElementById("wl-picker-modal").classList.remove("hidden");
+    }
+
+    function openWatchlistPickerFromModal() {
+      if (inspectState.stock) openWatchlistPicker(inspectState.stock.symbol);
+    }
+
+    function renderWatchlistPickerList() {
+      document.getElementById("wlp-list").innerHTML = watchlists.map(w => {
+        const checked = w.symbols.includes(pickerSymbol);
+        return `
+          <div class="wl-row">
+            <label class="wl-check-lbl">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleSymbolInWatchlist('${w.id}', '${pickerSymbol}', this.checked)" />
+              <span>${w.name}</span>
+            </label>
+            <span class="mono text-dim" style="font-size:11px;">${w.symbols.length}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleSymbolInWatchlist(wlId, sym, add) {
+      const wl = watchlists.find(w => w.id === wlId);
+      if (!wl) return;
+      if (add) { if (!wl.symbols.includes(sym)) wl.symbols.push(sym); }
+      else { wl.symbols = wl.symbols.filter(x => x !== sym); }
+      saveWatchlists();
+      renderWatchlistBar();
+      renderWatchlistPickerList();
+      refreshStarIcons(sym);
+      if (activeWatchlistId === wlId) {
+        if (currentTab === "patterns") resetAndRenderPatterns();
+        else resetAndRenderReturns();
+      }
+    }
+
+    function createWatchlistFromPicker() {
+      const inp = document.getElementById("wlp-new-name");
+      const name = inp.value.trim();
+      if (!name) return;
+      const nw = { id: "wl_" + Date.now(), name, symbols: pickerSymbol ? [pickerSymbol] : [] };
+      watchlists.push(nw);
+      saveWatchlists();
+      inp.value = "";
+      renderWatchlistBar();
+      renderWatchlistPickerList();
+      if (pickerSymbol) refreshStarIcons(pickerSymbol);
+      showToast(`Created "${name}"`);
+    }
+
+    function openWatchlistManager() {
+      renderWatchlistManager();
+      document.getElementById("wl-manager-modal").classList.remove("hidden");
+    }
+
+    function renderWatchlistManager() {
+      document.getElementById("wlm-list").innerHTML = watchlists.map(w => `
+        <div class="wl-row">
+          <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:0;">
+            <span class="text-gold">★</span>
+            <input class="input" style="flex:1; padding:4px 8px; font-size:12px;" value="${w.name.replace(/"/g, '&quot;')}" onchange="renameWatchlist('${w.id}', this.value)" />
+            <span class="mono text-dim" style="font-size:11px;">${w.symbols.length}</span>
+          </div>
+          ${w.isDefault ? `<span class="badge b-muted">Default</span>` : `<button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteWatchlist('${w.id}')">Delete</button>`}
+        </div>
+      `).join("");
+    }
+
+    function createWatchlistFromManager() {
+      const inp = document.getElementById("wlm-new-name");
+      const name = inp.value.trim();
+      if (!name) return;
+      watchlists.push({ id: "wl_" + Date.now(), name, symbols: [] });
+      saveWatchlists();
+      inp.value = "";
+      renderWatchlistBar();
+      renderWatchlistManager();
+      showToast(`Created "${name}"`);
+    }
+
+    function renameWatchlist(id, newName) {
+      const w = watchlists.find(x => x.id === id);
+      if (w && newName.trim()) { w.name = newName.trim(); saveWatchlists(); renderWatchlistBar(); }
+    }
+
+    function deleteWatchlist(id) {
+      watchlists = watchlists.filter(w => w.id !== id || w.isDefault);
+      if (activeWatchlistId === id) activeWatchlistId = "all";
+      saveWatchlists();
+      renderWatchlistBar();
+      renderWatchlistManager();
+      if (currentTab === "patterns") resetAndRenderPatterns(); else resetAndRenderReturns();
+      showToast("Watchlist deleted");
+    }
+
+    function refreshStarIcons(sym) {
+      const starred = isSymbolInAnyWatchlist(sym);
+      document.querySelectorAll(`.star-btn[data-sym="${sym}"]`).forEach(btn => {
+        btn.textContent = starred ? "★" : "☆";
+        btn.classList.toggle("starred", starred);
+        const card = btn.closest(".chart-card");
+        if (card) card.classList.toggle("is-wl", starred);
+      });
+      if (inspectState.stock && inspectState.stock.symbol === sym) {
+        const b = document.getElementById("ins-star");
+        b.textContent = starred ? "★" : "☆";
+        b.classList.toggle("starred", starred);
+      }
     }
 
     // =========================================================================
-    // 3. BUILT-IN 18-STOCK DEMO DATASET (VCP + MULTI-YEAR BO + IPO BASE)
+    // 4. BUILT-IN 5-YEAR (1,260 DAYS) 18-STOCK NSE DEMO UNIVERSE
     // =========================================================================
     const DEMO_UNIVERSE = [
-      // 6 Mature VCP Leaders (~340 days)
-      { sym: "TRENT",      name: "Trent Ltd",                   sec: "Retail",       wl: true,  mcap: 215000, days: 340, base: 3100, vol: 1200000,  kind: "vcp",  stage: "coiling",  drift: 0.0038 },
-      { sym: "BEL",        name: "Bharat Electronics Ltd",      sec: "Defence",      wl: true,  mcap: 210000, days: 340, base: 165,  vol: 19500000, kind: "vcp",  stage: "breakout", drift: 0.0036 },
-      { sym: "HAL",        name: "Hindustan Aeronautics Ltd",   sec: "Defence",      wl: true,  mcap: 285000, days: 340, base: 2450, vol: 2700000,  kind: "vcp",  stage: "atpivot",  drift: 0.0034 },
-      { sym: "DIXON",      name: "Dixon Technologies Ltd",      sec: "EMS",          wl: true,  mcap: 82000,  days: 340, base: 6400, vol: 610000,   kind: "vcp",  stage: "climbing", drift: 0.0041 },
-      { sym: "POLYCAB",    name: "Polycab India Ltd",           sec: "Cables",       wl: false, mcap: 98000,  days: 340, base: 4600, vol: 800000,   kind: "vcp",  stage: "atpivot",  drift: 0.0031 },
-      { sym: "PERSISTENT", name: "Persistent Systems Ltd",      sec: "IT Services",  wl: true,  mcap: 78000,  days: 340, base: 3150, vol: 910000,   kind: "vcp",  stage: "breakout", drift: 0.0033 },
+      // 6 Mature VCP Leaders (5-year = 1,260 days)
+      { sym: "TRENT",      name: "Trent Ltd",                   sec: "Retail",        wl: true,  mcap: 215000, days: 1260, base: 780,  vol: 1200000,  kind: "vcp",  stage: "coiling",  drift: 0.0018 },
+      { sym: "BEL",        name: "Bharat Electronics Ltd",      sec: "Defence",       wl: true,  mcap: 210000, days: 1260, base: 65,   vol: 19500000, kind: "vcp",  stage: "breakout", drift: 0.0017 },
+      { sym: "HAL",        name: "Hindustan Aeronautics Ltd",   sec: "Defence",       wl: true,  mcap: 285000, days: 1260, base: 650,  vol: 2700000,  kind: "vcp",  stage: "atpivot",  drift: 0.0019 },
+      { sym: "DIXON",      name: "Dixon Technologies Ltd",      sec: "EMS",           wl: true,  mcap: 82000,  days: 1260, base: 2400, vol: 610000,   kind: "vcp",  stage: "climbing", drift: 0.0016 },
+      { sym: "POLYCAB",    name: "Polycab India Ltd",           sec: "Cables",        wl: false, mcap: 98000,  days: 1260, base: 1450, vol: 800000,   kind: "vcp",  stage: "atpivot",  drift: 0.0015 },
+      { sym: "PERSISTENT", name: "Persistent Systems Ltd",      sec: "IT Services",   wl: true,  mcap: 78000,  days: 1260, base: 1250, vol: 910000,   kind: "vcp",  stage: "breakout", drift: 0.0016 },
 
-      // 6 Multi-Year Base Stocks (~360 days)
-      { sym: "TATAMOTORS", name: "Tata Motors Ltd",             sec: "Auto",         wl: true,  mcap: 320000, days: 360, base: 920,  vol: 13000000, kind: "mybo", stage: "coiling" },
-      { sym: "TITAN",      name: "Titan Company Ltd",           sec: "Consumer",     wl: true,  mcap: 310000, days: 360, base: 3400, vol: 1550000,  kind: "mybo", stage: "atpivot" },
-      { sym: "RELIANCE",   name: "Reliance Industries Ltd",     sec: "Energy",       wl: true,  mcap: 1850000,days: 360, base: 2850, vol: 7400000,  kind: "mybo", stage: "breakout" },
-      { sym: "BAJFINANCE", name: "Bajaj Finance Ltd",           sec: "NBFC",         wl: false, mcap: 440000, days: 360, base: 7200, vol: 1450000,  kind: "mybo", stage: "climbing" },
-      { sym: "SUNPHARMA",  name: "Sun Pharmaceutical Ind.",     sec: "Pharma",       wl: false, mcap: 410000, days: 360, base: 1680, vol: 2100000,  kind: "mybo", stage: "atpivot" },
-      { sym: "INDHOTEL",   name: "Indian Hotels Company Ltd",   sec: "Hospitality",  wl: false, mcap: 92000,  days: 360, base: 640,  vol: 3300000,  kind: "mybo", stage: "breakout" },
+      // 6 Multi-Year 52W+ Base Breakouts (5-year = 1,260 days)
+      { sym: "TATAMOTORS", name: "Tata Motors Ltd",             sec: "Auto",          wl: true,  mcap: 320000, days: 1260, base: 340,  vol: 13000000, kind: "mybo", stage: "coiling" },
+      { sym: "TITAN",      name: "Titan Company Ltd",           sec: "Consumer",      wl: true,  mcap: 310000, days: 1260, base: 1650, vol: 1550000,  kind: "mybo", stage: "atpivot" },
+      { sym: "RELIANCE",   name: "Reliance Industries Ltd",     sec: "Energy",        wl: true,  mcap: 1850000,days: 1260, base: 1950, vol: 7400000,  kind: "mybo", stage: "breakout" },
+      { sym: "BAJFINANCE", name: "Bajaj Finance Ltd",           sec: "NBFC",          wl: false, mcap: 440000, days: 1260, base: 5200, vol: 1450000,  kind: "mybo", stage: "climbing" },
+      { sym: "SUNPHARMA",  name: "Sun Pharmaceutical Ind.",     sec: "Pharma",        wl: false, mcap: 410000, days: 1260, base: 720,  vol: 2100000,  kind: "mybo", stage: "atpivot" },
+      { sym: "INDHOTEL",   name: "Indian Hotels Company Ltd",   sec: "Hospitality",   wl: false, mcap: 92000,  days: 1260, base: 210,  vol: 3300000,  kind: "mybo", stage: "breakout" },
 
-      // 6 Recently Listed IPO Base Stocks (70–180 trading days, < 50 weeks)
-      { sym: "SWIGGY",     name: "Swiggy Ltd",                  sec: "Consumer Tech",wl: true,  mcap: 98000,  days: 95,  base: 420,  vol: 8200000,  kind: "ipo",  stage: "atpivot" },
-      { sym: "HYUNDAI",    name: "Hyundai Motor India Ltd",     sec: "Auto",         wl: false, mcap: 155000, days: 110, base: 1890, vol: 2100000,  kind: "ipo",  stage: "coiling" },
-      { sym: "BAJAJHFL",   name: "Bajaj Housing Finance Ltd",   sec: "Housing Fin",  wl: true,  mcap: 118000, days: 135, base: 145,  vol: 16500000, kind: "ipo",  stage: "breakout" },
-      { sym: "WAAREEENER", name: "Waaree Energies Ltd",         sec: "Solar",        wl: true,  mcap: 82000,  days: 120, base: 2550, vol: 1950000,  kind: "ipo",  stage: "climbing" },
-      { sym: "NTPCGREEN",  name: "NTPC Green Energy Ltd",       sec: "Renewables",   wl: false, mcap: 94000,  days: 80,  base: 118,  vol: 24000000, kind: "ipo",  stage: "coiling" },
-      { sym: "FIRSTCRY",   name: "Brainbees Solutions Ltd",     sec: "Retail",       wl: false, mcap: 32000,  days: 165, base: 590,  vol: 1400000,  kind: "ipo",  stage: "breakout" }
+      // 6 Recently Listed IPO Bases (< 50 weeks)
+      { sym: "SWIGGY",     name: "Swiggy Ltd",                  sec: "Consumer Tech", wl: true,  mcap: 98000,  days: 95,   base: 420,  vol: 8200000,  kind: "ipo",  stage: "atpivot" },
+      { sym: "HYUNDAI",    name: "Hyundai Motor India Ltd",     sec: "Auto",          wl: false, mcap: 155000, days: 110,  base: 1890, vol: 2100000,  kind: "ipo",  stage: "coiling" },
+      { sym: "BAJAJHFL",   name: "Bajaj Housing Finance Ltd",   sec: "Housing Fin",   wl: true,  mcap: 118000, days: 135,  base: 145,  vol: 16500000, kind: "ipo",  stage: "breakout" },
+      { sym: "WAAREEENER", name: "Waaree Energies Ltd",         sec: "Solar",         wl: true,  mcap: 82000,  days: 120,  base: 2550, vol: 1950000,  kind: "ipo",  stage: "climbing" },
+      { sym: "NTPCGREEN",  name: "NTPC Green Energy Ltd",       sec: "Renewables",    wl: false, mcap: 94000,  days: 80,   base: 118,  vol: 24000000, kind: "ipo",  stage: "coiling" },
+      { sym: "FIRSTCRY",   name: "Brainbees Solutions Ltd",     sec: "Retail",        wl: false, mcap: 32000,  days: 165,  base: 590,  vol: 1400000,  kind: "ipo",  stage: "breakout" }
     ];
 
     function seeded(seed) {
@@ -1210,11 +1051,11 @@
     }
 
     function buildDemoDataset() {
-      const maxDates = genDates(365);
+      const maxDates = genDates(1260);
       return DEMO_UNIVERSE.map((cfg, idx) => {
-        const rand = seeded((idx + 23) * 8191);
+        const rand = seeded((idx + 29) * 8191);
         const dates = maxDates.slice(maxDates.length - cfg.days);
-        const bars = [];
+        const bars = new Array(cfg.days);
         let p = cfg.base, piv = p;
 
         for (let i = 0; i < cfg.days; i++) {
@@ -1223,12 +1064,12 @@
           if (cfg.kind === "vcp") {
             const baseStart = cfg.days - 40;
             if (i < baseStart) {
-              const dr = (cfg.drift || 0.003) + Math.sin(i / 18) * 0.0018 + (rand() - 0.48) * 0.013;
+              const dr = (cfg.drift || 0.0016) + Math.sin(i / 28) * 0.0015 + (rand() - 0.49) * 0.014;
               c = Math.max(5, o * (1 + dr));
               h = Math.max(o, c) * (1 + rand() * 0.01);
               l = Math.min(o, c) * (1 - rand() * 0.01);
             } else {
-              const t = i - baseStart; // 0..39
+              const t = i - baseStart;
               if (t === 0) piv = p * 1.015;
               if (t < 20) {
                 const m = t < 10 ? 1 - (t / 10) * 0.15 : 0.85 + ((t - 10) / 10) * 0.14;
@@ -1250,24 +1091,32 @@
               }
             }
           } else if (cfg.kind === "mybo") {
-            // Long 52W+ saucer/lid base
-            if (i === 0) piv = cfg.base * 1.12;
-            const frac = i / (cfg.days - 1);
-            let m;
-            if (frac < 0.15) m = 0.94 + (frac / 0.15) * 0.06; // hits lid early
-            else if (frac < 0.55) m = 1.0 - ((frac - 0.15) / 0.40) * 0.24; // saucer dip
-            else if (frac < 0.92) m = 0.76 + ((frac - 0.55) / 0.37) * 0.19; // turning up above 200 SMA
-            else {
-              const tail = (frac - 0.92) / 0.08; // 0..1
-              if (cfg.stage === "coiling") m = 0.91 + tail * 0.035;
-              else if (cfg.stage === "atpivot") m = 0.955 + tail * 0.032;
-              else if (cfg.stage === "breakout") m = tail < 0.75 ? 0.97 + tail * 0.025 : 1.025;
-              else m = 0.99 + tail * 0.095; // climbing
+            // 3Y uptrend followed by 2Y (500-day) multi-year base lid
+            const baseStart = cfg.days - 420;
+            if (i < baseStart) {
+              const dr = 0.001 + Math.sin(i / 40) * 0.0014 + (rand() - 0.49) * 0.013;
+              c = Math.max(5, o * (1 + dr));
+              h = Math.max(o, c) * (1 + rand() * 0.009);
+              l = Math.min(o, c) * (1 - rand() * 0.009);
+            } else {
+              const t = i - baseStart, frac = t / 419;
+              if (t === 0) piv = p * 1.06;
+              let m;
+              if (frac < 0.14) m = 0.94 + (frac / 0.14) * 0.06;
+              else if (frac < 0.55) m = 1.0 - ((frac - 0.14) / 0.41) * 0.24;
+              else if (frac < 0.92) m = 0.76 + ((frac - 0.55) / 0.37) * 0.19;
+              else {
+                const tail = (frac - 0.92) / 0.08;
+                if (cfg.stage === "coiling") m = 0.91 + tail * 0.035;
+                else if (cfg.stage === "atpivot") m = 0.955 + tail * 0.032;
+                else if (cfg.stage === "breakout") m = tail < 0.78 ? 0.97 + tail * 0.025 : 1.026;
+                else m = 0.99 + tail * 0.095;
+              }
+              c = piv * m * (1 + (rand() - 0.5) * 0.008);
+              h = Math.max(o, c) * (1 + rand() * 0.008);
+              l = Math.min(o, c) * (1 - rand() * 0.008);
+              if (cfg.stage === "breakout" && i >= cfg.days - 3) v = cfg.vol * 1.95;
             }
-            c = piv * m * (1 + (rand() - 0.5) * 0.008);
-            h = Math.max(o, c) * (1 + rand() * 0.008);
-            l = Math.min(o, c) * (1 - rand() * 0.008);
-            if (cfg.stage === "breakout" && i >= cfg.days - 3) v = cfg.vol * 1.95;
           } else {
             // IPO Base (< 50 weeks)
             const baseStart = Math.floor(cfg.days * 0.55);
@@ -1277,10 +1126,8 @@
               h = Math.max(o, c) * (1 + rand() * 0.011);
               l = Math.min(o, c) * (1 - rand() * 0.011);
             } else {
-              const t = i - baseStart;
-              const len = cfg.days - baseStart;
+              const t = i - baseStart, len = cfg.days - baseStart, f = t / Math.max(1, len - 1);
               if (t === 0) piv = p * 1.015;
-              const f = t / Math.max(1, len - 1);
               let m = f < 0.45 ? 1 - (f / 0.45) * 0.14 : 0.86 + ((f - 0.45) / 0.55) * 0.09;
               if (cfg.stage === "atpivot" && f > 0.82) m = 0.976 + (f - 0.82) * 0.08;
               if (cfg.stage === "breakout" && t >= len - 2) m = 1.026;
@@ -1292,78 +1139,109 @@
             }
           }
 
-          bars.push({
-            d: dates[i],
-            o: +o.toFixed(2),
-            h: +Math.max(o, c, h).toFixed(2),
-            l: +Math.min(o, c, l).toFixed(2),
-            c: +c.toFixed(2),
-            v: Math.round(v)
-          });
+          bars[i] = { d: dates[i], o: +o.toFixed(2), h: +Math.max(o, c, h).toFixed(2), l: +Math.min(o, c, l).toFixed(2), c: +c.toFixed(2), v: Math.round(v) };
           p = c;
         }
-        return { symbol: cfg.sym, name: cfg.name, sector: cfg.sec, mcap_cr: cfg.mcap, watchlist: cfg.wl, data: bars };
+        return { symbol: cfg.sym, name: cfg.name, sector: cfg.sec, mcap: cfg.mcap, watchlist: cfg.wl, data: bars };
       });
     }
 
     // =========================================================================
-    // 4. AUTOMATIC EOD FETCHER & INDEXEDDB CACHE
+    // 5. FAST AUTO-FETCH (.json.gz -> .json) + V2 & V1 DECODER + IDB CACHE
     // =========================================================================
-    function normalizeBar(b) {
-      if (Array.isArray(b)) return { d: String(b[0]), o: +b[1], h: +b[2], l: +b[3], c: +b[4], v: +b[5] };
-      return {
-        d: b.d || b.date || "",
-        o: Number(b.o ?? b.open),
-        h: Number(b.h ?? b.high),
-        l: Number(b.l ?? b.low),
-        c: Number(b.c ?? b.close),
-        v: Number(b.v ?? b.volume ?? 0)
-      };
-    }
-
-    function normalizeStocksPayload(json) {
-      const rawList = Array.isArray(json) ? json : (json.stocks || []);
+    function decodePayload(json) {
       const normalized = [];
-      for (const s of rawList) {
-        const rawBars = s.data || s.candles || s.bars || [];
-        if (rawBars.length < 25) continue;
-        const bars = rawBars.map(normalizeBar).filter(x => !isNaN(x.c));
-        if (bars.length < 25) continue;
-        const mcapVal = s.mcap_cr ?? s.mcap ?? null;
-        normalized.push({
-          symbol: String(s.symbol || "NSE").trim().toUpperCase(),
-          name: String(s.name || s.symbol || "NSE").trim(),
-          sector: String(s.sector || "NSE").trim(),
-          mcap_cr: mcapVal !== null && !isNaN(Number(mcapVal)) ? Number(mcapVal) : null,
-          baseWatchlist: s.watchlist === true || String(s.sector || "").toLowerCase() === "watchlist",
-          bars
-        });
+      // Compact v2 format: { updated_at, dates: [...], stocks: [{ s, n, m, w, c: [[dateIdx,o,h,l,c,v],...] }] }
+      if (Array.isArray(json.dates) && Array.isArray(json.stocks) && json.stocks[0] && json.stocks[0].s) {
+        const dates = json.dates;
+        for (const st of json.stocks) {
+          if (!Array.isArray(st.c) || st.c.length < 25) continue;
+          const bars = new Array(st.c.length);
+          for (let i = 0; i < st.c.length; i++) {
+            const r = st.c[i];
+            bars[i] = { d: dates[r[0]] || "", o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] };
+          }
+          normalized.push({
+            symbol: String(st.s).toUpperCase(),
+            name: String(st.n || st.s),
+            sector: String(st.sec || "NSE"),
+            mcap_cr: st.m > 0 ? Number(st.m) : null,
+            baseWatchlist: st.w === 1 || st.w === true,
+            bars
+          });
+        }
+      } else {
+        // Legacy v1 format
+        const rawList = Array.isArray(json) ? json : (json.stocks || []);
+        for (const s of rawList) {
+          const rawBars = s.data || s.candles || s.bars || [];
+          if (rawBars.length < 25) continue;
+          const bars = [];
+          for (const b of rawBars) {
+            const c = Number(b.c ?? b.close);
+            if (isNaN(c)) continue;
+            bars.push({
+              d: b.d || b.date || "",
+              o: Number(b.o ?? b.open),
+              h: Number(b.h ?? b.high),
+              l: Number(b.l ?? b.low),
+              c,
+              v: Number(b.v ?? b.volume ?? 0)
+            });
+          }
+          if (bars.length < 25) continue;
+          const mVal = s.mcap_cr ?? s.mcap ?? null;
+          normalized.push({
+            symbol: String(s.symbol || "NSE").trim().toUpperCase(),
+            name: String(s.name || s.symbol || "NSE").trim(),
+            sector: String(s.sector || "NSE").trim(),
+            mcap_cr: mVal !== null && Number(mVal) > 0 ? Number(mVal) : null,
+            baseWatchlist: s.watchlist === true || String(s.sector || "").toLowerCase() === "watchlist",
+            bars
+          });
+        }
       }
       const tradingDate = json.updated_at || json.tradingDate || (normalized[0] ? normalized[0].bars[normalized[0].bars.length - 1].d : "");
       return { tradingDate, stocks: normalized };
+    }
+
+    async function fetchRemoteJSON() {
+      const bust = `?t=${Date.now()}`;
+      // 1. Try gzipped JSON first via native DecompressionStream
+      if (typeof DecompressionStream !== "undefined") {
+        try {
+          const res = await fetch(`./data/eod_data.json.gz${bust}`, { cache: "no-store" });
+          if (res.ok && res.body) {
+            const ds = new DecompressionStream("gzip");
+            const text = await new Response(res.body.pipeThrough(ds)).text();
+            return JSON.parse(text);
+          }
+        } catch {}
+      }
+      // 2. Fallback to plain JSON
+      const res = await fetch(`./data/eod_data.json${bust}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
     }
 
     async function syncEOD(manual = false) {
       const svg = document.getElementById("sync-svg");
       svg.classList.add("spin");
       try {
-        const res = await fetch(`./data/eod_data.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const json = await res.json();
-        const parsed = normalizeStocksPayload(json);
-        if (!parsed.stocks.length) throw new Error("Empty stock list");
-
-        await IDB.set("latest_eod", parsed);
+        const json = await fetchRemoteJSON();
+        const parsed = decodePayload(json);
+        if (!parsed.stocks.length) throw new Error("Empty dataset");
+        await IDB.set("latest_eod_5y", parsed);
         applyDataset(parsed.stocks, "live", parsed.tradingDate);
         if (manual) showToast(`Synced ${parsed.stocks.length} NSE stocks (${parsed.tradingDate})`);
       } catch {
-        const cached = !manual ? await IDB.get("latest_eod") : null;
+        const cached = !manual ? await IDB.get("latest_eod_5y") : null;
         if (cached && cached.stocks && cached.stocks.length) {
           applyDataset(cached.stocks, "live", cached.tradingDate);
         } else {
-          const demo = normalizeStocksPayload({ stocks: buildDemoDataset() });
+          const demo = decodePayload({ stocks: buildDemoDataset() });
           applyDataset(demo.stocks, "demo", "");
-          if (manual) showToast("Live EOD unavailable — showing DEMO EOD");
+          if (manual) showToast("Live EOD unavailable — showing 5Y DEMO EOD");
         }
       } finally {
         svg.classList.remove("spin");
@@ -1372,6 +1250,8 @@
 
     function applyDataset(normalizedStocks, mode, tradingDate) {
       rawUniverse = normalizedStocks;
+      resampleCache.clear();
+      seedCoreWatchlist(normalizedStocks);
       const pill = document.getElementById("status-pill");
       const txt = document.getElementById("status-text");
       if (mode === "live") {
@@ -1385,22 +1265,22 @@
     }
 
     // =========================================================================
-    // 5. IBD RS (0–99) + 3 CORE SCREENS (VCP, MULTI-YEAR BO, IPO BASE)
+    // 6. FAST INDICATOR & PATTERN ENGINE (VCP, MULTI-YEAR BO, IPO BASE)
     // =========================================================================
     function calcEMA(vals, p) {
-      const k = 2 / (p + 1), out = new Array(vals.length);
+      const n = vals.length, k = 2 / (p + 1), out = new Float64Array(n);
       out[0] = vals[0];
-      for (let i = 1; i < vals.length; i++) out[i] = +(vals[i] * k + out[i - 1] * (1 - k)).toFixed(2);
+      for (let i = 1; i < n; i++) out[i] = vals[i] * k + out[i - 1] * (1 - k);
       return out;
     }
 
     function calcSMA(vals, p) {
-      const out = new Array(vals.length);
+      const n = vals.length, out = new Float64Array(n);
       let sum = 0;
-      for (let i = 0; i < vals.length; i++) {
+      for (let i = 0; i < n; i++) {
         sum += vals[i];
         if (i >= p) sum -= vals[i - p];
-        out[i] = +(sum / Math.min(i + 1, p)).toFixed(2);
+        out[i] = sum / Math.min(i + 1, p);
       }
       return out;
     }
@@ -1413,66 +1293,57 @@
       return s > 0 ? +(((e - s) / s) * 100).toFixed(2) : 0;
     }
 
-    function recomputeUniverse() {
-      // IBD RS only for stocks with >= 250 trading days; young listings get null (N/A)
-      const eligible = [];
-      rawUniverse.forEach((raw, i) => {
-        if (raw.bars.length >= 250) {
-          const r3 = calcPeriodReturn(raw.bars, 63);
-          const r6 = calcPeriodReturn(raw.bars, 126);
-          const r9 = calcPeriodReturn(raw.bars, 189);
-          const r12 = calcPeriodReturn(raw.bars, 252);
-          eligible.push({ i, v: 0.40 * r3 + 0.20 * r6 + 0.20 * r9 + 0.20 * r12 });
+    function computeStage(bars, pivot, boWindowDays) {
+      const n = bars.length, lastClose = bars[n - 1].c;
+      const pctFromPivot = ((lastClose - pivot) / pivot) * 100;
+      if (lastClose > pivot) {
+        if (pctFromPivot > 5) return "Climbing";
+        let firstAbove = n - 1;
+        for (let i = n - 1; i >= Math.max(0, n - boWindowDays - 2); i--) {
+          if (bars[i].c > pivot) firstAbove = i; else break;
         }
-      });
+        return ((n - 1) - firstAbove + 1) <= boWindowDays ? "Breakout" : "Climbing";
+      }
+      return pctFromPivot >= -3.0 ? "At Pivot" : "Coiling";
+    }
 
+    function recomputeUniverse() {
+      const eligible = [];
+      for (let i = 0; i < rawUniverse.length; i++) {
+        const bars = rawUniverse[i].bars;
+        if (bars.length >= 250) {
+          const score = 0.40 * calcPeriodReturn(bars, 63) + 0.20 * calcPeriodReturn(bars, 126) + 0.20 * calcPeriodReturn(bars, 189) + 0.20 * calcPeriodReturn(bars, 252);
+          eligible.push({ i, v: score });
+        }
+      }
       eligible.sort((a, b) => a.v - b.v);
       const rsMap = new Array(rawUniverse.length).fill(null);
       const denom = Math.max(1, eligible.length - 1);
-      eligible.forEach((item, rank) => {
-        rsMap[item.i] = Math.min(99, Math.max(1, Math.round((rank / denom) * 98) + 1));
-      });
+      for (let r = 0; r < eligible.length; r++) rsMap[eligible[r].i] = Math.min(99, Math.max(1, Math.round((r / denom) * 98) + 1));
 
       stocks = rawUniverse.map((raw, i) => analyzeStock(raw, rsMap[i]));
-      updateWatchlistCounts();
+      renderWatchlistBar();
+      renderPatternChips();
       resetAndRenderPatterns();
       resetAndRenderReturns();
     }
 
-    function computeStage(bars, pivot, boWindowDays) {
-      const n = bars.length;
-      const lastClose = bars[n - 1].c;
-      const pctFromPivot = ((lastClose - pivot) / pivot) * 100;
-
-      if (lastClose > pivot) {
-        if (pctFromPivot > 5) return "Climbing";
-        // Check if breakout occurred within last boWindowDays
-        let firstAbove = n - 1;
-        for (let i = n - 1; i >= Math.max(0, n - boWindowDays - 2); i--) {
-          if (bars[i].c > pivot) firstAbove = i;
-          else break;
-        }
-        const daysAbove = (n - 1) - firstAbove + 1;
-        return daysAbove <= boWindowDays ? "Breakout" : "Climbing";
-      }
-      if (pctFromPivot >= -3.0) return "At Pivot";
-      return "Coiling";
-    }
-
     function analyzeStock(raw, rsRating) {
       const bars = raw.bars, n = bars.length;
-      const closes = new Array(n), vols = new Array(n), trPct = new Array(n);
+      const closes = new Float64Array(n), vols = new Float64Array(n), trPct = new Float64Array(n);
       for (let i = 0; i < n; i++) {
-        closes[i] = bars[i].c;
-        vols[i] = bars[i].v;
-        const pc = i > 0 ? bars[i - 1].c : bars[i].o;
-        const tr = Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - pc), Math.abs(bars[i].l - pc));
-        trPct[i] = bars[i].c > 0 ? (tr / bars[i].c) * 100 : 0;
+        const b = bars[i];
+        closes[i] = b.c; vols[i] = b.v;
+        const pc = i > 0 ? bars[i - 1].c : b.o;
+        const tr = Math.max(b.h - b.l, Math.abs(b.h - pc), Math.abs(b.l - pc));
+        trPct[i] = b.c > 0 ? (tr / b.c) * 100 : 0;
       }
 
+      // Daily EMAs (10, 20, 50, 200) + SMAs (50, 200 for pattern checks)
       const ema10 = calcEMA(closes, 10);
       const ema20 = calcEMA(closes, 20);
       const ema50 = calcEMA(closes, 50);
+      const ema200 = calcEMA(closes, 200);
       const sma50 = calcSMA(closes, Math.min(50, n));
       const sma200 = calcSMA(closes, Math.min(200, n));
       const volAvg50 = calcSMA(vols, Math.min(50, n));
@@ -1485,13 +1356,13 @@
       let turnSum = 0, turnCnt = 0;
       for (let i = Math.max(0, n - 20); i < n; i++) { turnSum += bars[i].c * bars[i].v; turnCnt++; }
       const turnoverCr = +((turnSum / Math.max(1, turnCnt)) / 1e7).toFixed(2);
-      const hasMcap = raw.mcap_cr !== null && !isNaN(raw.mcap_cr);
+      const hasMcap = raw.mcap_cr !== null && raw.mcap_cr > 0;
 
       let hi52 = -Infinity;
       for (let i = Math.max(0, n - 252); i < n; i++) if (bars[i].h > hi52) hi52 = bars[i].h;
       const offHighPct = +(((hi52 - last.c) / hi52) * 100).toFixed(1);
 
-      // ==================== A) VCP SCREEN (4 PILLARS) ====================
+      // 1) VCP (4 Pillars)
       const vd = dials.vcp;
       const vcpP1 = turnoverCr >= vd.minTurnoverCr && (!hasMcap || raw.mcap_cr >= vd.minMcapCr);
       const vcpAboveMAs = n >= 200 && last.c > sma50[n - 1] && last.c > sma200[n - 1];
@@ -1499,7 +1370,7 @@
 
       const minVcpDays = Math.max(15, Math.round(vd.minBaseWeeks * 5));
       const maxVcpDays = Math.min(65, n - 5);
-      const vcpWins = [minVcpDays, 20, 25, 30, 35, 40, 50, 60, maxVcpDays].filter((d, i, a) => d >= minVcpDays && d <= maxVcpDays && a.indexOf(d) === i);
+      const vcpWins = [minVcpDays, 20, 25, 30, 40, 50, 60, maxVcpDays].filter((d, i, a) => d >= minVcpDays && d <= maxVcpDays && a.indexOf(d) === i);
       if (!vcpWins.length) vcpWins.push(Math.min(15, n - 2));
 
       let vcpBase = null;
@@ -1530,18 +1401,18 @@
       const vcpStage = vcpPass ? computeStage(bars, vcpBase.pivot, 5) : null;
       const vcpDistPct = +(((last.c - vcpBase.pivot) / vcpBase.pivot) * 100).toFixed(1);
       const vcpChecklist = [
-        { title: "1 · Liquidity Floor", pass: vcpP1, detail: `Turnover ₹${turnoverCr} Cr (≥₹${vd.minTurnoverCr} Cr) • MCap ${hasMcap ? `₹${Math.round(raw.mcap_cr).toLocaleString("en-IN")} Cr` : "N/A"}` },
-        { title: "2 · Leader in Uptrend", pass: vcpP2, detail: `RS ${rsRating ?? "N/A"} (≥${vd.minRS}) • ${vcpAboveMAs ? "Above" : "Below"} 50/200 SMA • -${offHighPct}% off 52W High` },
+        { title: "1 · Liquidity Floor", pass: vcpP1, detail: `Turnover ₹${turnoverCr}Cr (≥₹${vd.minTurnoverCr}Cr) • MCap ${hasMcap ? `₹${Math.round(raw.mcap_cr).toLocaleString("en-IN")}Cr` : "N/A"}` },
+        { title: "2 · Leader in Uptrend", pass: vcpP2, detail: `RS ${rsRating ?? "N/A"} (≥${vd.minRS}) • ${vcpAboveMAs ? "Above" : "Below"} 50/200 SMA • -${offHighPct}% off 52W Hi` },
         { title: "3 · Real Base", pass: vcpP3, detail: `${vcpBase.weeks}w (≥${vd.minBaseWeeks}w) • Depth -${vcpBase.depthPct}% (≤${vd.maxBaseDepthPct}%)` },
         { title: "4 · Coiling Quietly", pass: vcpP4, detail: `ATR Ratio ${vcpBase.atrRatio}x (≤${vd.maxAtrRatio}x) • Vol Ratio ${vcpBase.volRatio}x (≤${vd.maxVolRatio}x)` }
       ];
 
-      // ==================== B) MULTI-YEAR BO SCREEN (5 PILLARS) ====================
+      // 2) Multi-Year BO (5 Pillars — leverages 5Y history!)
       const md = dials.mybo;
       const myboP1 = turnoverCr >= md.minTurnoverCr && (!hasMcap || raw.mcap_cr >= md.minMcapCr);
-      const reqMyboDays = Math.min(md.minBaseWeeks * 5, n >= 240 ? Math.min(n - 5, md.minBaseWeeks * 5) : md.minBaseWeeks * 5);
-      const myboP2 = n >= 240 && (n / 5) >= Math.min(md.minBaseWeeks, 48);
-      const myboStart = Math.max(0, n - Math.max(240, reqMyboDays));
+      const myboP2 = n >= md.minBaseWeeks * 5;
+      const myboLookback = Math.min(n, Math.max(md.minBaseWeeks * 5, 500));
+      const myboStart = Math.max(0, n - myboLookback);
       let myboHi = -Infinity, myboLo = Infinity, myboPivot = -Infinity;
       for (let i = myboStart; i < n; i++) {
         if (bars[i].h > myboHi) myboHi = bars[i].h;
@@ -1558,14 +1429,14 @@
       const myboStage = myboPass ? computeStage(bars, myboPivot, 10) : null;
       const myboBase = { start: myboStart, mid: myboStart + Math.floor((n - myboStart) / 2), end: n - 1, weeks: +((n - myboStart) / 5).toFixed(0), hi: myboHi, lo: myboLo, pivot: +myboPivot.toFixed(2), depthPct: myboDepth };
       const myboChecklist = [
-        { title: "1 · Liquidity Floor", pass: myboP1, detail: `Turnover ₹${turnoverCr} Cr (≥₹${md.minTurnoverCr} Cr) • MCap ${hasMcap ? `₹${Math.round(raw.mcap_cr).toLocaleString("en-IN")} Cr` : "N/A"}` },
-        { title: "2 · Year-Plus Base", pass: myboP2, detail: `${myboBase.weeks}w base history (target ${md.minBaseWeeks}w+)` },
-        { title: "3 · Turning Up", pass: myboP3, detail: `${last.c > sma200[n - 1] ? "Above" : "Below"} 200-day SMA (₹${sma200[n - 1]})` },
+        { title: "1 · Liquidity Floor", pass: myboP1, detail: `Turnover ₹${turnoverCr}Cr (≥₹${md.minTurnoverCr}Cr) • MCap ${hasMcap ? `₹${Math.round(raw.mcap_cr).toLocaleString("en-IN")}Cr` : "N/A"}` },
+        { title: "2 · Year-Plus Base", pass: myboP2, detail: `${myboBase.weeks}w multi-year base (target ${md.minBaseWeeks}w+)` },
+        { title: "3 · Turning Up", pass: myboP3, detail: `${last.c > sma200[n - 1] ? "Above" : "Below"} 200-day SMA (₹${sma200[n - 1].toFixed(0)})` },
         { title: "4 · Strength Returning", pass: myboP4, detail: `RS ${rsRating ?? "N/A"} (≥${md.minRS})` },
-        { title: "5 · Near the Trigger", pass: myboP5, detail: `${myboDistPct >= 0 ? "+" : ""}${myboDistPct}% vs 52W+ Pivot ₹${myboBase.pivot} (within ${md.maxPivotDistPct}%)` }
+        { title: "5 · Near the Trigger", pass: myboP5, detail: `${myboDistPct >= 0 ? "+" : ""}${myboDistPct}% vs Pivot ₹${myboBase.pivot} (within ${md.maxPivotDistPct}%)` }
       ];
 
-      // ==================== C) IPO BASE SCREEN (5 PILLARS) ====================
+      // 3) IPO Base (5 Pillars, NO RS dial)
       const id = dials.ipo;
       const ipoP1 = turnoverCr >= id.minTurnoverCr && (!hasMcap || raw.mcap_cr >= id.minMcapCr);
       const ipoP2 = n < id.maxListingWeeks * 5;
@@ -1588,18 +1459,22 @@
       const ipoStage = ipoPass ? computeStage(bars, ipoPivot, 10) : null;
       const ipoBase = { start: ipoStart, mid: ipoStart + Math.floor((n - ipoStart) / 2), end: n - 1, weeks: +(ipoWin / 5).toFixed(1), hi: ipoHi, lo: ipoLo, pivot: +ipoPivot.toFixed(2), depthPct: ipoDepth };
       const ipoChecklist = [
-        { title: "1 · Liquidity Floor", pass: ipoP1, detail: `Turnover ₹${turnoverCr} Cr (≥₹${id.minTurnoverCr} Cr) • MCap ${hasMcap ? `₹${Math.round(raw.mcap_cr).toLocaleString("en-IN")} Cr` : "N/A"}` },
+        { title: "1 · Liquidity Floor", pass: ipoP1, detail: `Turnover ₹${turnoverCr}Cr (≥₹${id.minTurnoverCr}Cr) • MCap ${hasMcap ? `₹${Math.round(raw.mcap_cr).toLocaleString("en-IN")}Cr` : "N/A"}` },
         { title: "2 · Recently Listed", pass: ipoP2, detail: `Listed ${ageWeeks}w (< ${id.maxListingWeeks}w)` },
         { title: "3 · First Real Base", pass: ipoP3, detail: `${ipoBase.weeks}w (≥${id.minBaseWeeks}w) • Depth -${ipoDepth}% (≤${id.maxBaseDepthPct}%)` },
-        { title: "4 · Holding 50-Day Line", pass: ipoP4, detail: `${last.c > sma50[n - 1] ? "Above" : "Below"} 50-day SMA (₹${sma50[n - 1]}) • No RS dial` },
+        { title: "4 · Holding 50-Day Line", pass: ipoP4, detail: `${last.c > sma50[n - 1] ? "Above" : "Below"} 50-day SMA (₹${sma50[n - 1].toFixed(0)}) • No RS dial` },
         { title: "5 · Near the Trigger", pass: ipoP5, detail: `${ipoDistPct >= 0 ? "+" : ""}${ipoDistPct}% vs Pivot ₹${ipoBase.pivot} (within ${id.maxPivotDistPct}%)` }
       ];
 
-      // ==================== SECONDARY PATTERNS ====================
+      // Additional Patterns: Breakout, Pocket Pivot, Tight/VDU, Bull Flag, Stage 2
       const patterns = [];
       if (vcpPass) patterns.push("VCP");
       if (myboPass) patterns.push("Multi-Year BO");
       if (ipoPass) patterns.push("IPO Base");
+
+      let hi20 = -Infinity;
+      for (let i = Math.max(0, n - 21); i < n - 1; i++) if (bars[i].h > hi20) hi20 = bars[i].h;
+      if (last.c > hi20 && rvol >= 1.5) patterns.push("Breakout");
 
       let maxDownVol = 0;
       for (let i = Math.max(1, n - 11); i < n - 1; i++) {
@@ -1616,16 +1491,19 @@
         let poleLo = Infinity, poleHi = -Infinity, flagLo = Infinity;
         for (let i = n - 22; i < n - 7; i++) { if (bars[i].l < poleLo) poleLo = bars[i].l; if (bars[i].h > poleHi) poleHi = bars[i].h; }
         for (let i = n - 7; i < n; i++) { if (bars[i].l < flagLo) flagLo = bars[i].l; }
-        const imp = ((poleHi - poleLo) / poleLo) * 100;
-        const drop = ((poleHi - flagLo) / poleHi) * 100;
+        const imp = ((poleHi - poleLo) / poleLo) * 100, drop = ((poleHi - flagLo) / poleHi) * 100;
         if (imp >= 12 && drop > 0.3 && drop <= 8.5) patterns.push("Bull Flag");
       }
 
-      const score = (vcpPass ? 120 : 0) + (myboPass ? 110 : 0) + (ipoPass ? 105 : 0) + patterns.length * 18 + (rsRating ?? 75);
+      if (n >= 200 && last.c > sma50[n - 1] && sma50[n - 1] > sma200[n - 1] && sma200[n - 1] > sma200[n - 21] && offHighPct <= 25) {
+        patterns.push("Stage 2");
+      }
+
+      const score = (vcpPass ? 120 : 0) + (myboPass ? 110 : 0) + (ipoPass ? 105 : 0) + patterns.length * 16 + (rsRating ?? 75);
 
       return {
         symbol: raw.symbol, name: raw.name, sector: raw.sector, mcap_cr: raw.mcap_cr, baseWatchlist: raw.baseWatchlist,
-        bars, ema10, ema20, ema50, sma50, sma200, volAvg50,
+        bars, ema10, ema20, ema50, ema200, sma50, sma200, volAvg50,
         close: last.c, chgPct, rvol, rsRating, turnoverCr, ageWeeks, offHighPct,
         vcp: { pass: vcpPass, stage: vcpStage, base: vcpBase, distPct: vcpDistPct, checklist: vcpChecklist },
         mybo: { pass: myboPass, stage: myboStage, base: myboBase, distPct: myboDistPct, checklist: myboChecklist },
@@ -1646,10 +1524,10 @@
       return null;
     }
 
-    function getStockScreenData(s, screenKey) {
-      if (screenKey === "vcp") return s.vcp;
-      if (screenKey === "mybo") return s.mybo;
-      if (screenKey === "ipo") return s.ipo;
+    function getStockScreenData(s, sKey) {
+      if (sKey === "vcp") return s.vcp;
+      if (sKey === "mybo") return s.mybo;
+      if (sKey === "ipo") return s.ipo;
       if (s.vcp.pass) return s.vcp;
       if (s.mybo.pass) return s.mybo;
       if (s.ipo.pass) return s.ipo;
@@ -1657,155 +1535,89 @@
     }
 
     // =========================================================================
-    // 6. CONTEXTUAL "EDIT SCREEN" MODAL
+    // 7. LAZY WEEKLY (Mon–Fri) & MONTHLY RESAMPLING (MEMOIZED)
     // =========================================================================
-    function openEditScreenModal() {
-      const key = getActiveScreenKey() || "vcp";
-      const titleMap = { vcp: "Edit VCP Screen Dials", mybo: "Edit Multi-Year BO Dials", ipo: "Edit IPO Base Dials" };
-      document.getElementById("dial-modal-title").textContent = titleMap[key];
-      const body = document.getElementById("dial-modal-body");
-
-      if (key === "vcp") {
-        const d = dials.vcp;
-        body.innerHTML = `
-          <div class="pillar-box">
-            <div class="pillar-title">1 · Liquidity Floor</div>
-            <div class="dial-grid">
-              <div class="dial-field"><label>Min Turnover (₹ Cr)</label><input id="d-turn" type="number" step="0.5" value="${d.minTurnoverCr}" /></div>
-              <div class="dial-field"><label>Min MCap (₹ Cr)</label><input id="d-mcap" type="number" step="50" value="${d.minMcapCr}" /></div>
-            </div>
-          </div>
-          <div class="pillar-box">
-            <div class="pillar-title">2 · Leader in an Uptrend</div>
-            <div class="dial-grid">
-              <div class="dial-field"><label>Min RS Rating</label><input id="d-rs" type="number" min="0" max="99" value="${d.minRS}" /></div>
-              <div class="dial-field"><label>Max % Off 52W High</label><input id="d-hi" type="number" min="5" max="80" value="${d.maxOffHighPct}" /></div>
-              <label class="dial-check"><input id="d-mas" type="checkbox" ${d.requireAboveMAs ? "checked" : ""} /><span>Require Close &gt; 50 SMA &amp; 200 SMA</span></label>
-            </div>
-          </div>
-          <div class="pillar-box">
-            <div class="pillar-title">3 · Real Base</div>
-            <div class="dial-grid">
-              <div class="dial-field"><label>Min Base Weeks</label><input id="d-wks" type="number" min="2" max="12" value="${d.minBaseWeeks}" /></div>
-              <div class="dial-field"><label>Max Base Depth (%)</label><input id="d-dep" type="number" min="10" max="60" value="${d.maxBaseDepthPct}" /></div>
-            </div>
-          </div>
-          <div class="pillar-box">
-            <div class="pillar-title">4 · Coiling Quietly</div>
-            <div class="dial-grid">
-              <div class="dial-field"><label>Max 2nd-Half ATR% Ratio</label><input id="d-atr" type="number" step="0.05" value="${d.maxAtrRatio}" /></div>
-              <div class="dial-field"><label>Max 2nd-Half Vol Ratio</label><input id="d-vol" type="number" step="0.05" value="${d.maxVolRatio}" /></div>
-            </div>
-          </div>
-        `;
-      } else if (key === "mybo") {
-        const d = dials.mybo;
-        body.innerHTML = `
-          <div class="pillar-box">
-            <div class="pillar-title">1 · Liquidity Floor</div>
-            <div class="dial-grid">
-              <div class="dial-field"><label>Min Turnover (₹ Cr)</label><input id="d-turn" type="number" step="0.5" value="${d.minTurnoverCr}" /></div>
-              <div class="dial-field"><label>Min MCap (₹ Cr)</label><input id="d-mcap" type="number" step="50" value="${d.minMcapCr}" /></div>
-            </div>
-          </div>
-          <div class="pillar-box">
-            <div class="pillar-title">2 &amp; 3 · Year-Plus Base &amp; Turning Up</div>
-            <div class="dial-grid">
-              <div class="dial-field"><label>Min Base Weeks</label><input id="d-wks" type="number" min="20" max="150" value="${d.minBaseWeeks}" /></div>
-              <label class="dial-check"><input id="d-200" type="checkbox" ${d.requireAbove200 ? "checked" : ""} /><span>Require Close &gt; 200-day SMA</span></label>
-            </div>
-          </div>
-          <div class="pillar-box">
-            <div class="pillar-title">4 &amp; 5 · Strength &amp; Trigger</div>
-            <div class="dial-grid">
-              <div class="dial-field"><label>Min RS Rating</label><input id="d-rs" type="number" min="0" max="99" value="${d.minRS}" /></div>
-              <div class="dial-field"><label>Max % Below Pivot</label><input id="d-dist" type="number" min="2" max="50" value="${d.maxPivotDistPct}" /></div>
-            </div>
-          </div>
-        `;
-      } else {
-        const d = dials.ipo;
-        body.innerHTML = `
-          <div class="pillar-box">
-            <div class="pillar-title">1 · Liquidity Floor</div>
-            <div class="dial-grid">
-              <div class="dial-field"><label>Min Turnover (₹ Cr)</label><input id="d-turn" type="number" step="0.5" value="${d.minTurnoverCr}" /></div>
-              <div class="dial-field"><label>Min MCap (₹ Cr)</label><input id="d-mcap" type="number" step="50" value="${d.minMcapCr}" /></div>
-            </div>
-          </div>
-          <div class="pillar-box">
-            <div class="pillar-title">2 &amp; 3 · Recently Listed &amp; First Base</div>
-            <div class="dial-grid">
-              <div class="dial-field"><label>Max Listing Age (Weeks)</label><input id="d-age" type="number" min="10" max="100" value="${d.maxListingWeeks}" /></div>
-              <div class="dial-field"><label>Min Base Weeks</label><input id="d-wks" type="number" min="2" max="12" value="${d.minBaseWeeks}" /></div>
-              <div class="dial-field"><label>Max Base Depth (%)</label><input id="d-dep" type="number" min="10" max="60" value="${d.maxBaseDepthPct}" /></div>
-            </div>
-          </div>
-          <div class="pillar-box">
-            <div class="pillar-title">4 &amp; 5 · Holding 50 SMA &amp; Trigger</div>
-            <div class="dial-grid">
-              <div class="dial-field"><label>Max % Below Pivot</label><input id="d-dist" type="number" min="2" max="50" value="${d.maxPivotDistPct}" /></div>
-              <label class="dial-check"><input id="d-50" type="checkbox" ${d.requireAbove50 ? "checked" : ""} /><span>Require Close &gt; 50-day SMA (No RS dial)</span></label>
-            </div>
-          </div>
-        `;
-      }
-      document.getElementById("edit-screen-modal").classList.remove("hidden");
+    function getISOWeekKey(dateStr) {
+      const d = new Date(dateStr + "T00:00:00Z");
+      const day = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - day);
+      const yrStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const wk = Math.ceil((((d - yrStart) / 86400000) + 1) / 7);
+      return `${d.getUTCFullYear()}-W${wk}`;
     }
 
-    function closeEditScreenModal() { document.getElementById("edit-screen-modal").classList.add("hidden"); }
-
-    function applyActiveDials() {
-      const key = getActiveScreenKey() || "vcp";
-      if (key === "vcp") {
-        dials.vcp = {
-          minTurnoverCr: Math.max(0, parseFloat(document.getElementById("d-turn").value) || 0),
-          minMcapCr: Math.max(0, parseFloat(document.getElementById("d-mcap").value) || 0),
-          minRS: Math.min(99, Math.max(0, parseInt(document.getElementById("d-rs").value, 10) || 0)),
-          maxOffHighPct: Math.max(5, parseFloat(document.getElementById("d-hi").value) || 30),
-          requireAboveMAs: document.getElementById("d-mas").checked,
-          minBaseWeeks: Math.max(2, parseInt(document.getElementById("d-wks").value, 10) || 3),
-          maxBaseDepthPct: Math.max(5, parseFloat(document.getElementById("d-dep").value) || 35),
-          maxAtrRatio: Math.max(0.2, parseFloat(document.getElementById("d-atr").value) || 0.9),
-          maxVolRatio: Math.max(0.2, parseFloat(document.getElementById("d-vol").value) || 0.9)
-        };
-      } else if (key === "mybo") {
-        dials.mybo = {
-          minTurnoverCr: Math.max(0, parseFloat(document.getElementById("d-turn").value) || 0),
-          minMcapCr: Math.max(0, parseFloat(document.getElementById("d-mcap").value) || 0),
-          minBaseWeeks: Math.max(20, parseInt(document.getElementById("d-wks").value, 10) || 52),
-          requireAbove200: document.getElementById("d-200").checked,
-          minRS: Math.min(99, Math.max(0, parseInt(document.getElementById("d-rs").value, 10) || 0)),
-          maxPivotDistPct: Math.max(2, parseFloat(document.getElementById("d-dist").value) || 20)
-        };
-      } else {
-        dials.ipo = {
-          minTurnoverCr: Math.max(0, parseFloat(document.getElementById("d-turn").value) || 0),
-          minMcapCr: Math.max(0, parseFloat(document.getElementById("d-mcap").value) || 0),
-          maxListingWeeks: Math.max(10, parseInt(document.getElementById("d-age").value, 10) || 50),
-          minBaseWeeks: Math.max(2, parseInt(document.getElementById("d-wks").value, 10) || 3),
-          maxBaseDepthPct: Math.max(5, parseFloat(document.getElementById("d-dep").value) || 35),
-          requireAbove50: document.getElementById("d-50").checked,
-          maxPivotDistPct: Math.max(2, parseFloat(document.getElementById("d-dist").value) || 20)
+    function getTimeframeSeries(stock, tf) {
+      if (tf === "D") {
+        return {
+          bars: stock.bars,
+          emas: [
+            { label: "10E", arr: stock.ema10, color: "#22d3ee" },
+            { label: "20E", arr: stock.ema20, color: "#fbbf24" },
+            { label: "50E", arr: stock.ema50, color: "#a78bfa" },
+            { label: "200E", arr: stock.ema200, color: "#fb7185" }
+          ],
+          legendHTML: `<span style="color:#22d3ee">10E</span><span style="color:#fbbf24">20E</span><span style="color:#a78bfa">50E</span><span style="color:#fb7185">200E</span>`
         };
       }
-      localStorage.setItem(DIALS_KEY, JSON.stringify(dials));
-      closeEditScreenModal();
-      recomputeUniverse();
-      showToast("Screen dials updated");
+
+      const key = `${stock.symbol}_${tf}`;
+      if (resampleCache.has(key)) return resampleCache.get(key);
+
+      const out = [];
+      let curKey = null, cur = null;
+      for (let i = 0; i < stock.bars.length; i++) {
+        const b = stock.bars[i];
+        const bk = tf === "W" ? getISOWeekKey(b.d) : b.d.slice(0, 7);
+        if (bk !== curKey) {
+          if (cur) out.push(cur);
+          curKey = bk;
+          cur = { d: b.d, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v };
+        } else {
+          cur.d = b.d;
+          if (b.h > cur.h) cur.h = b.h;
+          if (b.l < cur.l) cur.l = b.l;
+          cur.c = b.c;
+          cur.v += b.v;
+        }
+      }
+      if (cur) out.push(cur);
+
+      let result;
+      if (tf === "W") {
+        const closes = new Float64Array(out.length);
+        for (let i = 0; i < out.length; i++) closes[i] = out[i].c;
+        result = {
+          bars: out,
+          emas: [
+            { label: "10W", arr: calcEMA(closes, 10), color: "#22d3ee" },
+            { label: "40W", arr: calcEMA(closes, 40), color: "#fb7185" }
+          ],
+          legendHTML: `<span style="color:#22d3ee">10W EMA</span><span class="text-dim">·</span><span style="color:#fb7185">40W EMA</span>`
+        };
+      } else {
+        // Monthly: NO EMAs at all!
+        result = {
+          bars: out,
+          emas: [],
+          legendHTML: `<span class="text-dim">Monthly (No EMA)</span>`
+        };
+      }
+
+      resampleCache.set(key, result);
+      return result;
     }
 
-    function resetActiveDials() {
-      const key = getActiveScreenKey() || "vcp";
-      dials[key] = { ...DEFAULT_DIALS[key] };
-      localStorage.setItem(DIALS_KEY, JSON.stringify(dials));
-      openEditScreenModal();
-      recomputeUniverse();
-      showToast("Reset to default dials");
+    function rangeToBarCount(range, tf, total) {
+      if (range === "All") return total;
+      const mapD = { "3M": 63, "6M": 126, "1Y": 252, "3Y": 756, "5Y": 1260 };
+      const mapW = { "3M": 13, "6M": 26, "1Y": 52, "3Y": 156, "5Y": 260 };
+      const mapM = { "3M": 6, "6M": 12, "1Y": 18, "3Y": 36, "5Y": 60 };
+      const count = tf === "D" ? mapD[range] : tf === "W" ? mapW[range] : mapM[range];
+      return Math.min(total, Math.max(12, count || total));
     }
 
     // =========================================================================
-    // 7. HIGH-DPI HTML5 CANVAS RENDERER (LAZY RENDERED)
+    // 8. HIGH-DPI HTML5 CANVAS RENDERER
     // =========================================================================
     function toHeikinAshi(bars) {
       const ha = new Array(bars.length);
@@ -1831,39 +1643,37 @@
       ctx.fillStyle = "#070b13";
       ctx.fillRect(0, 0, w, h);
 
-      const n = stock.bars.length;
-      const sKey = opts.screenKey || getActiveScreenKey();
-      const scr = getStockScreenData(stock, sKey);
-      const base = scr.base;
+      const tf = chartPrefs.tf;
+      const series = getTimeframeSeries(stock, tf);
+      const bars = series.bars;
+      const n = bars.length;
 
-      let desiredLB = chartPrefs.lookback;
-      if (sKey === "mybo") desiredLB = Math.min(n, 260);
-      if (opts.highlightDays) desiredLB = Math.max(desiredLB, opts.highlightDays + 15);
-      const viewN = Math.min(desiredLB, n);
+      let viewN = rangeToBarCount(chartPrefs.range, tf, n);
+      if (opts.highlightDays && tf === "D") viewN = Math.min(n, Math.max(viewN, opts.highlightDays + 15));
       const off = n - viewN;
-      const slice = stock.bars.slice(off);
+      const slice = bars.slice(off);
       const disp = chartPrefs.heikinAshi ? toHeikinAshi(slice) : slice;
 
       const pad = { t: 14, r: 52, b: 18, l: 6 };
       const plotW = w - pad.l - pad.r;
       const totalH = h - pad.t - pad.b;
-      const priceH = totalH * 0.74;
+      const showVol = chartPrefs.showVol;
+      const priceH = showVol ? totalH * 0.74 : totalH;
       const volTop = pad.t + priceH + 8;
-      const volH = totalH * 0.22;
+      const volH = showVol ? totalH * 0.22 : 0;
+
+      const sKey = opts.screenKey || getActiveScreenKey();
+      const scr = getStockScreenData(stock, sKey);
+      const base = scr.base;
 
       let minP = Infinity, maxP = -Infinity, maxV = 1;
       for (let i = 0; i < viewN; i++) {
         const b = disp[i];
         if (b.l < minP) minP = b.l;
         if (b.h > maxP) maxP = b.h;
-        if (chartPrefs.showMAs) {
-          const e50 = stock.ema50[off + i];
-          if (e50 < minP) minP = e50;
-          if (e50 > maxP) maxP = e50;
-        }
         if (b.v > maxV) maxV = b.v;
       }
-      if (chartPrefs.showZones && base && base.pivot > maxP) maxP = base.pivot;
+      if (chartPrefs.showZones && base && base.pivot > maxP && base.pivot < maxP * 1.35) maxP = base.pivot;
       const rng = (maxP - minP) || 1;
       minP -= rng * 0.06;
       maxP += rng * 0.06;
@@ -1883,11 +1693,11 @@
         ctx.fillText(pv.toFixed(0), w - pad.r + 5, y + 3);
       }
 
-      // Highlight Return Window
-      if (opts.highlightDays) {
-        const startGlobal = Math.max(0, n - 1 - opts.highlightDays);
-        const startLocal = Math.max(0, startGlobal - off);
-        const sx = xFor(startLocal), ex = xFor(viewN - 1);
+      // Highlight Return Window (Daily)
+      if (opts.highlightDays && tf === "D") {
+        const sGlobal = Math.max(0, n - 1 - opts.highlightDays);
+        const sLocal = Math.max(0, sGlobal - off);
+        const sx = xFor(sLocal), ex = xFor(viewN - 1);
         ctx.fillStyle = "rgba(16, 185, 129, 0.09)";
         ctx.fillRect(sx, pad.t, ex - sx, priceH);
         ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(52, 211, 153, 0.55)";
@@ -1895,22 +1705,24 @@
         ctx.restore();
       }
 
-      // Shaded Base Zone
-      if (chartPrefs.showZones && base) {
-        const s1 = Math.max(0, base.start - off), m1 = Math.max(0, base.mid - off), e1 = Math.min(viewN - 1, base.end - off);
-        if (e1 > s1) {
-          const yTop = yFor(base.hi), yBot = yFor(base.lo);
-          ctx.fillStyle = "rgba(250, 204, 21, 0.05)";
-          ctx.fillRect(xFor(s1), yTop, xFor(m1) - xFor(s1), yBot - yTop);
-          ctx.fillStyle = "rgba(52, 211, 153, 0.07)";
-          ctx.fillRect(xFor(m1), yTop, xFor(e1) - xFor(m1), yBot - yTop);
-          ctx.strokeStyle = "rgba(250, 204, 21, 0.28)";
-          ctx.strokeRect(xFor(s1), yTop, xFor(e1) - xFor(s1), yBot - yTop);
+      // Shaded Base Zone (mapped by date for D/W/M)
+      if (chartPrefs.showZones && base && stock.bars[base.start]) {
+        const startDate = stock.bars[base.start].d;
+        let sLocal = 0;
+        for (let i = 0; i < viewN; i++) { if (slice[i].d >= startDate) { sLocal = i; break; } }
+        if (slice[viewN - 1].d >= startDate && viewN - 1 > sLocal) {
+          const yTop = Math.max(pad.t, yFor(base.hi)), yBot = Math.min(pad.t + priceH, yFor(base.lo));
+          if (yBot > yTop) {
+            ctx.fillStyle = "rgba(250, 204, 21, 0.06)";
+            ctx.fillRect(xFor(sLocal), yTop, xFor(viewN - 1) - xFor(sLocal), yBot - yTop);
+            ctx.strokeStyle = "rgba(250, 204, 21, 0.25)";
+            ctx.strokeRect(xFor(sLocal), yTop, xFor(viewN - 1) - xFor(sLocal), yBot - yTop);
+          }
         }
       }
 
       // Candles
-      const bw = Math.max(1.6, (plotW / viewN) * 0.62);
+      const bw = Math.max(1.5, (plotW / viewN) * 0.62);
       for (let i = 0; i < viewN; i++) {
         const b = disp[i], x = xFor(i), col = b.c >= b.o ? "#34d399" : "#fb7185";
         ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
@@ -1919,24 +1731,22 @@
         ctx.fillRect(x - bw / 2, Math.min(yo, yc), bw, Math.max(1.5, Math.abs(yc - yo)));
       }
 
-      // Moving Averages
-      if (chartPrefs.showMAs) {
-        const drawLine = (arr, col, lw = 1.2, dash = []) => {
-          ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      // EXACT EMA OVERLAYS PER TIMEFRAME (D: 10/20/50/200E, W: 10W/40W, M: NONE)
+      if (chartPrefs.showEMAs && series.emas.length > 0) {
+        for (const ema of series.emas) {
+          ctx.strokeStyle = ema.color;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
           for (let i = 0; i < viewN; i++) {
-            const x = xFor(i), y = yFor(arr[off + i]);
+            const x = xFor(i), y = yFor(ema.arr[off + i]);
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
-          ctx.stroke(); ctx.restore();
-        };
-        drawLine(stock.ema10, "#22d3ee", 1.0);
-        drawLine(stock.ema20, "#f59e0b", 1.2);
-        drawLine(stock.ema50, "#818cf8", 1.3);
-        if (n >= 200) drawLine(stock.sma200, "#64748b", 1.2, [4, 3]);
+          ctx.stroke();
+        }
       }
 
       // Dashed Pivot Line
-      if (chartPrefs.showZones && base) {
+      if (chartPrefs.showZones && base && base.pivot >= minP && base.pivot <= maxP) {
         const py = yFor(base.pivot);
         ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "#34d399"; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(w - pad.r, py); ctx.stroke();
@@ -1945,32 +1755,32 @@
       }
 
       // Volume Sub-Chart
-      ctx.strokeStyle = "#1e293b";
-      ctx.beginPath(); ctx.moveTo(pad.l, volTop - 3); ctx.lineTo(w - pad.r, volTop - 3); ctx.stroke();
-      for (let i = 0; i < viewN; i++) {
-        const b = slice[i], gi = off + i;
-        const rv = b.v / Math.max(1, stock.volAvg50[gi]);
-        const pc = gi > 0 ? stock.bars[gi - 1].c : b.o;
-        if (rv >= 1.5 && b.c > pc) ctx.fillStyle = "#34d399";
-        else if (rv >= 1.2 && b.c > pc) ctx.fillStyle = "#818cf8";
-        else if (rv < 0.75) ctx.fillStyle = "#475569";
-        else ctx.fillStyle = b.c >= b.o ? "rgba(52,211,153,0.45)" : "rgba(251,113,133,0.45)";
-        const vh = (b.v / maxV) * volH;
-        ctx.fillRect(xFor(i) - bw / 2, volTop + volH - vh, bw, vh);
+      if (showVol) {
+        ctx.strokeStyle = "#1e293b";
+        ctx.beginPath(); ctx.moveTo(pad.l, volTop - 3); ctx.lineTo(w - pad.r, volTop - 3); ctx.stroke();
+        for (let i = 0; i < viewN; i++) {
+          const b = slice[i];
+          ctx.fillStyle = b.c >= b.o ? "rgba(52,211,153,0.48)" : "rgba(251,113,133,0.48)";
+          const vh = (b.v / maxV) * volH;
+          ctx.fillRect(xFor(i) - bw / 2, volTop + volH - vh, bw, vh);
+        }
       }
 
       // X-Axis Dates
       ctx.fillStyle = "#64748b";
       [0, Math.floor(viewN / 2), viewN - 1].forEach(idx => {
-        if (slice[idx]) ctx.fillText(slice[idx].d.slice(5), Math.max(pad.l, xFor(idx) - 14), h - 4);
+        if (slice[idx]) {
+          const lbl = tf === "M" ? slice[idx].d.slice(0, 7) : slice[idx].d.slice(2, 10);
+          ctx.fillText(lbl, Math.max(pad.l, xFor(idx) - 18), h - 4);
+        }
       });
 
       // Crosshair
       if (opts.hoverIdx !== undefined && opts.hoverIdx >= off && opts.hoverIdx < n) {
         const li = opts.hoverIdx - off, hx = xFor(li), hy = yFor(slice[li].c);
-        ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(241,245,249,0.5)";
+        ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(241,245,249,0.55)";
         ctx.beginPath();
-        ctx.moveTo(hx, pad.t); ctx.lineTo(hx, volTop + volH);
+        ctx.moveTo(hx, pad.t); ctx.lineTo(hx, showVol ? volTop + volH : pad.t + priceH);
         ctx.moveTo(pad.l, hy); ctx.lineTo(w - pad.r, hy);
         ctx.stroke(); ctx.restore();
       }
@@ -1988,7 +1798,63 @@
             canvasObserver.unobserve(c);
           }
         });
-      }, { rootMargin: "150px" });
+      }, { rootMargin: "160px" });
+    }
+
+    // =========================================================================
+    // 9. SHARED CHART CONTROLS & CARD BUILDER
+    // =========================================================================
+    function syncChartControlUI() {
+      document.querySelectorAll("[data-tf], [data-mtf]").forEach(b => {
+        const tf = b.dataset.tf || b.dataset.mtf;
+        b.className = `seg-btn ${chartPrefs.tf === tf ? "active-gold" : ""}`;
+      });
+      document.querySelectorAll("[data-rng], [data-mrng]").forEach(b => {
+        const r = b.dataset.rng || b.dataset.mrng;
+        b.className = `seg-btn ${chartPrefs.range === r ? "active" : ""}`;
+      });
+      document.getElementById("tog-std").classList.toggle("active", !chartPrefs.heikinAshi);
+      document.getElementById("tog-ha").classList.toggle("active", chartPrefs.heikinAshi);
+      document.getElementById("tog-emas").classList.toggle("on", chartPrefs.showEMAs);
+      document.getElementById("tog-zones").classList.toggle("on", chartPrefs.showZones);
+      document.getElementById("tog-vol").classList.toggle("on", chartPrefs.showVol);
+    }
+
+    function setTimeframe(tf) {
+      chartPrefs.tf = tf;
+      // Smart default range per timeframe
+      chartPrefs.range = tf === "D" ? "6M" : tf === "W" ? "3Y" : "5Y";
+      syncChartControlUI();
+      redrawActiveFeedAndModal();
+    }
+
+    function setRange(r) {
+      chartPrefs.range = r;
+      syncChartControlUI();
+      redrawActiveFeedAndModal();
+    }
+
+    function setCandleMode(ha) {
+      chartPrefs.heikinAshi = ha;
+      syncChartControlUI();
+      redrawActiveFeedAndModal();
+    }
+
+    function toggleOverlay(key) {
+      chartPrefs[key] = !chartPrefs[key];
+      syncChartControlUI();
+      redrawActiveFeedAndModal();
+    }
+
+    function redrawActiveFeedAndModal() {
+      if (currentTab === "patterns") resetAndRenderPatterns();
+      else resetAndRenderReturns();
+      if (!document.getElementById("inspect-modal").classList.contains("hidden") && inspectState.stock) {
+        const ser = getTimeframeSeries(inspectState.stock, chartPrefs.tf);
+        inspectState.hoverIdx = ser.bars.length - 1;
+        updateInspectHUD(inspectState.hoverIdx);
+        drawInspect();
+      }
     }
 
     function stageBadgeClass(st) {
@@ -1999,81 +1865,50 @@
     }
 
     function badgeClass(type) {
-      const m = { "VCP": "b-vcp", "Multi-Year BO": "b-mybo", "IPO Base": "b-ipo", "Pocket Pivot": "b-pocket", "Tight/VDU": "b-vdu", "Bull Flag": "b-flag" };
+      const m = { "VCP": "b-vcp", "Multi-Year BO": "b-mybo", "IPO Base": "b-ipo", "Breakout": "b-breakout", "Pocket Pivot": "b-pocket", "Tight/VDU": "b-vdu", "Bull Flag": "b-flag", "Stage 2": "b-pos" };
       return m[type] || "b-muted";
     }
 
-    function buildCardHTML(s, extraBadgeHTML = "", highlightDays = null, showRetStrip = false) {
+    function buildCardHTML(s, extraBadgeHTML = "", highlightDays = null) {
       const pos = s.chgPct >= 0;
-      const starred = isStockWatchlisted(s);
-      const sKey = currentTab === "patterns" ? getActiveScreenKey() : null;
+      const starred = isSymbolInAnyWatchlist(s.symbol);
+      const sKey = getActiveScreenKey();
       const scr = getStockScreenData(s, sKey);
+      const tfLegend = chartPrefs.tf === "D"
+        ? `<span style="color:#22d3ee">10E</span><span style="color:#fbbf24">20E</span><span style="color:#a78bfa">50E</span><span style="color:#fb7185">200E</span>`
+        : chartPrefs.tf === "W"
+        ? `<span style="color:#22d3ee">10W</span><span style="color:#fb7185">40W</span>`
+        : `<span class="text-dim">No EMA</span>`;
 
       const rsOrIpo = s.rsRating !== null
         ? `<span class="badge mono ${s.rsRating >= 70 ? 'b-vcp' : 'b-muted'}">RS ${s.rsRating}</span>`
         : `<span class="badge mono b-ipo">IPO</span>`;
-
       const stageBadge = scr.stage ? `<span class="badge ${stageBadgeClass(scr.stage)}">${scr.stage}</span>` : "";
       const tags = s.patterns.map(p => `<span class="badge ${badgeClass(p)}">${p}</span>`).join("");
-
-      let strip = "";
-      if (showRetStrip) {
-        strip = `
-          <div class="metrics-strip mono">
-            <span class="m-item"><span class="text-dim">1W</span><strong class="${s.ret1W >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1W >= 0 ? '+' : ''}${s.ret1W.toFixed(1)}%</strong></span>
-            <span class="m-item"><span class="text-dim">1M</span><strong class="${s.ret1M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1M >= 0 ? '+' : ''}${s.ret1M.toFixed(1)}%</strong></span>
-            <span class="m-item"><span class="text-dim">3M</span><strong class="${s.ret3M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret3M >= 0 ? '+' : ''}${s.ret3M.toFixed(1)}%</strong></span>
-            <span class="m-item"><span class="text-dim">6M</span><strong class="${s.ret6M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret6M >= 0 ? '+' : ''}${s.ret6M.toFixed(1)}%</strong></span>
-            <span class="m-item"><span class="text-dim">1Y</span><strong class="${s.ret1Y >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1Y >= 0 ? '+' : ''}${s.ret1Y.toFixed(1)}%</strong></span>
-          </div>`;
-      } else if (sKey === "ipo" || (!sKey && s.ipo.pass)) {
-        strip = `
-          <div class="metrics-strip mono">
-            <span class="m-item"><span class="text-dim">Age</span><strong class="text-cyan">${s.ageWeeks}w</strong></span>
-            <span class="m-item"><span class="text-dim">Base</span><strong>${s.ipo.base.weeks}w</strong></span>
-            <span class="m-item"><span class="text-dim">Depth</span><strong>-${s.ipo.base.depthPct}%</strong></span>
-            <span class="m-item"><span class="text-dim">Pivot</span><strong class="${s.ipo.distPct >= 0 ? 'text-emerald' : 'text-gold'}">${s.ipo.distPct >= 0 ? '+' : ''}${s.ipo.distPct}%</strong></span>
-            <span class="m-item"><span class="text-dim">Turn</span><strong>₹${s.turnoverCr}Cr</strong></span>
-          </div>`;
-      } else if (sKey === "mybo" || (!sKey && s.mybo.pass)) {
-        strip = `
-          <div class="metrics-strip mono">
-            <span class="m-item"><span class="text-dim">Base</span><strong class="text-indigo">${s.mybo.base.weeks}w</strong></span>
-            <span class="m-item"><span class="text-dim">Depth</span><strong>-${s.mybo.base.depthPct}%</strong></span>
-            <span class="m-item"><span class="text-dim">Pivot</span><strong class="${s.mybo.distPct >= 0 ? 'text-emerald' : 'text-gold'}">${s.mybo.distPct >= 0 ? '+' : ''}${s.mybo.distPct}%</strong></span>
-            <span class="m-item"><span class="text-dim">Turn</span><strong>₹${s.turnoverCr}Cr</strong></span>
-          </div>`;
-      } else {
-        strip = `
-          <div class="metrics-strip mono">
-            <span class="m-item"><span class="text-dim">Base</span><strong>${s.vcp.base.weeks}w</strong></span>
-            <span class="m-item"><span class="text-dim">Depth</span><strong>-${s.vcp.base.depthPct}%</strong></span>
-            <span class="m-item"><span class="text-dim">ATR</span><strong class="${s.vcp.base.pA ? 'text-emerald' : 'text-muted'}">${s.vcp.base.atrRatio}x</strong></span>
-            <span class="m-item"><span class="text-dim">Vol</span><strong class="${s.vcp.base.pV ? 'text-emerald' : 'text-muted'}">${s.vcp.base.volRatio}x</strong></span>
-            <span class="m-item"><span class="text-dim">Turn</span><strong>₹${s.turnoverCr}Cr</strong></span>
-          </div>`;
-      }
 
       return `
         <article class="chart-card ${starred ? 'is-wl' : ''}">
           <div class="card-head">
             <div>
               <div class="card-title-row">
-                <button class="star-btn ${starred ? 'starred' : ''}" data-sym="${s.symbol}" onclick="toggleStockStar('${s.symbol}', event)" title="Toggle Watchlist">${starred ? '★' : '☆'}</button>
+                <button class="star-btn ${starred ? 'starred' : ''}" data-sym="${s.symbol}" onclick="openWatchlistPicker('${s.symbol}', event)" title="Save to Watchlist">${starred ? '★' : '☆'}</button>
                 <span class="card-sym">${s.symbol}</span>
                 <span class="card-price mono">${fmtINR(s.close)}</span>
                 <span class="badge mono ${pos ? 'b-pos' : 'b-neg'}">${pos ? '+' : ''}${s.chgPct.toFixed(2)}%</span>
               </div>
               <div class="card-sub">${s.name} • ${s.sector}</div>
             </div>
-            <div class="card-pills">
-              ${extraBadgeHTML}
-              ${rsOrIpo}
-              ${stageBadge}
-            </div>
+            <div class="card-pills">${extraBadgeHTML}${rsOrIpo}${stageBadge}</div>
           </div>
           ${tags ? `<div class="card-tags">${tags}</div>` : ""}
-          ${strip}
+          <div class="metrics-strip mono">
+            <div class="m-group">
+              <span class="m-item"><span class="text-dim">Base</span><strong>${scr.base.weeks}w</strong></span>
+              <span class="m-item"><span class="text-dim">Depth</span><strong>-${scr.base.depthPct}%</strong></span>
+              <span class="m-item"><span class="text-dim">Turn</span><strong>₹${s.turnoverCr}Cr</strong></span>
+            </div>
+            <div class="ema-legend">${tfLegend}</div>
+          </div>
           <div class="canvas-container" onclick="openInspectModal('${s.symbol}', ${highlightDays || 'null'})">
             <canvas class="lazy-chart" data-sym="${s.symbol}" ${sKey ? `data-skey="${sKey}"` : ""} ${highlightDays ? `data-hdays="${highlightDays}"` : ""}></canvas>
           </div>
@@ -2082,104 +1917,86 @@
     }
 
     // =========================================================================
-    // 8. TAB 1: PATTERNS
+    // 10. SHARED PATTERN & STAGE FILTERS (APPLIED TO BOTH TABS!)
     // =========================================================================
-    const PATTERN_LIST = ["All", "VCP", "Multi-Year BO", "IPO Base", "Pocket Pivot", "Tight/VDU", "Bull Flag"];
+    const PATTERN_LIST = ["All", "VCP", "Multi-Year BO", "IPO Base", "Breakout", "Pocket Pivot", "Tight/VDU", "Bull Flag", "Stage 2"];
     const STAGE_LIST = ["All Stages", "Coiling", "At Pivot", "Breakout", "Climbing"];
 
     function setPatternFilter(p) {
       activePattern = p;
       activeStage = "All Stages";
-      resetAndRenderPatterns();
+      renderPatternChips();
+      if (currentTab === "patterns") resetAndRenderPatterns();
+      else resetAndRenderReturns();
     }
 
     function setStageFilter(st) {
       activeStage = st;
-      resetAndRenderPatterns();
+      if (currentTab === "patterns") resetAndRenderPatterns();
+      else resetAndRenderReturns();
     }
 
-    function setCandleMode(ha) {
-      chartPrefs.heikinAshi = ha;
-      document.getElementById("tog-std").classList.toggle("active", !ha);
-      document.getElementById("tog-ha").classList.toggle("active", ha);
-      if (currentTab === "patterns") resetAndRenderPatterns(); else resetAndRenderReturns();
-    }
-    function toggleMAs() {
-      chartPrefs.showMAs = !chartPrefs.showMAs;
-      document.getElementById("tog-mas").classList.toggle("on", chartPrefs.showMAs);
-      if (currentTab === "patterns") resetAndRenderPatterns(); else resetAndRenderReturns();
-    }
-    function toggleZones() {
-      chartPrefs.showZones = !chartPrefs.showZones;
-      document.getElementById("tog-zones").classList.toggle("on", chartPrefs.showZones);
-      if (currentTab === "patterns") resetAndRenderPatterns(); else resetAndRenderReturns();
+    function matchesSharedFilters(s) {
+      if (!isStockInActiveWatchlist(s.symbol)) return false;
+      if (activePattern !== "All" && !s.patterns.includes(activePattern)) return false;
+      const sKey = getActiveScreenKey();
+      if (sKey && activeStage !== "All Stages" && s[sKey].stage !== activeStage) return false;
+      return true;
     }
 
     function renderPatternChips() {
-      const wlCount = stocks.filter(isStockWatchlisted).length;
-      const pool = watchlistOnly ? stocks.filter(isStockWatchlisted) : stocks;
-      const wlChip = `<button class="chip chip-wl ${watchlistOnly ? 'active' : ''}" onclick="toggleWatchlistOnly()">★ Watchlist<span class="chip-cnt">${wlCount}</span></button>`;
-
-      const patChips = PATTERN_LIST.map(f => {
+      const pool = stocks.filter(s => isStockInActiveWatchlist(s.symbol));
+      document.getElementById("pattern-chips").innerHTML = PATTERN_LIST.map(f => {
         const cnt = pool.filter(s => f === "All" ? true : s.patterns.includes(f)).length;
         return `<button class="chip ${activePattern === f ? 'active' : ''}" onclick="setPatternFilter('${f}')">${f}<span class="chip-cnt">${cnt}</span></button>`;
       }).join("");
-
-      document.getElementById("pat-chips").innerHTML = patChips.replace("</button>", `</button>${wlChip}`);
+      renderStageBar(pool);
     }
 
-    function renderStageBar(baseMatches) {
+    function renderStageBar(pool) {
       const sKey = getActiveScreenKey();
       const bar = document.getElementById("stage-bar");
-      if (!sKey) {
-        bar.classList.add("hidden");
-        return;
-      }
+      if (!sKey) { bar.classList.add("hidden"); return; }
       bar.classList.remove("hidden");
       document.getElementById("edit-screen-lbl").textContent = `Edit ${activePattern}`;
-
+      const matched = pool.filter(s => s.patterns.includes(activePattern));
       document.getElementById("stage-pills").innerHTML = STAGE_LIST.map(st => {
-        const cnt = st === "All Stages"
-          ? baseMatches.length
-          : baseMatches.filter(s => s[sKey].stage === st).length;
+        const cnt = st === "All Stages" ? matched.length : matched.filter(s => s[sKey].stage === st).length;
         return `<button class="stage-pill ${activeStage === st ? 'active' : ''}" onclick="setStageFilter('${st}')">${st} <span class="mono" style="opacity:0.75;">${cnt}</span></button>`;
       }).join("");
     }
 
+    // =========================================================================
+    // 11. TAB 1: PATTERNS FEED
+    // =========================================================================
     function resetAndRenderPatterns() {
       renderPatternChips();
       const q = document.getElementById("pat-search").value.trim().toUpperCase();
       const sort = document.getElementById("pat-sort").value;
-      const sKey = getActiveScreenKey();
 
-      const baseMatches = stocks.filter(s => {
-        if (watchlistOnly && !isStockWatchlisted(s)) return false;
+      patFiltered = stocks.filter(s => {
+        if (!matchesSharedFilters(s)) return false;
         if (q && !s.symbol.includes(q) && !s.name.toUpperCase().includes(q)) return false;
-        if (activePattern === "All") return true;
-        return s.patterns.includes(activePattern);
+        return true;
       });
-
-      renderStageBar(baseMatches);
-
-      patFiltered = (sKey && activeStage !== "All Stages")
-        ? baseMatches.filter(s => s[sKey].stage === activeStage)
-        : baseMatches;
 
       patFiltered.sort((a, b) => {
         if (sort === "rs") return (b.rsRating ?? -1) - (a.rsRating ?? -1);
         if (sort === "chg") return b.chgPct - a.chgPct;
         if (sort === "rvol") return b.rvol - a.rvol;
+        if (sort === "turn") return b.turnoverCr - a.turnoverCr;
         if (sort === "sym") return a.symbol.localeCompare(b.symbol);
         return b.score - a.score;
       });
 
+      document.getElementById("pat-count").textContent = `${patFiltered.length} stock${patFiltered.length === 1 ? "" : "s"}`;
       patRendered = 0;
       const feed = document.getElementById("pat-feed");
       feed.innerHTML = "";
       initCanvasObserver();
 
       if (!patFiltered.length) {
-        feed.innerHTML = `<div class="chart-card text-muted" style="grid-column:1/-1; text-align:center; padding:32px;">No stocks match this filter. Try adjusting dials in Edit Screen.</div>`;
+        feed.innerHTML = `<div class="chart-card text-muted" style="grid-column:1/-1; text-align:center; padding:32px;">No stocks match your Watchlist + Pattern filter.</div>`;
         document.getElementById("pat-sentinel").classList.add("hidden");
         return;
       }
@@ -2211,7 +2028,7 @@
     }
 
     // =========================================================================
-    // 9. TAB 2: RETURNS
+    // 12. TAB 2: RETURNS (WATCHLIST + PATTERNS + CUSTOM RETURN RULES)
     // =========================================================================
     function unitToDays(val, unit) {
       const v = Math.max(1, Number(val) || 1);
@@ -2286,7 +2103,7 @@
 
       retFiltered = [];
       for (const s of stocks) {
-        if (watchlistOnly && !isStockWatchlisted(s)) continue;
+        if (!matchesSharedFilters(s)) continue;
         if (q && !s.symbol.includes(q) && !s.name.toUpperCase().includes(q)) continue;
         let ok = true;
         for (const r of returnRules) {
@@ -2303,7 +2120,7 @@
       retFiltered.sort((a, b) => {
         if (sort === "ret_asc") return a.customRet - b.customRet;
         if (sort === "rs") return (b.stock.rsRating ?? -1) - (a.stock.rsRating ?? -1);
-        if (sort === "rvol") return b.stock.rvol - a.stock.rvol;
+        if (sort === "turn") return b.stock.turnoverCr - a.stock.turnoverCr;
         if (sort === "chg") return b.stock.chgPct - a.stock.chgPct;
         if (sort === "sym") return a.stock.symbol.localeCompare(b.stock.symbol);
         return b.customRet - a.customRet;
@@ -2324,7 +2141,7 @@
         initCanvasObserver();
 
         if (!retFiltered.length) {
-          feedEl.innerHTML = `<div class="chart-card text-muted" style="grid-column:1/-1; text-align:center; padding:32px;">No stocks match your return rules.</div>`;
+          feedEl.innerHTML = `<div class="chart-card text-muted" style="grid-column:1/-1; text-align:center; padding:32px;">No stocks match your Watchlist + Pattern + Return rules.</div>`;
           sentinel.classList.add("hidden");
           return;
         }
@@ -2339,18 +2156,18 @@
           return;
         }
         tbody.innerHTML = retFiltered.slice(0, 200).map(({ stock: s, customRet }) => {
-          const st = isStockWatchlisted(s);
+          const st = isSymbolInAnyWatchlist(s.symbol);
           return `
             <tr onclick="openInspectModal('${s.symbol}', ${retPrimaryDays})">
-              <td><button class="star-btn ${st ? 'starred' : ''}" data-sym="${s.symbol}" onclick="toggleStockStar('${s.symbol}', event)">${st ? '★' : '☆'}</button></td>
+              <td><button class="star-btn ${st ? 'starred' : ''}" data-sym="${s.symbol}" onclick="openWatchlistPicker('${s.symbol}', event)">${st ? '★' : '☆'}</button></td>
               <td><strong>${s.symbol}</strong></td>
               <td>${s.rsRating !== null ? `<span class="badge ${s.rsRating >= 70 ? 'b-vcp' : 'b-muted'}">${s.rsRating}</span>` : `<span class="badge b-ipo">IPO</span>`}</td>
               <td>${fmtINR(s.close)}</td>
               <td class="${customRet >= 0 ? 'text-emerald' : 'text-rose'}" style="font-weight:700;">${customRet >= 0 ? '+' : ''}${customRet.toFixed(1)}%</td>
               <td class="${s.ret1M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1M >= 0 ? '+' : ''}${s.ret1M.toFixed(1)}%</td>
               <td class="${s.ret3M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret3M >= 0 ? '+' : ''}${s.ret3M.toFixed(1)}%</td>
-              <td class="${s.ret6M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret6M >= 0 ? '+' : ''}${s.ret6M.toFixed(1)}%</td>
-              <td>${s.rvol}x</td>
+              <td class="${s.ret1Y >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1Y >= 0 ? '+' : ''}${s.ret1Y.toFixed(1)}%</td>
+              <td>₹${s.turnoverCr}</td>
               <td>${s.patterns.map(p => `<span class="badge ${badgeClass(p)}" style="margin-right:4px;">${p}</span>`).join("") || '<span class="text-dim">—</span>'}</td>
             </tr>
           `;
@@ -2367,7 +2184,7 @@
       const frag = document.createElement("div");
       frag.innerHTML = next.map(({ stock, customRet }) => {
         const badge = `<span class="badge mono ${customRet >= 0 ? 'b-pos' : 'b-neg'}">${customRet >= 0 ? '+' : ''}${customRet.toFixed(1)}% (${retPrimaryLbl})</span>`;
-        return buildCardHTML(stock, badge, retPrimaryDays, true);
+        return buildCardHTML(stock, badge, retPrimaryDays);
       }).join("");
 
       while (frag.firstElementChild) {
@@ -2387,26 +2204,136 @@
     }
 
     function initInfiniteSentinels() {
-      patSentinelObs = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && currentTab === "patterns") appendPatternChunk();
-      }, { rootMargin: "200px" });
+      patSentinelObs = new IntersectionObserver(e => { if (e[0].isIntersecting && currentTab === "patterns") appendPatternChunk(); }, { rootMargin: "200px" });
       patSentinelObs.observe(document.getElementById("pat-sentinel"));
 
-      retSentinelObs = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && currentTab === "returns" && returnsViewMode === "charts") appendReturnChunk();
-      }, { rootMargin: "200px" });
+      retSentinelObs = new IntersectionObserver(e => { if (e[0].isIntersecting && currentTab === "returns" && returnsViewMode === "charts") appendReturnChunk(); }, { rootMargin: "200px" });
       retSentinelObs.observe(document.getElementById("ret-sentinel"));
     }
 
     // =========================================================================
-    // 10. FULLSCREEN INSPECT MODAL
+    // 13. CONTEXTUAL EDIT SCREEN DIALS MODAL
+    // =========================================================================
+    function openEditScreenModal() {
+      const key = getActiveScreenKey() || "vcp";
+      const titles = { vcp: "Edit VCP Screen Dials", mybo: "Edit Multi-Year BO Dials", ipo: "Edit IPO Base Dials" };
+      document.getElementById("dial-modal-title").textContent = titles[key];
+      const body = document.getElementById("dial-modal-body");
+
+      if (key === "vcp") {
+        const d = dials.vcp;
+        body.innerHTML = `
+          <div class="pillar-box"><div class="pillar-title">1 · Liquidity Floor</div><div class="dial-grid">
+            <div class="dial-field"><label>Min Turnover (₹ Cr)</label><input id="d-turn" type="number" step="0.5" value="${d.minTurnoverCr}" /></div>
+            <div class="dial-field"><label>Min MCap (₹ Cr)</label><input id="d-mcap" type="number" step="50" value="${d.minMcapCr}" /></div>
+          </div></div>
+          <div class="pillar-box"><div class="pillar-title">2 · Leader in Uptrend</div><div class="dial-grid">
+            <div class="dial-field"><label>Min RS Rating</label><input id="d-rs" type="number" min="0" max="99" value="${d.minRS}" /></div>
+            <div class="dial-field"><label>Max % Off 52W High</label><input id="d-hi" type="number" min="5" max="80" value="${d.maxOffHighPct}" /></div>
+            <label class="dial-check"><input id="d-mas" type="checkbox" ${d.requireAboveMAs ? "checked" : ""} /><span>Require Close &gt; 50 SMA &amp; 200 SMA</span></label>
+          </div></div>
+          <div class="pillar-box"><div class="pillar-title">3 · Real Base</div><div class="dial-grid">
+            <div class="dial-field"><label>Min Base Weeks</label><input id="d-wks" type="number" min="2" max="12" value="${d.minBaseWeeks}" /></div>
+            <div class="dial-field"><label>Max Base Depth (%)</label><input id="d-dep" type="number" min="10" max="60" value="${d.maxBaseDepthPct}" /></div>
+          </div></div>
+          <div class="pillar-box"><div class="pillar-title">4 · Coiling Quietly</div><div class="dial-grid">
+            <div class="dial-field"><label>Max 2nd-Half ATR% Ratio</label><input id="d-atr" type="number" step="0.05" value="${d.maxAtrRatio}" /></div>
+            <div class="dial-field"><label>Max 2nd-Half Vol Ratio</label><input id="d-vol" type="number" step="0.05" value="${d.maxVolRatio}" /></div>
+          </div></div>`;
+      } else if (key === "mybo") {
+        const d = dials.mybo;
+        body.innerHTML = `
+          <div class="pillar-box"><div class="pillar-title">1 · Liquidity Floor</div><div class="dial-grid">
+            <div class="dial-field"><label>Min Turnover (₹ Cr)</label><input id="d-turn" type="number" step="0.5" value="${d.minTurnoverCr}" /></div>
+            <div class="dial-field"><label>Min MCap (₹ Cr)</label><input id="d-mcap" type="number" step="50" value="${d.minMcapCr}" /></div>
+          </div></div>
+          <div class="pillar-box"><div class="pillar-title">2 &amp; 3 · Year-Plus Base &amp; Turning Up</div><div class="dial-grid">
+            <div class="dial-field"><label>Min Base Weeks</label><input id="d-wks" type="number" min="20" max="200" value="${d.minBaseWeeks}" /></div>
+            <label class="dial-check"><input id="d-200" type="checkbox" ${d.requireAbove200 ? "checked" : ""} /><span>Require Close &gt; 200-day SMA</span></label>
+          </div></div>
+          <div class="pillar-box"><div class="pillar-title">4 &amp; 5 · Strength &amp; Trigger</div><div class="dial-grid">
+            <div class="dial-field"><label>Min RS Rating</label><input id="d-rs" type="number" min="0" max="99" value="${d.minRS}" /></div>
+            <div class="dial-field"><label>Max % Below Pivot</label><input id="d-dist" type="number" min="2" max="50" value="${d.maxPivotDistPct}" /></div>
+          </div></div>`;
+      } else {
+        const d = dials.ipo;
+        body.innerHTML = `
+          <div class="pillar-box"><div class="pillar-title">1 · Liquidity Floor</div><div class="dial-grid">
+            <div class="dial-field"><label>Min Turnover (₹ Cr)</label><input id="d-turn" type="number" step="0.5" value="${d.minTurnoverCr}" /></div>
+            <div class="dial-field"><label>Min MCap (₹ Cr)</label><input id="d-mcap" type="number" step="50" value="${d.minMcapCr}" /></div>
+          </div></div>
+          <div class="pillar-box"><div class="pillar-title">2 &amp; 3 · Recently Listed &amp; First Base</div><div class="dial-grid">
+            <div class="dial-field"><label>Max Listing Age (Weeks)</label><input id="d-age" type="number" min="10" max="100" value="${d.maxListingWeeks}" /></div>
+            <div class="dial-field"><label>Min Base Weeks</label><input id="d-wks" type="number" min="2" max="12" value="${d.minBaseWeeks}" /></div>
+            <div class="dial-field"><label>Max Base Depth (%)</label><input id="d-dep" type="number" min="10" max="60" value="${d.maxBaseDepthPct}" /></div>
+          </div></div>
+          <div class="pillar-box"><div class="pillar-title">4 &amp; 5 · Holding 50 SMA &amp; Trigger</div><div class="dial-grid">
+            <div class="dial-field"><label>Max % Below Pivot</label><input id="d-dist" type="number" min="2" max="50" value="${d.maxPivotDistPct}" /></div>
+            <label class="dial-check"><input id="d-50" type="checkbox" ${d.requireAbove50 ? "checked" : ""} /><span>Require Close &gt; 50-day SMA (No RS dial)</span></label>
+          </div></div>`;
+      }
+      document.getElementById("edit-screen-modal").classList.remove("hidden");
+    }
+
+    function applyActiveDials() {
+      const key = getActiveScreenKey() || "vcp";
+      if (key === "vcp") {
+        dials.vcp = {
+          minTurnoverCr: Math.max(0, parseFloat(document.getElementById("d-turn").value) || 0),
+          minMcapCr: Math.max(0, parseFloat(document.getElementById("d-mcap").value) || 0),
+          minRS: Math.min(99, Math.max(0, parseInt(document.getElementById("d-rs").value, 10) || 0)),
+          maxOffHighPct: Math.max(5, parseFloat(document.getElementById("d-hi").value) || 30),
+          requireAboveMAs: document.getElementById("d-mas").checked,
+          minBaseWeeks: Math.max(2, parseInt(document.getElementById("d-wks").value, 10) || 3),
+          maxBaseDepthPct: Math.max(5, parseFloat(document.getElementById("d-dep").value) || 35),
+          maxAtrRatio: Math.max(0.2, parseFloat(document.getElementById("d-atr").value) || 0.9),
+          maxVolRatio: Math.max(0.2, parseFloat(document.getElementById("d-vol").value) || 0.9)
+        };
+      } else if (key === "mybo") {
+        dials.mybo = {
+          minTurnoverCr: Math.max(0, parseFloat(document.getElementById("d-turn").value) || 0),
+          minMcapCr: Math.max(0, parseFloat(document.getElementById("d-mcap").value) || 0),
+          minBaseWeeks: Math.max(20, parseInt(document.getElementById("d-wks").value, 10) || 52),
+          requireAbove200: document.getElementById("d-200").checked,
+          minRS: Math.min(99, Math.max(0, parseInt(document.getElementById("d-rs").value, 10) || 0)),
+          maxPivotDistPct: Math.max(2, parseFloat(document.getElementById("d-dist").value) || 20)
+        };
+      } else {
+        dials.ipo = {
+          minTurnoverCr: Math.max(0, parseFloat(document.getElementById("d-turn").value) || 0),
+          minMcapCr: Math.max(0, parseFloat(document.getElementById("d-mcap").value) || 0),
+          maxListingWeeks: Math.max(10, parseInt(document.getElementById("d-age").value, 10) || 50),
+          minBaseWeeks: Math.max(2, parseInt(document.getElementById("d-wks").value, 10) || 3),
+          maxBaseDepthPct: Math.max(5, parseFloat(document.getElementById("d-dep").value) || 35),
+          requireAbove50: document.getElementById("d-50").checked,
+          maxPivotDistPct: Math.max(2, parseFloat(document.getElementById("d-dist").value) || 20)
+        };
+      }
+      localStorage.setItem(DIALS_KEY, JSON.stringify(dials));
+      closeModal("edit-screen-modal");
+      recomputeUniverse();
+      showToast("Screen dials updated");
+    }
+
+    function resetActiveDials() {
+      const key = getActiveScreenKey() || "vcp";
+      dials[key] = { ...DEFAULT_DIALS[key] };
+      localStorage.setItem(DIALS_KEY, JSON.stringify(dials));
+      openEditScreenModal();
+      recomputeUniverse();
+      showToast("Reset to default dials");
+    }
+
+    // =========================================================================
+    // 14. FULLSCREEN INSPECT MODAL
     // =========================================================================
     function openInspectModal(sym, highlightDays = null) {
       const s = stocks.find(x => x.symbol === sym);
       if (!s) return;
-      inspectState = { stock: s, hoverIdx: s.bars.length - 1, highlightDays };
+      const ser = getTimeframeSeries(s, chartPrefs.tf);
+      inspectState = { stock: s, hoverIdx: ser.bars.length - 1, highlightDays };
 
-      const st = isStockWatchlisted(s);
+      const st = isSymbolInAnyWatchlist(s.symbol);
       const starBtn = document.getElementById("ins-star");
       starBtn.textContent = st ? "★" : "☆";
       starBtn.classList.toggle("starred", st);
@@ -2419,50 +2346,37 @@
       chg.className = `mono ${s.chgPct >= 0 ? "text-emerald" : "text-rose"}`;
 
       const rsEl = document.getElementById("ins-rs");
-      if (s.rsRating !== null) {
-        rsEl.textContent = `RS ${s.rsRating}`;
-        rsEl.className = `badge mono ${s.rsRating >= 70 ? "b-vcp" : "b-muted"}`;
-      } else {
-        rsEl.textContent = "IPO";
-        rsEl.className = "badge mono b-ipo";
-      }
+      if (s.rsRating !== null) { rsEl.textContent = `RS ${s.rsRating}`; rsEl.className = `badge mono ${s.rsRating >= 70 ? "b-vcp" : "b-muted"}`; }
+      else { rsEl.textContent = "IPO"; rsEl.className = "badge mono b-ipo"; }
 
       const sKey = getActiveScreenKey();
       const scr = getStockScreenData(s, sKey);
       const stageEl = document.getElementById("ins-stage");
-      if (scr.stage) {
-        stageEl.textContent = scr.stage;
-        stageEl.className = `badge ${stageBadgeClass(scr.stage)}`;
-        stageEl.classList.remove("hidden");
-      } else {
-        stageEl.classList.add("hidden");
-      }
+      if (scr.stage) { stageEl.textContent = scr.stage; stageEl.className = `badge ${stageBadgeClass(scr.stage)}`; stageEl.classList.remove("hidden"); }
+      else stageEl.classList.add("hidden");
 
       document.getElementById("ins-tags").innerHTML = s.patterns.map(p => `<span class="badge ${badgeClass(p)}">${p}</span>`).join("");
-
       document.getElementById("ins-breakdown").innerHTML = scr.checklist.map(item => `
         <div class="breakdown-item">
-          <div class="bd-head">
-            <strong style="color:var(--text);">${item.title}</strong>
-            <span class="${item.pass ? 'bd-pass' : 'bd-fail'}">${item.pass ? 'PASS' : 'FAIL'}</span>
-          </div>
+          <div class="bd-head"><strong style="color:var(--text);">${item.title}</strong><span class="${item.pass ? 'bd-pass' : 'bd-fail'}">${item.pass ? 'PASS' : 'FAIL'}</span></div>
           <div class="text-muted">${item.detail}</div>
         </div>
       `).join("");
 
+      syncChartControlUI();
       document.getElementById("inspect-modal").classList.remove("hidden");
-      setTimeout(() => { updateInspectHUD(s.bars.length - 1); drawInspect(); }, 25);
+      setTimeout(() => { updateInspectHUD(inspectState.hoverIdx); drawInspect(); }, 25);
     }
-
-    function closeInspectModal() { document.getElementById("inspect-modal").classList.add("hidden"); }
 
     function updateInspectHUD(idx) {
       const s = inspectState.stock;
-      if (!s || !s.bars[idx]) return;
-      const b = s.bars[idx];
-      const rv = (b.v / Math.max(1, s.volAvg50[idx])).toFixed(2);
+      if (!s) return;
+      const ser = getTimeframeSeries(s, chartPrefs.tf);
+      const b = ser.bars[idx];
+      if (!b) return;
+      const emaTxt = ser.emas.map(e => `<span style="color:${e.color}">${e.label}:${e.arr[idx].toFixed(1)}</span>`).join(" ");
       document.getElementById("ins-hud").innerHTML =
-        `${b.d} &nbsp; O:<strong>${b.o.toFixed(1)}</strong> H:<strong class="text-emerald">${b.h.toFixed(1)}</strong> L:<strong class="text-rose">${b.l.toFixed(1)}</strong> C:<strong>${b.c.toFixed(1)}</strong> V:<strong class="text-cyan">${fmtVol(b.v)}</strong> (${rv}x)`;
+        `${b.d} &nbsp; O:<strong>${b.o.toFixed(1)}</strong> H:<strong class="text-emerald">${b.h.toFixed(1)}</strong> L:<strong class="text-rose">${b.l.toFixed(1)}</strong> C:<strong>${b.c.toFixed(1)}</strong> V:<strong class="text-cyan">${fmtVol(b.v)}</strong> ${emaTxt ? `&nbsp; ${emaTxt}` : ""}`;
     }
 
     function drawInspect() {
@@ -2480,12 +2394,10 @@
         const s = inspectState.stock;
         if (!s) return;
         const r = c.getBoundingClientRect();
-        const n = s.bars.length;
-        const sKey = getActiveScreenKey();
-        let desiredLB = chartPrefs.lookback;
-        if (sKey === "mybo") desiredLB = Math.min(n, 260);
-        if (inspectState.highlightDays) desiredLB = Math.max(desiredLB, inspectState.highlightDays + 15);
-        const viewN = Math.min(desiredLB, n);
+        const ser = getTimeframeSeries(s, chartPrefs.tf);
+        const n = ser.bars.length;
+        let viewN = rangeToBarCount(chartPrefs.range, chartPrefs.tf, n);
+        if (inspectState.highlightDays && chartPrefs.tf === "D") viewN = Math.min(n, Math.max(viewN, inspectState.highlightDays + 15));
         const off = n - viewN;
         const li = Math.max(0, Math.min(viewN - 1, Math.floor(((clientX - r.left - 6) / (r.width - 58)) * viewN)));
         inspectState.hoverIdx = off + li;
@@ -2497,7 +2409,7 @@
     }
 
     // =========================================================================
-    // 11. TAB SWITCHING & BOOTSTRAP
+    // 15. TAB SWITCHING & BOOTSTRAP
     // =========================================================================
     function switchTab(tab) {
       currentTab = tab;
@@ -2515,6 +2427,7 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       initPWA();
+      syncChartControlUI();
       initInfiniteSentinels();
       initInspectCrosshair();
       renderReturnRulesUI();
@@ -2522,4 +2435,4 @@
     });
   </script>
 </body>
-</html>
+  </html>
