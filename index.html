@@ -113,7 +113,7 @@ button{cursor:pointer;border:none;background:none}
 .chart-wrap{position:relative;height:210px;width:100%;cursor:pointer;background:#0d1320}
 .chart-wrap canvas{width:100%;height:100%;display:block}
 
-.metrics-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border)}
+.metrics-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border)}
 .m-cell{background:var(--surface);padding:6px 8px;display:flex;flex-direction:column}
 .m-lbl{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
 .m-val{font-size:11.5px;font-weight:700;font-family:var(--mono)}
@@ -184,6 +184,10 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .load-more{display:block;width:100%;max-width:300px;margin:16px auto 0;padding:10px;border-radius:10px;background:var(--surface2);border:1px solid var(--border2);font-weight:700;font-size:13px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;border:1px solid var(--accent);padding:8px 16px;border-radius:999px;font-size:12px;font-weight:700;z-index:120;opacity:0;pointer-events:none;transition:.2s}
 .toast.show{opacity:1}
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:8px}
+.cf-grid input{width:92px!important}
+.alert-cnt{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:999px;background:var(--red);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px}
+.al-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;margin-bottom:7px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -199,6 +203,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
     <div class="header-right">
       <span id="mktPill" class="pill mkt-up">NIFTY: UPTREND</span>
       <span id="statusPill" class="pill demo">DEMO EOD</span>
+      <button id="alertBtn" class="icon-btn" title="Alerts" style="position:relative">🔔<span id="alertCnt" class="alert-cnt" style="display:none"></span></button>
       <button id="refreshBtn" class="icon-btn" title="Refresh EOD Data">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
       </button>
@@ -223,6 +228,9 @@ tr:hover td{background:rgba(255,255,255,.02)}
 <main class="main">
   <!-- Watchlist Bar (Shared across Patterns & Returns) -->
   <div id="wlBar" class="bar"></div>
+
+  <!-- Custom Filters (Market Cap / RS Score / RVOL) -->
+  <div id="cfPanel" class="ret-panel" style="display:none"></div>
 
   <!-- Setup Filter Bar (Shared across Patterns & Returns) -->
   <div id="setupBar" class="bar"></div>
@@ -258,6 +266,9 @@ tr:hover td{background:rgba(255,255,255,.02)}
         <option value="conf">Sort: Confidence</option>
         <option value="chg">Sort: 1D Chg %</option>
         <option value="ret3m">Sort: 3M Return</option>
+        <option value="rs">Sort: RS Score</option>
+        <option value="rvol">Sort: RVOL</option>
+        <option value="mc">Sort: Market Cap</option>
         <option value="sym">Sort: A–Z</option>
       </select>
     </div>
@@ -274,6 +285,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
   <!-- RETURNS TAB -->
   <section id="returnsSec" style="display:none">
     <div class="ret-panel">
+      <div class="sec-title" style="margin:0 0 8px"><span>Step 1 · Filter by return</span></div>
       <div class="preset-row" id="presetRow">
         <button class="chip" data-p="5,10">10%+ in 1W</button>
         <button class="chip" data-p="21,20">20%+ in 1M</button>
@@ -294,6 +306,8 @@ tr:hover td{background:rgba(255,255,255,.02)}
         </div>
       </div>
     </div>
+    <div id="retCount" class="sec-title" style="margin:4px 0 6px"></div>
+    <div id="retSetupBar" class="bar"></div>
     <div id="returnsFeed" class="feed"></div>
     <div id="returnsTable" class="tbl-wrap" style="display:none"></div>
   </section>
@@ -338,6 +352,26 @@ tr:hover td{background:rgba(255,255,255,.02)}
   </div>
 </div>
 
+<!-- ALERTS MODAL -->
+<div id="alertModal" class="modal-bg">
+  <div class="modal wl-modal">
+    <div class="modal-head">
+      <strong>Alerts · new Valid setups</strong>
+      <button id="closeAlertBtn" class="close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <select id="alertScopeSel" class="sel">
+          <option value="wl">My watchlists only</option>
+          <option value="all">All NSE (uses Filters)</option>
+        </select>
+        <button id="alertPermBtn" class="btn-sm">Enable notifications</button>
+      </div>
+      <div id="alertList"></div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -374,6 +408,11 @@ const STATE = {
   shownCount: 20,
   retView: 'charts',
   retRules: [{op:'>=',val:30,val2:100,period:63}],
+  retSetup: 'any',
+  cf: loadCF(),
+  cfOpen: false,
+  alertScope: (function(){ try{ return localStorage.getItem('sr_alert_scope') || 'wl'; }catch(e){ return 'wl'; } })(),
+  alertFresh: [],
   watchlists: loadWatchlists(),
   wlPickerSym: null,
   modalSym: null
@@ -489,6 +528,7 @@ function daysBetween(d1, d2){
   return Math.round((new Date(d2+'T00:00:00Z') - new Date(d1+'T00:00:00Z'))/86400000);
 }
 function fmtP(v){ return (v==null || isNaN(v)) ? '—' : '₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:2}); }
+function fmtMC(v){ return (v==null||isNaN(v)) ? '—' : (v>=100000 ? (v/100000).toFixed(2)+'L Cr' : Math.round(v).toLocaleString('en-IN')+' Cr'); }
 function fmtPct(v, sign=true){
   if(v==null || isNaN(v)) return '—';
   return (sign && v>0 ? '+' : '') + v.toFixed(1) + '%';
@@ -1380,7 +1420,7 @@ function generateDemoPayload(){
       bars.push([dates[i], +open.toFixed(2), +high.toFixed(2), +low.toFixed(2), +close.toFixed(2), vol]);
       p = close;
     }
-    return {symbol:sym, name, listingDate, watchlist:!!wl, bars};
+    return {symbol:sym, name, listingDate, watchlist:!!wl, mc:Math.round(1500 + r()*180000), bars};
   }
 
   const demoList = [
@@ -1420,7 +1460,7 @@ function normalizePayload(raw){
     if(!bars.length && Array.isArray(item.data)){
       bars = item.data.map(x => [x.d, x.o, x.h, x.l, x.c, x.v]);
     }
-    return {symbol:sym, name, listingDate:ld, ipoPrice:item.ipoPrice||null, watchlist:wl, bars};
+    return {symbol:sym, name, listingDate:ld, ipoPrice:item.ipoPrice||null, watchlist:wl, mc:(item.mc!=null?item.mc:null), bars};
   }).filter(s => s.bars && s.bars.length >= 15);
   return {
     tradingDate: raw.tradingDate || raw.updated_at || (list[0]?.bars[list[0].bars.length-1][0] || ''),
@@ -1464,6 +1504,8 @@ function ingestData(raw, isLive){
   const regime = norm.market?.regime || 'UPTREND';
   const niftyMap = buildNiftyMap(norm.market);
   STATE.stocks = norm.stocks.map(s => evaluateStock(s, niftyMap, regime));
+  computeRS(STATE.stocks);
+  if(isLive) computeAlerts(); else STATE.alertFresh = [];
 
   // Header status pills
   const sp = document.getElementById('statusPill');
@@ -1511,11 +1553,154 @@ async function initData(forceNetwork=false){
   }
 }
 
+// ================= RS SCORE, CUSTOM FILTERS, ALERTS =================
+// RS Score: IBD-style weighted return (3M x40%, 6M/9M/12M x20% each) ranked as a 1-99 percentile across the loaded universe
+function computeRS(stocks){
+  const sc = stocks.map(s=>{
+    const b = s.bars, n = b.length;
+    if(n < 64) return null;
+    let t = 0, w = 0;
+    for(const [d,wt] of [[63,.4],[126,.2],[189,.2],[252,.2]]){
+      if(n > d && b[n-1-d][4] > 0){ t += (s.lastClose / b[n-1-d][4] - 1) * wt; w += wt; }
+    }
+    return w ? t / w : null;
+  });
+  const sorted = sc.filter(x=>x!=null).sort((a,b)=>a-b);
+  const m = Math.max(1, sorted.length - 1);
+  stocks.forEach((s,i)=>{
+    if(sc[i] == null){ s.rs = null; return; }
+    let lo = 0, hi = sorted.length;
+    while(lo < hi){ const mid = (lo+hi)>>1; if(sorted[mid] < sc[i]) lo = mid+1; else hi = mid; }
+    s.rs = Math.max(1, Math.min(99, Math.round(1 + 98 * lo / m)));
+  });
+}
+
+// Add a new numeric filter by adding one line here
+const CF_FIELDS = [
+  {id:'mc',   label:'Market Cap (\u20b9 Cr)',        get:s=>s.mc,   step:100},
+  {id:'rs',   label:'RS Score (1\u201399)',          get:s=>s.rs,   step:1},
+  {id:'rvol', label:'RVOL (x of 50D avg volume)', get:s=>s.rvol, step:0.1}
+];
+function loadCF(){
+  try{ const r = JSON.parse(localStorage.getItem('sr_cf_v1') || 'null'); if(r && typeof r === 'object') return r; }catch(e){}
+  return {};
+}
+function saveCF(){ try{ localStorage.setItem('sr_cf_v1', JSON.stringify(STATE.cf)); }catch(e){} }
+function cfHas(v){ return v !== '' && v != null && !isNaN(+v); }
+function cfActive(f){ const c = STATE.cf[f.id] || {}; return cfHas(c.min) || cfHas(c.max); }
+function activeCfCount(){ return CF_FIELDS.filter(cfActive).length; }
+function passCF(s){
+  for(const f of CF_FIELDS){
+    const c = STATE.cf[f.id]; if(!c) continue;
+    const hMin = cfHas(c.min), hMax = cfHas(c.max);
+    if(!hMin && !hMax) continue;
+    const v = f.get(s);
+    if(v == null || isNaN(v)) return false;
+    if(hMin && v < +c.min) return false;
+    if(hMax && v > +c.max) return false;
+  }
+  return true;
+}
+function renderCFPanel(){
+  const el = document.getElementById('cfPanel');
+  el.style.display = STATE.cfOpen ? 'block' : 'none';
+  if(!STATE.cfOpen) return;
+  const presets = [['mc','500','5000','Small 500\u20135k'],['mc','5000','20000','Mid 5k\u201320k'],['mc','20000','','Large 20k+'],['rs','80','','RS 80+'],['rs','90','','RS 90+'],['rvol','1.5','','RVOL 1.5x+'],['rvol','2','','RVOL 2x+']];
+  el.innerHTML = `
+    <div class="sec-title" style="margin:0 0 8px"><span>Custom Filters</span><button class="btn-sm" id="cfClear">Clear all</button></div>
+    <div class="preset-row">${presets.map(p=>`<button class="chip" data-pf="${p[0]}" data-min="${p[1]}" data-max="${p[2]}">${p[3]}</button>`).join('')}</div>
+    <div class="cf-grid">${CF_FIELDS.map(f=>{
+      const c = STATE.cf[f.id] || {};
+      return `<div><div class="p-k" style="margin-bottom:4px">${f.label}</div>
+        <div class="rule-row" style="margin-bottom:0">
+          <input type="number" data-cf="${f.id}" data-k="min" step="${f.step}" placeholder="Min" value="${cfHas(c.min)?c.min:''}">
+          <span style="font-size:12px;color:var(--muted)">to</span>
+          <input type="number" data-cf="${f.id}" data-k="max" step="${f.step}" placeholder="Max" value="${cfHas(c.max)?c.max:''}">
+        </div></div>`;
+    }).join('')}</div>
+    <div style="font-size:11px;color:var(--dim)">Applies to Patterns, Returns and Alerts. A stock with no value for a field you set (e.g. market cap before the next data refresh) is excluded. RS Score = percentile rank of weighted 3/6/9/12-month return across the loaded NSE universe.</div>`;
+  el.querySelectorAll('input[data-cf]').forEach(inp => inp.onchange = ()=>{
+    const id = inp.dataset.cf;
+    STATE.cf[id] = STATE.cf[id] || {};
+    STATE.cf[id][inp.dataset.k] = inp.value;
+    saveCF(); STATE.shownCount = 20; renderAll();
+  });
+  el.querySelectorAll('[data-pf]').forEach(b => b.onclick = ()=>{
+    STATE.cf[b.dataset.pf] = {min:b.dataset.min, max:b.dataset.max};
+    saveCF(); STATE.shownCount = 20; renderCFPanel(); renderAll();
+  });
+  document.getElementById('cfClear').onclick = ()=>{ STATE.cf = {}; saveCF(); STATE.shownCount = 20; renderCFPanel(); renderAll(); };
+}
+
+// ---- Alerts: new "Valid" setups since the previous trading day's data (checked whenever the app loads / refreshes) ----
+const ALERT_KEY = 'sr_alerts_v1';
+const SETUP_IDS = ['vcp','mybo','ipo','coil','swing'];
+function computeAlerts(){
+  const keys = [];
+  for(const s of STATE.stocks) for(const k of SETUP_IDS) if(s.setups[k].verdict === 'Valid') keys.push(s.symbol + '|' + k);
+  let prev = null;
+  try{ prev = JSON.parse(localStorage.getItem(ALERT_KEY) || 'null'); }catch(e){}
+  let fresh = [], isNewDay = false;
+  if(prev && prev.date === STATE.tradingDate){
+    fresh = prev.fresh || [];
+  } else {
+    if(prev){ const seen = new Set(prev.keys || []); fresh = keys.filter(k => !seen.has(k)); isNewDay = true; }
+    try{ localStorage.setItem(ALERT_KEY, JSON.stringify({date:STATE.tradingDate, keys, fresh})); }catch(e){}
+  }
+  STATE.alertFresh = fresh;
+  if(isNewDay){
+    const n = visibleAlerts().length;
+    if(n){
+      toast(n + ' new Valid setup' + (n>1?'s':'') + ' \u2014 tap \U0001F514');
+      if(typeof Notification !== 'undefined' && Notification.permission === 'granted'){
+        try{ new Notification('Swing Raja', {body: n + ' new Valid setup' + (n>1?'s':'') + ' on ' + STATE.tradingDate}); }catch(e){}
+      }
+    }
+  }
+}
+function visibleAlerts(){
+  const inWl = new Set(STATE.watchlists.flatMap(w => w.symbols));
+  const out = [];
+  for(const k of STATE.alertFresh){
+    const [sym, id] = k.split('|');
+    const s = STATE.stocks.find(x => x.symbol === sym);
+    if(!s || !passCF(s)) continue;
+    if(STATE.alertScope !== 'all' && !inWl.has(sym)) continue;
+    out.push({s, st: s.setups[id]});
+  }
+  return out;
+}
+function renderAlertBtn(){
+  const n = visibleAlerts().length;
+  const el = document.getElementById('alertCnt');
+  el.style.display = n ? 'grid' : 'none';
+  el.textContent = n;
+}
+function openAlertModal(){
+  document.getElementById('alertScopeSel').value = STATE.alertScope;
+  const list = visibleAlerts();
+  document.getElementById('alertList').innerHTML = list.length
+    ? list.map(a => `<div class="al-item" data-open="${a.s.symbol}">
+        <div><strong>${a.s.symbol}</strong> <span class="badge b-valid">\u2713 ${a.st.name}</span>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">${a.st.keyReason}</div></div>
+        <div class="mono" style="text-align:right;font-size:12px">${fmtP(a.s.lastClose)}<br><span style="color:var(--dim)">${a.st.conf}/10</span></div>
+      </div>`).join('')
+    : `<div class="empty">No new Valid setups since the previous data day (${STATE.tradingDate || '\u2014'}) for this scope/filters.</div>`;
+  document.querySelectorAll('#alertList [data-open]').forEach(el => el.onclick = ()=>{
+    document.getElementById('alertModal').classList.remove('open');
+    openReportModal(el.dataset.open);
+  });
+  document.getElementById('alertModal').classList.add('open');
+}
+
 // ================= FILTERING & WATCHLISTS =================
 function isStarred(sym){
   return STATE.watchlists.some(w => w.symbols.includes(sym));
 }
-function getFilteredStocks(forReturns=false){
+function curSetup(){ return STATE.tab === 'returns' ? STATE.retSetup : STATE.setup; }
+
+// Stage 0: watchlist + search + custom filters (Market Cap / RS / RVOL)
+function baseStocks(){
   let arr = STATE.stocks;
   if(STATE.activeWl !== 'all'){
     const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
@@ -1526,46 +1711,57 @@ function getFilteredStocks(forReturns=false){
     const q = STATE.search.toLowerCase();
     arr = arr.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
   }
-  if(STATE.setup !== 'all'){
-    arr = arr.filter(s => {
-      if(STATE.setup === 'insidebar') return s.setups.swing.insideBar.pass;
-      if(STATE.setup === 'doji') return s.setups.swing.doji.pass;
-      const st = s.setups[STATE.setup];
-      if(!st) return false;
-      if(STATE.verdict === 'valid') return st.verdict === 'Valid';
-      if(STATE.verdict === 'watch') return st.verdict === 'Watchlist';
-      if(STATE.verdict === 'vw') return st.verdict === 'Valid' || st.verdict === 'Watchlist';
-      return true;
-    });
-  } else {
-    if(STATE.verdict === 'valid') arr = arr.filter(s => s.best && s.best.verdict === 'Valid');
-    else if(STATE.verdict === 'watch') arr = arr.filter(s => s.best && s.best.verdict === 'Watchlist');
-    else if(STATE.verdict === 'vw') arr = arr.filter(s => !!s.best);
+  return arr.filter(passCF);
+}
+// Stage 1 (Returns tab): return rules
+function returnStage(arr){
+  return arr.filter(s => STATE.retRules.every(rule => {
+    if(!rule.period) return true;
+    const n = s.bars.length;
+    if(n <= rule.period) return false;
+    const oldC = s.bars[n-1-rule.period][4];
+    const r = oldC > 0 ? ((s.lastClose - oldC)/oldC)*100 : -999;
+    if(rule.op === '>=') return r >= rule.val;
+    if(rule.op === '<=') return r <= rule.val;
+    if(rule.op === 'between') return r >= rule.val && r <= rule.val2;
+    return true;
+  }));
+}
+// Stage 2: setup + verdict
+function setupFilter(arr, setup){
+  if(setup === 'any') return arr;
+  if(setup === 'insidebar') return arr.filter(s => s.setups.swing.insideBar.pass);
+  if(setup === 'doji') return arr.filter(s => s.setups.swing.doji.pass);
+  const v = STATE.verdict;
+  if(setup === 'all'){
+    if(v === 'valid') return arr.filter(s => s.best && s.best.verdict === 'Valid');
+    if(v === 'watch') return arr.filter(s => s.best && s.best.verdict === 'Watchlist');
+    if(v === 'vw') return arr.filter(s => !!s.best);
+    return arr;
   }
-
-  if(forReturns){
-    arr = arr.filter(s => {
-      return STATE.retRules.every(rule => {
-        if(!rule.period) return true;
-        const n = s.bars.length;
-        if(n <= rule.period) return false;
-        const oldC = s.bars[n-1-rule.period][4];
-        const r = oldC>0 ? ((s.lastClose - oldC)/oldC)*100 : -999;
-        if(rule.op === '>=') return r >= rule.val;
-        if(rule.op === '<=') return r <= rule.val;
-        if(rule.op === 'between') return r >= rule.val && r <= rule.val2;
-        return true;
-      });
-    });
-  }
-
-  arr = [...arr];
+  return arr.filter(s => {
+    const st = s.setups[setup];
+    if(!st) return false;
+    if(v === 'valid') return st.verdict === 'Valid';
+    if(v === 'watch') return st.verdict === 'Watchlist';
+    if(v === 'vw') return st.verdict === 'Valid' || st.verdict === 'Watchlist';
+    return true;
+  });
+}
+function getFilteredStocks(forReturns=false){
+  let arr = baseStocks();
+  if(forReturns) arr = returnStage(arr);          // Returns tab: returns first...
+  const setup = forReturns ? STATE.retSetup : STATE.setup;
+  arr = [...setupFilter(arr, setup)];              // ...then setup
   arr.sort((a,b)=>{
     if(STATE.sort === 'sym') return a.symbol.localeCompare(b.symbol);
     if(STATE.sort === 'chg') return b.chg1d - a.chg1d;
     if(STATE.sort === 'ret3m') return (b.ret3m||-999) - (a.ret3m||-999);
-    const sa = STATE.setup!=='all' && a.setups[STATE.setup] ? a.setups[STATE.setup].conf : a.overallConf;
-    const sb = STATE.setup!=='all' && b.setups[STATE.setup] ? b.setups[STATE.setup].conf : b.overallConf;
+    if(STATE.sort === 'rs') return (b.rs||0) - (a.rs||0);
+    if(STATE.sort === 'rvol') return b.rvol - a.rvol;
+    if(STATE.sort === 'mc') return (b.mc||0) - (a.mc||0);
+    const sa = a.setups[setup] ? a.setups[setup].conf : a.overallConf;
+    const sb = b.setups[setup] ? b.setups[setup].conf : b.overallConf;
     if(sb !== sa) return sb - sa;
     return b.chg1d - a.chg1d;
   });
@@ -1633,7 +1829,7 @@ function drawChart(canvas, stock, opts={}){
     if(vis[i][2] > maxP) maxP = vis[i][2];
     if(vis[i][5] > maxV) maxV = vis[i][5];
   }
-  const activeSetup = (STATE.setup!=='all' && stock.setups[STATE.setup]) ? stock.setups[STATE.setup] : stock.best;
+  const activeSetup = stock.setups[curSetup()] || stock.best;
   if(STATE.showLvl && activeSetup && activeSetup.pivot){
     if(activeSetup.pivot > maxP) maxP = activeSetup.pivot * 1.02;
     if(activeSetup.pivot < minP) minP = activeSetup.pivot * 0.98;
@@ -1754,39 +1950,39 @@ function renderWatchlistBar(){
     html += `<button class="chip wl ${STATE.activeWl===w.id?'active':''}" data-wl="${w.id}">★ ${w.name} <span class="cnt">${w.symbols.length}</span></button>`;
   }
   html += `<button class="chip chip-add" id="manageWlBtn">+ Watchlists</button>`;
+  html += `<button class="chip ${activeCfCount()?'active':''}" id="cfBtn">⚙ Filters${activeCfCount()?` <span class="cnt">${activeCfCount()}</span>`:''}</button>`;
   bar.innerHTML = html;
   bar.querySelectorAll('[data-wl]').forEach(b => b.onclick = ()=>{
     STATE.activeWl = b.dataset.wl; STATE.shownCount = 20; renderAll();
   });
   document.getElementById('manageWlBtn').onclick = ()=> openWlModal(null);
+  document.getElementById('cfBtn').onclick = ()=>{ STATE.cfOpen = !STATE.cfOpen; renderCFPanel(); };
 }
 
 function renderSetupBar(){
-  const bar = document.getElementById('setupBar');
+  const patterns = STATE.tab === 'patterns';
+  document.getElementById('setupBar').style.display = patterns ? 'flex' : 'none';
+  const bar = document.getElementById(patterns ? 'setupBar' : 'retSetupBar');
+  const key = patterns ? 'setup' : 'retSetup';
+  // Returns tab: counts are computed AFTER the return filter
+  const base = patterns ? baseStocks() : returnStage(baseStocks());
   const defs = [
-    ['all','All Setups'],
-    ['vcp','VCP'],
-    ['mybo','Multi-Year BO'],
-    ['ipo','IPO Base'],
-    ['coil','Coiling'],
-    ['swing','Swing Pullback'],
-    ['insidebar','Inside Bar'],
-    ['doji','Doji']
+    ['all', patterns ? 'All Setups' : 'Any Setup'],
+    ['vcp','VCP'],['mybo','Multi-Year BO'],['ipo','IPO Base'],['coil','Coiling'],
+    ['swing','Swing Pullback'],['insidebar','Inside Bar'],['doji','Doji']
   ];
-  const base = STATE.activeWl==='all' ? STATE.stocks : STATE.stocks.filter(s=>{
-    const w = STATE.watchlists.find(x=>x.id===STATE.activeWl);
-    return w && w.symbols.includes(s.symbol);
-  });
+  if(!patterns) defs.unshift(['any','Any Stock']);
   bar.innerHTML = defs.map(([id,label])=>{
     let cnt = 0;
-    if(id==='all') cnt = base.filter(s=>!!s.best).length;
+    if(id==='any') cnt = base.length;
+    else if(id==='all') cnt = base.filter(s=>!!s.best).length;
     else if(id==='insidebar') cnt = base.filter(s=>s.setups.swing.insideBar.pass).length;
     else if(id==='doji') cnt = base.filter(s=>s.setups.swing.doji.pass).length;
     else cnt = base.filter(s=>s.setups[id].verdict==='Valid'||s.setups[id].verdict==='Watchlist').length;
-    return `<button class="chip ${STATE.setup===id?'active':''}" data-setup="${id}">${label} <span class="cnt">${cnt}</span></button>`;
+    return `<button class="chip ${STATE[key]===id?'active':''}" data-setup="${id}">${label} <span class="cnt">${cnt}</span></button>`;
   }).join('');
   bar.querySelectorAll('[data-setup]').forEach(b => b.onclick = ()=>{
-    STATE.setup = b.dataset.setup; STATE.shownCount = 20; renderAll();
+    STATE[key] = b.dataset.setup; STATE.shownCount = 20; renderAll();
   });
 }
 
@@ -1812,7 +2008,7 @@ function renderLegend(){
 }
 
 function cardHTML(s){
-  const activeSetup = (STATE.setup!=='all' && s.setups[STATE.setup]) ? s.setups[STATE.setup] : s.best;
+  const activeSetup = s.setups[curSetup()] || s.best;
   const badges = [];
   for(const k of ['vcp','mybo','ipo','coil','swing']){
     const st = s.setups[k];
@@ -1851,6 +2047,8 @@ function cardHTML(s){
       <div class="m-cell"><span class="m-lbl">Conf</span><span class="m-val">${conf}/10</span></div>
       <div class="m-cell"><span class="m-lbl">RVOL</span><span class="m-val">${s.rvol.toFixed(1)}x</span></div>
       <div class="m-cell"><span class="m-lbl">3M Ret</span><span class="m-val ${s.ret3m>=0?'pos':'neg'}">${fmtPct(s.ret3m)}</span></div>
+      <div class="m-cell"><span class="m-lbl">RS Score</span><span class="m-val">${s.rs!=null?s.rs:'—'}</span></div>
+      <div class="m-cell"><span class="m-lbl">Mkt Cap</span><span class="m-val">${fmtMC(s.mc)}</span></div>
     </div>
     <div class="card-foot">
       <span class="foot-reason">${reason}</span>
@@ -1919,7 +2117,10 @@ function renderReturnsRules(){
 }
 
 function renderReturns(){
+  renderSetupBar();
+  const stage1 = returnStage(baseStocks()).length;
   const list = getFilteredStocks(true);
+  document.getElementById('retCount').innerHTML = `<span>Step 2 · Filter by setup</span><span class="mono" style="color:var(--muted);text-transform:none;letter-spacing:0">${stage1} match returns → ${list.length} after setup</span>`;
   const feed = document.getElementById('returnsFeed');
   const tbl = document.getElementById('returnsTable');
   if(STATE.retView === 'charts'){
@@ -1931,7 +2132,7 @@ function renderReturns(){
     feed.style.display = 'none'; tbl.style.display = 'block';
     if(!list.length){ tbl.innerHTML = `<div class="empty">No stocks match.</div>`; return; }
     tbl.innerHTML = `<table>
-      <thead><tr><th>Symbol</th><th>Close</th><th>1D%</th><th>1W%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>1Y%</th><th>Best Setup</th><th>Conf</th></tr></thead>
+      <thead><tr><th>Symbol</th><th>Close</th><th>1D%</th><th>1W%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>1Y%</th><th>RS</th><th>RVOL</th><th>Mkt Cap</th><th>Best Setup</th><th>Conf</th></tr></thead>
       <tbody>${list.slice(0,100).map(s=>`
         <tr style="cursor:pointer" data-open="${s.symbol}">
           <td><strong>${s.symbol}</strong></td>
@@ -1942,6 +2143,9 @@ function renderReturns(){
           <td class="mono ${s.ret3m>=0?'pos':'neg'}">${fmtPct(s.ret3m)}</td>
           <td class="mono ${s.ret6m>=0?'pos':'neg'}">${fmtPct(s.ret6m)}</td>
           <td class="mono ${s.ret1y>=0?'pos':'neg'}">${fmtPct(s.ret1y)}</td>
+          <td class="mono">${s.rs!=null?s.rs:'—'}</td>
+          <td class="mono">${s.rvol.toFixed(1)}x</td>
+          <td class="mono">${fmtMC(s.mc)}</td>
           <td>${s.best?`${s.best.name} (${s.best.verdict})`:'—'}</td>
           <td class="mono">${s.overallConf}/10</td>
         </tr>`).join('')}
@@ -1955,6 +2159,7 @@ function renderAll(){
   renderWatchlistBar();
   renderSetupBar();
   renderLegend();
+  renderAlertBtn();
   if(STATE.tab === 'patterns') renderPatterns();
   else { renderReturnsRules(); renderReturns(); }
 }
@@ -2226,7 +2431,20 @@ document.getElementById('createWlBtn').onclick = ()=>{
   saveWatchlists(); renderWlModalList(); renderAll();
 };
 
+document.getElementById('alertBtn').onclick = openAlertModal;
+document.getElementById('closeAlertBtn').onclick = ()=> document.getElementById('alertModal').classList.remove('open');
+document.getElementById('alertModal').onclick = e => { if(e.target.id==='alertModal') e.target.classList.remove('open'); };
+document.getElementById('alertScopeSel').onchange = e => {
+  STATE.alertScope = e.target.value;
+  try{ localStorage.setItem('sr_alert_scope', STATE.alertScope); }catch(err){}
+  renderAlertBtn(); openAlertModal();
+};
+document.getElementById('alertPermBtn').onclick = ()=>{
+  if(typeof Notification === 'undefined'){ toast('Notifications not supported here'); return; }
+  Notification.requestPermission().then(p => toast(p === 'granted' ? 'Notifications enabled' : 'Notifications blocked'));
+};
+
 initData(false);
 </script>
 </body>
-          </html>
+</html>
