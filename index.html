@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0f17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Swing Raja — NSE VCP & Early Uptrend Analyst</title>
+<title>Swing Raja — Complete NSE Technical Analyst</title>
 <style>
 :root{
   --bg:#0b0f17;--surface:#111827;--surface2:#172033;--surface3:#1e293b;
@@ -78,7 +78,6 @@ button{cursor:pointer;border:none;background:none}
 .tbtn.filter-btn{border-color:rgba(245,158,11,.45);color:var(--accent);background:var(--accent-bg)}
 .sel{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:11px;font-weight:600;outline:none}
 
-/* Active Custom Filters Strip */
 .active-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:11px;color:var(--muted)}
 .af-tag{background:var(--surface2);border:1px solid var(--border2);padding:2px 8px;border-radius:999px;font-family:var(--mono);color:var(--text)}
 
@@ -153,7 +152,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .close-btn{width:30px;height:30px;border-radius:8px;background:var(--surface3);color:var(--text);font-size:16px;display:grid;place-items:center}
 
 /* Custom Filters Modal */
-.filter-modal{max-width:620px}
+.filter-modal{max-width:640px}
 .f-sec{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:12px;margin-bottom:12px}
 .f-sec h4{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:10px}
 .f-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
@@ -167,6 +166,8 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .rep-chart-box canvas{width:100%;height:100%;display:block}
 .crosshair-hud{position:absolute;top:6px;left:8px;right:8px;display:flex;gap:10px;flex-wrap:wrap;font-size:11px;font-family:var(--mono);pointer-events:none;background:rgba(11,15,23,.78);padding:4px 8px;border-radius:6px;width:fit-content}
 .sec-title{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin:16px 0 8px}
+.best-box{background:linear-gradient(135deg,rgba(16,185,129,.12),rgba(56,189,248,.08));border:1px solid rgba(16,185,129,.35);border-radius:11px;padding:11px 13px;margin-bottom:12px}
+.best-box.none{background:var(--surface2);border-color:var(--border)}
 .plan-card{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:12px;margin-bottom:10px}
 .plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
 .p-item{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 9px}
@@ -237,7 +238,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
   <div class="toolbar">
     <div class="tb-group">
       <div class="seg" id="verdictSeg">
-        <button data-v="active" class="active">Forming + BO</button>
+        <button data-v="active" class="active">Active (BO+Form)</button>
         <button data-v="bo">Fresh BO</button>
         <button data-v="form">Forming</button>
         <button data-v="all">All</button>
@@ -348,10 +349,10 @@ tr:hover td{background:rgba(255,255,255,.02)}
         </div>
       </div>
       <div class="f-sec">
-        <h4>Setup A: Contractions / VCP Dials</h4>
+        <h4>VCP / Contractions Dials</h4>
         <div class="f-grid">
-          <div class="f-field"><label>Max Tightening (ATR 1/5 ÷ Base)</label><input id="fVcpTight" type="number" step="0.05"></div>
-          <div class="f-field"><label>Max Vol Dry-Up (1/5 ÷ Base)</label><input id="fVcpVolDry" type="number" step="0.05"></div>
+          <div class="f-field"><label>Max Tightening (Last 1/5 ATR ÷ Base)</label><input id="fVcpTight" type="number" step="0.05"></div>
+          <div class="f-field"><label>Max Vol Dry-Up (Last 1/5 ÷ Base)</label><input id="fVcpVolDry" type="number" step="0.05"></div>
           <div class="f-field"><label>Max Quiet ATR(5) ÷ ATR(50)</label><input id="fVcpAtr550" type="number" step="0.05"></div>
           <div class="f-field"><label>Max Narrow Day (1D ÷ 20D)</label><input id="fVcpNarrow" type="number" step="0.05"></div>
           <div class="f-field"><label>Max Quiet Vol(5) ÷ Vol(50)</label><input id="fVcpVol550" type="number" step="0.05"></div>
@@ -361,7 +362,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
         </div>
       </div>
       <div class="f-sec">
-        <h4>Setup B: Early Uptrend (150-MA Stage 2) Dials</h4>
+        <h4>Early Uptrend (150-MA Stage 2) Dials</h4>
         <div class="f-grid">
           <div class="f-field"><label>Max 150-MA 1Y Slope (%)</label><input id="fEuSlope1y" type="number" step="1"></div>
           <div class="f-field"><label>Min 150-MA 1M Slope (%)</label><input id="fEuSlope1m" type="number" step="0.5"></div>
@@ -415,71 +416,31 @@ tr:hover td{background:rgba(255,255,255,.02)}
 
 // ================= DEFAULT FILTERS & STATE =================
 const DEFAULT_FILTERS = {
-  minRs: 0,
-  minMcap: 300,
-  minTurn: 1,
-  vcpTight: 0.8,
-  vcpVolDry: 0.8,
-  vcpAtr550: 0.9,
-  vcpNarrow: 0.6,
-  vcpVol550: 0.7,
-  vcpMaxDepth: 25,
-  vcpMaxWks: 12,
-  vcpRs: 70,
-  euSlope1y: 5,
-  euSlope1m: -2,
-  euBand: -5,
-  euRs: 50
+  minRs: 0, minMcap: 300, minTurn: 1,
+  vcpTight: 0.8, vcpVolDry: 0.8, vcpAtr550: 0.9, vcpNarrow: 0.6, vcpVol550: 0.7,
+  vcpMaxDepth: 25, vcpMaxWks: 12, vcpRs: 70,
+  euSlope1y: 5, euSlope1m: -2, euBand: -5, euRs: 50
 };
-
 function loadFilters(){
-  try{
-    const raw = localStorage.getItem('sr_filters_v4');
-    if(raw) return {...DEFAULT_FILTERS, ...JSON.parse(raw)};
-  }catch(e){}
+  try{ const raw = localStorage.getItem('sr_filters_v5'); if(raw) return {...DEFAULT_FILTERS, ...JSON.parse(raw)}; }catch(e){}
   return {...DEFAULT_FILTERS};
 }
-function saveFilters(){
-  try{ localStorage.setItem('sr_filters_v4', JSON.stringify(STATE.filters)); }catch(e){}
-}
+function saveFilters(){ try{ localStorage.setItem('sr_filters_v5', JSON.stringify(STATE.filters)); }catch(e){} }
 function loadWatchlists(){
-  try{
-    const raw = localStorage.getItem('sr_watchlists_v3');
-    if(raw){ const p = JSON.parse(raw); if(Array.isArray(p)&&p.length) return p; }
-  }catch(e){}
+  try{ const raw = localStorage.getItem('sr_watchlists_v3'); if(raw){ const p = JSON.parse(raw); if(Array.isArray(p)&&p.length) return p; } }catch(e){}
   return [{id:'core',name:'Core Watchlist',symbols:[]}];
 }
-function saveWatchlists(){
-  try{ localStorage.setItem('sr_watchlists_v3', JSON.stringify(STATE.watchlists)); }catch(e){}
-}
+function saveWatchlists(){ try{ localStorage.setItem('sr_watchlists_v3', JSON.stringify(STATE.watchlists)); }catch(e){} }
 
-const DB_NAME = 'SwingRajaDB_v4';
+const DB_NAME = 'SwingRajaDB_v5';
 const STORE = 'eod';
 const STATE = {
-  rawStocks: [],
-  stocks: [],
-  market: null,
-  isLive: false,
-  tradingDate: '',
-  tab: 'patterns',
-  activeWl: 'all',
-  setup: 'all',
-  verdict: 'active',
-  tf: 'D',
-  range: 260,
-  ha: false,
-  showEma: true,
-  showLvl: true,
-  showVol: true,
-  sort: 'conf',
-  search: '',
-  shownCount: 20,
-  retView: 'charts',
+  rawStocks: [], stocks: [], market: null, isLive: false, tradingDate: '',
+  tab: 'patterns', activeWl: 'all', setup: 'all', verdict: 'active',
+  tf: 'D', range: 260, ha: false, showEma: true, showLvl: true, showVol: true,
+  sort: 'conf', search: '', shownCount: 20, retView: 'charts',
   retRules: [{op:'>=',val:30,val2:100,period:63}],
-  filters: loadFilters(),
-  watchlists: loadWatchlists(),
-  wlPickerSym: null,
-  modalSym: null
+  filters: loadFilters(), watchlists: loadWatchlists(), wlPickerSym: null, modalSym: null
 };
 
 function toast(msg){
@@ -523,30 +484,21 @@ function calcSMA(arr, p){
   const out = new Float64Array(arr.length);
   let sum = 0;
   for(let i=0;i<arr.length;i++){
-    sum += arr[i];
-    if(i >= p) sum -= arr[i-p];
+    sum += arr[i]; if(i >= p) sum -= arr[i-p];
     out[i] = i >= p-1 ? sum/p : NaN;
   }
   return out;
 }
 function calcEMA(arr, p){
   const out = new Float64Array(arr.length);
-  const k = 2/(p+1);
-  let prev = arr[0];
-  out[0] = prev;
+  const k = 2/(p+1); let prev = arr[0]; out[0] = prev;
   for(let i=1;i<arr.length;i++){ prev = arr[i]*k + prev*(1-k); out[i] = prev; }
   return out;
 }
 function calcTR(highs, lows, closes){
-  const n = closes.length;
-  const tr = new Float64Array(n);
+  const n = closes.length, tr = new Float64Array(n);
   tr[0] = highs[0] - lows[0];
-  for(let i=1;i<n;i++){
-    const a = highs[i] - lows[i];
-    const b = Math.abs(highs[i] - closes[i-1]);
-    const c = Math.abs(lows[i] - closes[i-1]);
-    tr[i] = Math.max(a, b, c);
-  }
+  for(let i=1;i<n;i++) tr[i] = Math.max(highs[i]-lows[i], Math.abs(highs[i]-closes[i-1]), Math.abs(lows[i]-closes[i-1]));
   return tr;
 }
 function avgSlice(arr, start, end){
@@ -556,11 +508,9 @@ function avgSlice(arr, start, end){
 }
 function resampleBars(bars, mode){
   if(mode === 'D') return bars;
-  const out = [];
-  let curKey = '', cur = null;
+  const out = []; let curKey = '', cur = null;
   for(let i=0;i<bars.length;i++){
-    const b = bars[i];
-    let key;
+    const b = bars[i]; let key;
     if(mode === 'M') key = b[0].slice(0,7);
     else {
       const dt = new Date(b[0]+'T00:00:00Z');
@@ -570,84 +520,69 @@ function resampleBars(bars, mode){
       const wk = Math.ceil((((dt - yrStart)/86400000)+1)/7);
       key = dt.getUTCFullYear() + '-W' + (wk<10?'0'+wk:wk);
     }
-    if(key !== curKey){
-      if(cur) out.push(cur);
-      curKey = key;
-      cur = [b[0], b[1], b[2], b[3], b[4], b[5]];
-    } else {
-      cur[0] = b[0];
-      if(b[2] > cur[2]) cur[2] = b[2];
-      if(b[3] < cur[3]) cur[3] = b[3];
-      cur[4] = b[4];
-      cur[5] += b[5];
-    }
+    if(key !== curKey){ if(cur) out.push(cur); curKey = key; cur = [b[0],b[1],b[2],b[3],b[4],b[5]]; }
+    else { cur[0]=b[0]; if(b[2]>cur[2]) cur[2]=b[2]; if(b[3]<cur[3]) cur[3]=b[3]; cur[4]=b[4]; cur[5]+=b[5]; }
   }
   if(cur) out.push(cur);
   return out;
 }
+function daysBetween(d1, d2){ return Math.round((new Date(d2+'T00:00:00Z') - new Date(d1+'T00:00:00Z'))/86400000); }
 function fmtP(v){ return (v==null || isNaN(v)) ? '—' : '₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:2}); }
-function fmtPct(v, sign=true){
-  if(v==null || isNaN(v)) return '—';
-  return (sign && v>0 ? '+' : '') + v.toFixed(1) + '%';
-}
-function fmtMcap(v){
-  if(v==null || isNaN(v)) return '—';
-  if(v >= 100000) return '₹' + (v/1000).toFixed(0) + 'K Cr';
-  return '₹' + Math.round(v).toLocaleString('en-IN') + ' Cr';
-}
+function fmtPct(v, sign=true){ return (v==null || isNaN(v)) ? '—' : (sign && v>0 ? '+' : '') + v.toFixed(1) + '%'; }
+function fmtMcap(v){ return (v==null || isNaN(v)) ? '—' : (v>=100000 ? '₹'+(v/1000).toFixed(0)+'K Cr' : '₹'+Math.round(v).toLocaleString('en-IN')+' Cr'); }
 
-// ================= IBD-STYLE RS RATING (0–99) =================
+// ================= IBD RS RATING (0-99) =================
 function computeUniverseRS(stocks){
   const scores = stocks.map((s, idx) => {
-    const b = s.bars;
-    const n = b.length;
-    const c = b[n-1][4];
+    const b = s.bars, n = b.length, c = b[n-1][4];
     const r = d => (n > d && b[n-1-d][4] > 0) ? (c / b[n-1-d][4] - 1) : 0;
-    const raw = 0.40*r(63) + 0.20*r(126) + 0.20*r(189) + 0.20*r(252);
-    return {idx, raw};
+    return {idx, raw: 0.40*r(63) + 0.20*r(126) + 0.20*r(189) + 0.20*r(252)};
   });
   scores.sort((a,b) => a.raw - b.raw);
   const total = Math.max(1, scores.length - 1);
   const rsArr = new Array(stocks.length);
-  scores.forEach((item, rank) => {
-    rsArr[item.idx] = Math.max(1, Math.min(99, Math.round((rank / total) * 98) + 1));
-  });
+  scores.forEach((item, rank) => { rsArr[item.idx] = Math.max(1, Math.min(99, Math.round((rank / total) * 98) + 1)); });
   return rsArr;
 }
+function buildNiftyMap(market){
+  const map = new Map();
+  if(market && Array.isArray(market.bars)) for(const [d,c] of market.bars) map.set(d,c);
+  return map;
+}
 
-// ================= BANANAPATTERNS SETUP A (VCP) & SETUP B (EARLY UPTREND) ENGINE =================
-function evaluateStock(stock, rsRating, F, marketRegime){
-  const bars = stock.bars;
-  const n = bars.length;
-  const last = bars[n-1];
-  const prev = bars[Math.max(0, n-2)];
+// ================= COMPLETE 6-SETUP STRICT TECHNICAL ANALYST ENGINE =================
+function evaluateStock(stock, rsRating, F, niftyMap, marketRegime){
+  const bars = stock.bars, n = bars.length;
+  const last = bars[n-1], prev = bars[Math.max(0, n-2)];
   const closes = new Float64Array(n), highs = new Float64Array(n), lows = new Float64Array(n), vols = new Float64Array(n);
   for(let i=0;i<n;i++){ highs[i]=bars[i][2]; lows[i]=bars[i][3]; closes[i]=bars[i][4]; vols[i]=bars[i][5]; }
 
   const tr = calcTR(highs, lows, closes);
-  const atrPctDaily = new Float64Array(n);
-  const rngDaily = new Float64Array(n);
-  const rngPctDaily = new Float64Array(n);
+  const atrPctDaily = new Float64Array(n), rngDaily = new Float64Array(n), rngPctDaily = new Float64Array(n);
   for(let i=0;i<n;i++){
     atrPctDaily[i] = closes[i]>0 ? (tr[i]/closes[i])*100 : 0;
     rngDaily[i] = highs[i] - lows[i];
     rngPctDaily[i] = closes[i]>0 ? (rngDaily[i]/closes[i])*100 : 0;
   }
 
-  const sma50 = calcSMA(closes, 50);
-  const sma150 = calcSMA(closes, 150);
-  const sma200 = calcSMA(closes, 200);
+  const ema10 = calcEMA(closes, 10), ema20 = calcEMA(closes, 20), ema21 = calcEMA(closes, 21);
+  const sma50 = calcSMA(closes, 50), sma150 = calcSMA(closes, 150), sma200 = calcSMA(closes, 200);
   const vol50 = calcSMA(vols, 50);
 
-  const c = last[4], h = last[2], l = last[3], v = last[5], d = last[0];
+  const c = last[4], h = last[2], l = last[3], o = last[1], v = last[5], d = last[0];
   const chg1d = prev[4]>0 ? ((c - prev[4])/prev[4])*100 : 0;
   const avgVol50 = !isNaN(vol50[n-1]) ? vol50[n-1] : avgSlice(vols, 0, n-1);
   const rvol = avgVol50 > 0 ? v / avgVol50 : 1;
+  const avgRng14 = avgSlice(rngDaily, n-14, n-1);
 
-  // 20-day avg daily turnover in ₹ Cr
   let turnSum = 0, turnCnt = 0;
   for(let i=Math.max(0,n-20); i<n; i++){ turnSum += closes[i]*vols[i]; turnCnt++; }
   const turnoverCr = turnCnt ? (turnSum / turnCnt) / 1e7 : 0;
+
+  // 52W High/Low
+  const w52Start = Math.max(0, n-252);
+  let hi52 = -Infinity, lo52 = Infinity;
+  for(let i=w52Start;i<n;i++){ if(highs[i]>hi52) hi52=highs[i]; if(lows[i]<lo52) lo52=lows[i]; }
 
   function findOverheadCeiling(pivot, evalIdx){
     const start = Math.max(0, evalIdx - 500);
@@ -656,30 +591,34 @@ function evaluateStock(stock, rsRating, F, marketRegime){
       if(highs[i] > pivot*1.01 && highs[i] <= pivot*1.15){
         let peak = true;
         for(let j=i-4;j<=i+4;j++) if(highs[j]>highs[i]){ peak=false; break; }
-        if(peak && (!ceil || highs[i] < ceil.price)){
-          ceil = {price:highs[i], date:bars[i][0], distPct:((highs[i]-pivot)/pivot)*100};
-        }
+        if(peak && (!ceil || highs[i] < ceil.price)) ceil = {price:highs[i], date:bars[i][0], distPct:((highs[i]-pivot)/pivot)*100};
       }
     }
     return ceil;
   }
 
-  // ==================== SETUP A: CONTRACTIONS / VCP ====================
-  function evalSetupA(){
-    if(n < 210){
-      return {id:'vcp', name:'Contractions / VCP', verdict:'Insufficient history', conf:1, pivot:null, nowVsPivot:null, keyReason:'Need 200+ daily bars for 200-MA trend check', criteria:[]};
-    }
+  function makeRiskChecks(pivot, evalIdx, maxExt=5, isBO=false){
+    const ceil = findOverheadCeiling(pivot, evalIdx);
+    const checks = [
+      ceil ? {status:'Fail', label:'Overhead Ceiling', detail:`Resistance at ${fmtP(ceil.price)} (${ceil.date}, +${ceil.distPct.toFixed(1)}% above pivot)`}
+           : {status:'Pass', label:'Overhead Ceiling', detail:'No major overhead resistance within 15% above pivot'},
+      {status:'Unclear', label:'Earnings / Events (1–2W)', detail:'Corporate calendar not in EOD feed — verify NSE announcements'}
+    ];
+    const ext = ((c - pivot)/pivot)*100;
+    if(ext > maxExt) checks.push({status:'Fail', label:`Extension (≤${maxExt}%)`, detail:`Extended +${ext.toFixed(1)}% above pivot`});
+    if(isBO && rvol < 1.4) checks.push({status:'Fail', label:'Breakout Volume', detail:`Low-volume breakout (${rvol.toFixed(2)}x avg)`});
+    if(marketRegime === 'CONFIRMED DOWNTREND') checks.push({status:'Fail', label:'Market Regime', detail:'NIFTY 50 is in a CONFIRMED DOWNTREND'});
+    return {checks, ceil};
+  }
 
-    // Locate base start (highest high in last 15 to 60 trading days <= 12 weeks)
+  // ==================== 1. VCP / CONTRACTIONS (BananaPatterns ATR & Vol Tightening) ====================
+  function evalVCP(){
+    if(n < 210) return {id:'vcp', name:'VCP / Contractions', verdict:'Insufficient history', conf:1, pivot:null, nowVsPivot:null, keyReason:'Need 200+ daily bars', criteria:[]};
     const maxLook = Math.min(n-2, F.vcpMaxWks * 5);
     let baseStartIdx = Math.max(0, n - 1 - maxLook);
-    for(let i=baseStartIdx; i<=n-6; i++){
-      if(highs[i] > highs[baseStartIdx]) baseStartIdx = i;
-    }
+    for(let i=baseStartIdx; i<=n-6; i++) if(highs[i] > highs[baseStartIdx]) baseStartIdx = i;
     const pivot = highs[baseStartIdx];
     const nowVsPivot = ((c / pivot) - 1) * 100;
-
-    // Fresh Breakout detection: closed above pivot today (or yesterday), read filters on base's LAST DAY before breakout!
     const isFreshBO = c > pivot && prev[4] <= pivot * 1.005;
     const isClimbing = c > pivot && !isFreshBO && nowVsPivot <= 18;
     const evalIdx = isFreshBO ? n - 2 : n - 1;
@@ -687,13 +626,10 @@ function evaluateStock(stock, rsRating, F, marketRegime){
     const baseDays = Math.max(1, baseEndIdx - baseStartIdx + 1);
     const baseWks = baseDays / 5;
 
-    let baseLow = Infinity, baseLowIdx = baseStartIdx;
-    for(let i=baseStartIdx; i<=baseEndIdx; i++){
-      if(lows[i] < baseLow){ baseLow = lows[i]; baseLowIdx = i; }
-    }
+    let baseLow = Infinity;
+    for(let i=baseStartIdx; i<=baseEndIdx; i++) if(lows[i] < baseLow) baseLow = lows[i];
     const depthPct = pivot > 0 ? ((pivot - baseLow)/pivot)*100 : 0;
 
-    // 1. Has the base tightened? (last fifth vs whole base)
     const fifthLen = Math.max(2, Math.round(baseDays / 5));
     const fifthStart = Math.max(baseStartIdx, baseEndIdx - fifthLen + 1);
     const atrWhole = avgSlice(atrPctDaily, baseStartIdx, baseEndIdx);
@@ -705,345 +641,503 @@ function evaluateStock(stock, rsRating, F, marketRegime){
     const volDryUp = volWhole > 0 ? volFifth / volWhole : 9;
 
     const midIdx = Math.floor((baseStartIdx + baseEndIdx) / 2);
-    const adr1st = avgSlice(rngPctDaily, baseStartIdx, midIdx);
-    const adr2nd = avgSlice(rngPctDaily, midIdx+1, baseEndIdx);
-    const vol1st = avgSlice(vols, baseStartIdx, midIdx);
-    const vol2nd = avgSlice(vols, midIdx+1, baseEndIdx);
+    const adr1st = avgSlice(rngPctDaily, baseStartIdx, midIdx), adr2nd = avgSlice(rngPctDaily, midIdx+1, baseEndIdx);
+    const vol1st = avgSlice(vols, baseStartIdx, midIdx), vol2nd = avgSlice(vols, midIdx+1, baseEndIdx);
 
-    // 2. Is it quiet right now? (evaluated on evalIdx — base's last day before BO)
-    const atr5 = avgSlice(atrPctDaily, evalIdx-4, evalIdx);
-    const atr50 = avgSlice(atrPctDaily, evalIdx-49, evalIdx);
+    const atr5 = avgSlice(atrPctDaily, evalIdx-4, evalIdx), atr50 = avgSlice(atrPctDaily, evalIdx-49, evalIdx);
     const atr5to50 = atr50 > 0 ? atr5 / atr50 : 9;
-
     const rng20 = avgSlice(rngDaily, evalIdx-19, evalIdx);
     const narrowDay = rng20 > 0 ? rngDaily[evalIdx] / rng20 : 9;
-
-    const vol5 = avgSlice(vols, evalIdx-4, evalIdx);
-    const vol50e = avgSlice(vols, evalIdx-49, evalIdx);
+    const vol5 = avgSlice(vols, evalIdx-4, evalIdx), vol50e = avgSlice(vols, evalIdx-49, evalIdx);
     const vol5to50 = vol50e > 0 ? vol5 / vol50e : 9;
 
-    // 3. Base shape
     const depthPass = depthPct >= 3 && depthPct <= F.vcpMaxDepth;
     const agePass = baseWks <= F.vcpMaxWks && baseDays >= 10;
-
-    // 4. Trend behind it
     const s50 = sma50[evalIdx], s200 = sma200[evalIdx];
     const pVs50 = s50 > 0 ? ((closes[evalIdx]/s50)-1)*100 : -99;
     const ma50vs200 = s200 > 0 ? s50 / s200 : 0;
-    const rsPass = rsRating >= F.vcpRs;
-    const above50Pass = pVs50 > 0;
-    const maStackPass = ma50vs200 > 1;
-
-    // 5. Proximity / Breakout
+    const rsPass = rsRating >= F.vcpRs, above50Pass = pVs50 > 0, maStackPass = ma50vs200 > 1;
     const formingBand = nowVsPivot >= -15 && nowVsPivot <= 0;
-    const ceiling = findOverheadCeiling(pivot, baseStartIdx);
 
     const crit = [
-      {name:'1a. Tightening (Last 1/5 ATR% ÷ Base ATR%)', req:`≤ ${F.vcpTight}`, actual:`${tightening.toFixed(2)}x (1st/2nd half ADR: ${adr1st.toFixed(2)}% → ${adr2nd.toFixed(2)}%)`, status: tightening <= F.vcpTight ? 'Pass':'Fail'},
-      {name:'1b. Volume Dry-Up (Last 1/5 Vol ÷ Base Vol)', req:`≤ ${F.vcpVolDry}`, actual:`${volDryUp.toFixed(2)}x (1st/2nd half vol: ${Math.round(vol1st).toLocaleString('en-IN')} → ${Math.round(vol2nd).toLocaleString('en-IN')})`, status: volDryUp <= F.vcpVolDry ? 'Pass':'Fail'},
-      {name:'2a. Quiet Right Now: ATR%(5d) ÷ ATR%(50d)', req:`≤ ${F.vcpAtr550}`, actual:`${atr5to50.toFixed(2)}x (${atr5.toFixed(2)}% ÷ ${atr50.toFixed(2)}%)`, status: atr5to50 <= F.vcpAtr550 ? 'Pass':'Fail'},
-      {name:'2b. Narrow Day: 1D Range ÷ 20D Avg Range', req:`≤ ${F.vcpNarrow}`, actual:`${narrowDay.toFixed(2)}x`, status: narrowDay <= F.vcpNarrow ? 'Pass':'Fail'},
-      {name:'2c. Quiet Volume: 5D Avg ÷ 50D Avg', req:`≤ ${F.vcpVol550}`, actual:`${vol5to50.toFixed(2)}x`, status: vol5to50 <= F.vcpVol550 ? 'Pass':'Fail'},
-      {name:'3a. Base Depth', req:`3% – ${F.vcpMaxDepth}%`, actual:`${depthPct.toFixed(1)}% (${bars[baseStartIdx][0]} → ${bars[baseEndIdx][0]}, ${baseDays}d / ${baseWks.toFixed(1)}w, Pivot ${fmtP(pivot)})`, status: depthPass ? 'Pass':'Fail'},
-      {name:'3b. Base Age', req:`≤ ${F.vcpMaxWks} weeks`, actual:`${baseWks.toFixed(1)} weeks (${baseDays} trading days)`, status: agePass ? 'Pass':'Fail'},
-      {name:'4a. RS Rating', req:`≥ ${F.vcpRs}`, actual:`RS ${rsRating}`, status: rsPass ? 'Pass':'Fail'},
-      {name:'4b. Price vs 50-MA', req:`> 0%`, actual:`${fmtPct(pVs50)} (50-MA ${fmtP(s50)})`, status: above50Pass ? 'Pass':'Fail'},
-      {name:'4c. 50-MA vs 200-MA', req:`> 1.00`, actual:`${ma50vs200.toFixed(2)}x (200-MA ${fmtP(s200)})`, status: maStackPass ? 'Pass':'Fail'},
-      {name:'5. Proximity / Breakout', req:`-15% to 0% or BO`, actual: isFreshBO ? `Fresh BO ${fmtPct(nowVsPivot)} (BO day ${fmtPct(chg1d)}, ${rvol.toFixed(2)}x vol)` : `${fmtPct(nowVsPivot)} vs Pivot ${fmtP(pivot)}`, status: (isFreshBO || formingBand) ? 'Pass' : (isClimbing ? 'Unclear' : 'Fail')}
+      {name:'1a. Tightening (Last 1/5 ATR% ÷ Base)', req:`≤ ${F.vcpTight}`, actual:`${tightening.toFixed(2)}x (1st/2nd ADR: ${adr1st.toFixed(2)}%→${adr2nd.toFixed(2)}%)`, status: tightening<=F.vcpTight?'Pass':'Fail'},
+      {name:'1b. Volume Dry-Up (Last 1/5 Vol ÷ Base)', req:`≤ ${F.vcpVolDry}`, actual:`${volDryUp.toFixed(2)}x (1st/2nd Vol: ${Math.round(vol1st).toLocaleString('en-IN')}→${Math.round(vol2nd).toLocaleString('en-IN')})`, status: volDryUp<=F.vcpVolDry?'Pass':'Fail'},
+      {name:'2a. Quiet ATR%(5d) ÷ ATR%(50d)', req:`≤ ${F.vcpAtr550}`, actual:`${atr5to50.toFixed(2)}x`, status: atr5to50<=F.vcpAtr550?'Pass':'Fail'},
+      {name:'2b. Narrow Day (1D ÷ 20D Range)', req:`≤ ${F.vcpNarrow}`, actual:`${narrowDay.toFixed(2)}x`, status: narrowDay<=F.vcpNarrow?'Pass':'Fail'},
+      {name:'2c. Quiet Vol (5D ÷ 50D Avg)', req:`≤ ${F.vcpVol550}`, actual:`${vol5to50.toFixed(2)}x`, status: vol5to50<=F.vcpVol550?'Pass':'Fail'},
+      {name:'3. Base Shape (Depth & Age)', req:`3–${F.vcpMaxDepth}%, ≤${F.vcpMaxWks}w`, actual:`${depthPct.toFixed(1)}%, ${baseWks.toFixed(1)}w (${bars[baseStartIdx][0]}→${bars[baseEndIdx][0]}, ${baseDays}d)`, status: depthPass&&agePass?'Pass':'Fail'},
+      {name:'4. Trend & RS', req:`RS≥${F.vcpRs}, >50MA, 50>200`, actual:`RS ${rsRating}, ${fmtPct(pVs50)} vs 50MA, 50/200: ${ma50vs200.toFixed(2)}x`, status: rsPass&&above50Pass&&maStackPass?'Pass':'Fail'},
+      {name:'5. Proximity / Breakout', req:`-15%–0% or BO`, actual: isFreshBO?`Fresh BO ${fmtPct(nowVsPivot)} (${fmtPct(chg1d)}, ${rvol.toFixed(1)}x vol)`:`${fmtPct(nowVsPivot)} vs Pivot ${fmtP(pivot)}`, status: (isFreshBO||formingBand)?'Pass':(isClimbing?'Unclear':'Fail')}
     ];
 
     const tightenedOk = tightening <= F.vcpTight && volDryUp <= F.vcpVolDry;
-    const quietScore = (atr5to50 <= F.vcpAtr550 ? 1:0) + (narrowDay <= F.vcpNarrow ? 1:0) + (vol5to50 <= F.vcpVol550 ? 1:0);
-    const trendOk = rsPass && above50Pass && maStackPass;
-    const shapeOk = depthPass && agePass;
+    const quietScore = (atr5to50<=F.vcpAtr550?1:0)+(narrowDay<=F.vcpNarrow?1:0)+(vol5to50<=F.vcpVol550?1:0);
+    const coreOk = tightenedOk && quietScore >= 2 && depthPass && agePass && rsPass && above50Pass && maStackPass;
 
     let verdict = 'Not Valid', conf = 2, keyReason = '';
-    if(tightenedOk && quietScore >= 2 && shapeOk && trendOk && isFreshBO){
-      verdict = 'Fresh Breakout';
-      conf = (rvol >= 1.4 && quietScore === 3 && !ceiling) ? 9 : 8;
-      keyReason = `Fresh VCP breakout (${fmtPct(chg1d)} on ${rvol.toFixed(1)}x vol); tightened ${tightening.toFixed(2)}x`;
-    } else if(tightenedOk && quietScore >= 2 && shapeOk && trendOk && formingBand){
-      verdict = 'Forming';
-      conf = quietScore === 3 ? 9 : 7;
-      keyReason = `Tight VCP (${tightening.toFixed(2)}x ATR, ${volDryUp.toFixed(2)}x vol) ${Math.abs(nowVsPivot).toFixed(1)}% below pivot`;
-    } else if(tightenedOk && shapeOk && trendOk && isClimbing){
-      verdict = 'Climbing';
-      conf = 6;
-      keyReason = `Post-VCP climbing ${fmtPct(nowVsPivot)} above pivot — wait for new tight base`;
-    } else {
-      const failed = crit.find(x=>x.status==='Fail');
-      keyReason = failed ? `${failed.name}: ${failed.actual}` : 'Criteria not met';
-      conf = (trendOk && shapeOk) ? 4 : 2;
-    }
-    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf - 2);
+    if(coreOk && isFreshBO){ verdict='Fresh Breakout'; conf=(rvol>=1.4&&quietScore===3)?9:8; keyReason=`Fresh VCP BO (${fmtPct(chg1d)}, ${rvol.toFixed(1)}x vol); Tight ${tightening.toFixed(2)}x`; }
+    else if(coreOk && formingBand){ verdict='Forming'; conf=quietScore===3?9:7; keyReason=`Tight VCP (${tightening.toFixed(2)}x ATR, ${volDryUp.toFixed(2)}x Vol) ${Math.abs(nowVsPivot).toFixed(1)}% below pivot`; }
+    else if(tightenedOk && depthPass && agePass && rsPass && above50Pass && maStackPass && isClimbing){ verdict='Climbing'; conf=6; keyReason=`Post-VCP climbing ${fmtPct(nowVsPivot)} above pivot`; }
+    else { const f=crit.find(x=>x.status==='Fail'); keyReason=f?`${f.name}: ${f.actual}`:'Criteria not met'; }
+    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf-2);
 
-    // Last contraction low for stop
-    let lastLow = Infinity;
-    for(let i=fifthStart; i<=baseEndIdx; i++) if(lows[i] < lastLow) lastLow = lows[i];
-    const stop = lastLow * 0.995;
-    const riskPct = ((pivot - stop)/pivot)*100;
-    const measured = pivot * (1 + Math.max(0.20, depthPct/100 * 1.5));
-    const rr = riskPct > 0 ? (((measured - pivot)/pivot)*100)/riskPct : 0;
-
-    const riskChecks = [
-      ceiling ? {status:'Fail', label:'Overhead Ceiling', detail:`Bigger ceiling at ${fmtP(ceiling.price)} (${ceiling.date}, +${ceiling.distPct.toFixed(1)}% above pivot)`}
-              : {status:'Pass', label:'Overhead Ceiling', detail:'No major overhead ceiling within 15% above pivot'},
-      {status:'Unclear', label:'Earnings / Events (1–2W)', detail:'Corporate calendar not in EOD feed — verify NSE announcements'},
-      isFreshBO && rvol < 1.4 ? {status:'Fail', label:'Breakout Volume', detail:`Low-volume breakout (${rvol.toFixed(2)}x avg)`}
-                              : {status:'Pass', label:'Volume Profile', detail:`Current RVOL ${rvol.toFixed(2)}x, 5D/50D vol ${vol5to50.toFixed(2)}x`}
-    ];
+    let lastLow = Infinity; for(let i=fifthStart;i<=baseEndIdx;i++) if(lows[i]<lastLow) lastLow=lows[i];
+    const stop = lastLow*0.995, riskPct = ((pivot-stop)/pivot)*100;
+    const measured = pivot*(1+Math.max(0.20, depthPct/100*1.5));
+    const rr = riskPct>0 ? (((measured-pivot)/pivot)*100)/riskPct : 0;
+    const {checks, ceil} = makeRiskChecks(pivot, baseStartIdx, 5, isFreshBO);
 
     return {
-      id:'vcp', name:'Contractions / VCP', verdict, conf, pivot, pivotDate:bars[baseStartIdx][0], nowVsPivot,
-      keyReason, criteria:crit, riskChecks,
-      tightening, volDryUp, atr5to50,
+      id:'vcp', name:'VCP / Contractions', verdict, conf, pivot, pivotDate:bars[baseStartIdx][0], nowVsPivot,
+      keyReason, criteria:crit, riskChecks:checks, tightening, volDryUp,
       plan:{
-        entry: isFreshBO ? `${fmtP(c)} (Fresh BO, max ${fmtP(pivot*1.05)})` : `Close > ${fmtP(pivot)} on strong volume (max +5%)`,
-        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk below last contraction low)`,
-        targets: `${fmtP(measured)} (measured move)` + (ceiling ? `, Ceiling: ${fmtP(ceiling.price)}` : ''),
-        rr: `${rr.toFixed(1)}:1` + (rr < 2 ? ' (Below 2:1 min)' : ''),
-        invalidation: `Close below last contraction low ${fmtP(lastLow)} or 50-MA ${fmtP(s50)}`
+        entry: isFreshBO?`${fmtP(c)} (Fresh BO, max ${fmtP(pivot*1.05)})`:`Close > ${fmtP(pivot)} on ≥1.4x vol`,
+        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk)`,
+        targets: `${fmtP(measured)} (measured)`+(ceil?`, Ceiling: ${fmtP(ceil.price)}`:''),
+        rr: `${rr.toFixed(1)}:1`+(rr<2?' (Below 2:1)':''),
+        invalidation: `Close below ${fmtP(lastLow)} or 50-MA ${fmtP(s50)}`
       }
     };
   }
 
-  // ==================== SETUP B: EARLY UPTREND BREAKOUT (150-MA STAGE 2) ====================
-  function evalSetupB(){
-    // Need ~19 months of history (~395 trading days)
-    if(n < 395){
-      return {id:'early', name:'Early Uptrend (150-MA)', verdict:'Insufficient history', conf:1, pivot:null, nowVsPivot:null, keyReason:`Insufficient history (${n} bars; need ~19 months / 395+ bars)`, criteria:[]};
-    }
+  // ==================== 2. EARLY UPTREND BREAKOUT (150-MA STAGE 2) ====================
+  function evalEarlyUptrend(){
+    if(n < 395) return {id:'early', name:'Early Uptrend (150-MA)', verdict:'Insufficient history', conf:1, pivot:null, nowVsPivot:null, keyReason:`Need ~19m (395+ bars), have ${n}`, criteria:[]};
+    const ma150Now = sma150[n-1], ma150_1y = sma150[n-1-252], ma150_1m = sma150[n-1-21];
+    const slope1y = ma150_1y>0 ? ((ma150Now/ma150_1y)-1)*100 : 99;
+    const slope1m = ma150_1m>0 ? ((ma150Now/ma150_1m)-1)*100 : -99;
 
-    const ma150Now = sma150[n-1];
-    const ma150_1y = sma150[n-1-252];
-    const ma150_1m = sma150[n-1-21];
-    const slope1y = ma150_1y > 0 ? ((ma150Now / ma150_1y) - 1)*100 : 99;
-    const slope1m = ma150_1m > 0 ? ((ma150Now / ma150_1m) - 1)*100 : -99;
+    const fallStart = Math.max(0, n-420);
+    let pkHi=-Infinity, pkIdx=fallStart;
+    for(let i=fallStart;i<n-20;i++) if(highs[i]>pkHi){pkHi=highs[i];pkIdx=i;}
+    let trLo=Infinity, trIdx=pkIdx;
+    for(let i=pkIdx;i<n;i++) if(lows[i]<trLo){trLo=lows[i];trIdx=i;}
+    const fallPct = pkHi>0 ? ((trLo-pkHi)/pkHi)*100 : 0;
+    const fallDesc = fallPct<=-20 ? `Fell ${fallPct.toFixed(1)}% (${bars[pkIdx][0]}→${bars[trIdx][0]})` : `A year sideways (${fallPct.toFixed(1)}%)`;
 
-    // Prior fall (highest high to lowest low in last 18–24 months)
-    const fallStart = Math.max(0, n - 420);
-    let pkHi = -Infinity, pkIdx = fallStart;
-    for(let i=fallStart; i<n-20; i++){
-      if(highs[i] > pkHi){ pkHi = highs[i]; pkIdx = i; }
-    }
-    let trLo = Infinity, trIdx = pkIdx;
-    for(let i=pkIdx; i<n; i++){
-      if(lows[i] < trLo){ trLo = lows[i]; trIdx = i; }
-    }
-    const fallPct = pkHi > 0 ? ((trLo - pkHi)/pkHi)*100 : 0;
-    const fallDesc = fallPct <= -20
-      ? `Fell ${fallPct.toFixed(1)}% from ${fmtP(pkHi)} (${bars[pkIdx][0]}) to ${fmtP(trLo)} (${bars[trIdx][0]})`
-      : `A year sideways (max drawdown ${fallPct.toFixed(1)}%)`;
-
-    // 3. Price back above 150-MA & days since crossing
-    const pVs150 = ma150Now > 0 ? ((c / ma150Now) - 1)*100 : -99;
-    let daysSinceCross = 0;
+    const pVs150 = ma150Now>0 ? ((c/ma150Now)-1)*100 : -99;
+    let daysCross = -1;
     if(c > ma150Now){
-      for(let i=n-1; i>=Math.max(0,n-200); i--){
-        if(closes[i] <= sma150[i]){ daysSinceCross = (n-1) - i; break; }
-        daysSinceCross = (n-1) - i;
-      }
-    } else {
-      daysSinceCross = -1;
+      daysCross = 0;
+      for(let i=n-1;i>=Math.max(0,n-200);i--){ if(closes[i]<=sma150[i]){daysCross=(n-1)-i;break;} daysCross=(n-1)-i; }
     }
 
-    // 4. Base & Trigger (recent 3–20 week base)
-    let bStart = Math.max(0, n - 80);
-    for(let i=bStart; i<=n-6; i++){
-      if(highs[i] > highs[bStart]) bStart = i;
-    }
-    const pivot = highs[bStart];
-    const nowVsPivot = ((c / pivot) - 1)*100;
-    let bLow = Infinity;
-    for(let i=bStart; i<n; i++) if(lows[i] < bLow) bLow = lows[i];
-    const depthPct = pivot > 0 ? ((pivot - bLow)/pivot)*100 : 0;
-    const baseWks = ((n-1) - bStart)/5;
+    let bStart = Math.max(0, n-80);
+    for(let i=bStart;i<=n-6;i++) if(highs[i]>highs[bStart]) bStart=i;
+    const pivot = highs[bStart], nowVsPivot = ((c/pivot)-1)*100;
+    let bLow = Infinity; for(let i=bStart;i<n;i++) if(lows[i]<bLow) bLow=lows[i];
+    const depthPct = pivot>0 ? ((pivot-bLow)/pivot)*100 : 0;
+    const baseWks = ((n-1)-bStart)/5;
 
-    const isFreshBO = c > pivot && prev[4] <= pivot * 1.005 && rvol >= 1.4;
+    const isFreshBO = c > pivot && prev[4] <= pivot*1.005 && rvol >= 1.4;
     const formingBand = nowVsPivot >= F.euBand && nowVsPivot <= 0;
     const isClimbing = c > pivot && !isFreshBO && nowVsPivot <= 15;
-
-    const slope1yPass = slope1y <= F.euSlope1y;
-    const slope1mPass = slope1m > F.euSlope1m;
-    const above150Pass = pVs150 > 0;
-    const rsPass = rsRating >= F.euRs;
+    const slope1yPass = slope1y <= F.euSlope1y, slope1mPass = slope1m > F.euSlope1m, above150Pass = pVs150 > 0, rsPass = rsRating >= F.euRs;
 
     const crit = [
-      {name:'1. 150-MA 1Y Slope (Fallen / Sideways)', req:`≤ ${fmtPct(F.euSlope1y)}`, actual:`${fmtPct(slope1y)} (≤0%: ${slope1y<=0?'Yes':'No'}, ≤-10%: ${slope1y<=-10?'Yes':'No'}) • ${fallDesc}`, status: slope1yPass ? 'Pass':'Fail'},
-      {name:'2. 150-MA 1M Slope (Fall Over)', req:`> ${fmtPct(F.euSlope1m)}`, actual:`${fmtPct(slope1m)}`, status: slope1mPass ? 'Pass':'Fail'},
-      {name:'3a. Price vs 150-MA', req:`> 0%`, actual:`${fmtPct(pVs150)} (150-MA ${fmtP(ma150Now)})`, status: above150Pass ? 'Pass':'Fail'},
-      {name:'3b. Days Since Crossing 150-MA', req:`Fresh: 0–20d`, actual: daysSinceCross>=0 ? `${daysSinceCross} trading days (${daysSinceCross<=20?'Fresh':'Established'})` : 'Below 150-MA', status: daysSinceCross>=0 && daysSinceCross<=40 ? 'Pass' : (daysSinceCross>40 ? 'Unclear':'Fail')},
-      {name:'4a. Base & Pivot', req:`${F.euBand}% to 0% or BO`, actual:`${baseWks.toFixed(1)}w base, depth ${depthPct.toFixed(1)}%, Pivot ${fmtP(pivot)} (${bars[bStart][0]}), Now ${fmtPct(nowVsPivot)}`, status: (isFreshBO || formingBand) ? 'Pass' : (isClimbing?'Unclear':'Fail')},
-      {name:'4b. RS Rating (Early Stage 2)', req:`≥ ${F.euRs}`, actual:`RS ${rsRating}`, status: rsPass ? 'Pass':'Fail'},
-      {name:'4c. Breakout Volume Confirmation', req:`Well above avg (≥1.4x)`, actual:`${rvol.toFixed(2)}x 50D avg`, status: isFreshBO ? 'Pass' : (formingBand ? 'Unclear' : 'Fail')}
+      {name:'1. 150-MA 1Y Slope', req:`≤ ${fmtPct(F.euSlope1y)}`, actual:`${fmtPct(slope1y)} (≤0%: ${slope1y<=0?'Y':'N'}, ≤-10%: ${slope1y<=-10?'Y':'N'}) • ${fallDesc}`, status: slope1yPass?'Pass':'Fail'},
+      {name:'2. 150-MA 1M Slope', req:`> ${fmtPct(F.euSlope1m)}`, actual:`${fmtPct(slope1m)}`, status: slope1mPass?'Pass':'Fail'},
+      {name:'3. Price > 150-MA & Freshness', req:`>0%, Fresh 0–20d`, actual:`${fmtPct(pVs150)}, ${daysCross>=0?daysCross+'d above':'below'}`, status: above150Pass?'Pass':'Fail'},
+      {name:'4. Base, Pivot & RS', req:`${F.euBand}%–0% or BO, RS≥${F.euRs}`, actual:`${baseWks.toFixed(1)}w, depth ${depthPct.toFixed(1)}%, Pivot ${fmtP(pivot)} (${fmtPct(nowVsPivot)}), RS ${rsRating}`, status: (isFreshBO||formingBand)&&rsPass?'Pass':'Fail'}
     ];
 
     const coreOk = slope1yPass && slope1mPass && above150Pass && rsPass;
-    let verdict = 'Not Valid', conf = 2, keyReason = '';
-    if(coreOk && isFreshBO){
-      verdict = 'Fresh Breakout';
-      conf = daysSinceCross <= 20 ? 9 : 8;
-      keyReason = `Stage 2 early breakout above ${fmtP(pivot)} (${rvol.toFixed(1)}x vol), ${daysSinceCross}d above 150-MA`;
-    } else if(coreOk && formingBand){
-      verdict = 'Forming';
-      conf = daysSinceCross <= 20 ? 8 : 7;
-      keyReason = `Turning up (${fmtPct(pVs150)} > 150-MA, ${daysSinceCross}d fresh), ${Math.abs(nowVsPivot).toFixed(1)}% below pivot`;
-    } else if(coreOk && isClimbing){
-      verdict = 'Climbing';
-      conf = 6;
-      keyReason = `Early Stage 2 climbing ${fmtPct(nowVsPivot)} above pivot`;
-    } else {
-      const failed = crit.find(x=>x.status==='Fail');
-      keyReason = failed ? `${failed.name}: ${failed.actual}` : 'Does not meet Early Uptrend criteria';
-      conf = (slope1yPass && above150Pass) ? 4 : 2;
-    }
-    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf - 2);
+    let verdict='Not Valid', conf=2, keyReason='';
+    if(coreOk && isFreshBO){ verdict='Fresh Breakout'; conf=daysCross<=20?9:8; keyReason=`Stage 2 early BO > ${fmtP(pivot)} (${rvol.toFixed(1)}x vol), ${daysCross}d > 150-MA`; }
+    else if(coreOk && formingBand){ verdict='Forming'; conf=daysCross<=20?8:7; keyReason=`Turning up (${fmtPct(pVs150)} > 150-MA, ${daysCross}d), ${Math.abs(nowVsPivot).toFixed(1)}% below pivot`; }
+    else if(coreOk && isClimbing){ verdict='Climbing'; conf=6; keyReason=`Early Stage 2 climbing ${fmtPct(nowVsPivot)} above pivot`; }
+    else { const f=crit.find(x=>x.status==='Fail'); keyReason=f?`${f.name}: ${f.actual}`:'Criteria not met'; }
+    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf-2);
 
-    const stop = Math.min(bLow, ma150Now) * 0.99;
-    const riskPct = ((pivot - stop)/pivot)*100;
-    const measured = pivot * (1 + Math.max(0.25, depthPct/100 * 1.5));
-    const rr = riskPct > 0 ? (((measured - pivot)/pivot)*100)/riskPct : 0;
-    const ceiling = findOverheadCeiling(pivot, bStart);
-
-    const riskChecks = [
-      ceiling ? {status:'Fail', label:'Overhead Resistance', detail:`Prior resistance at ${fmtP(ceiling.price)} (${ceiling.date}, +${ceiling.distPct.toFixed(1)}%)`}
-              : {status:'Pass', label:'Overhead Resistance', detail:'Clear runway above pivot'},
-      {status:'Unclear', label:'Earnings / Events (1–2W)', detail:'Verify NSE corporate announcements before entry'}
-    ];
+    const stop = Math.min(bLow, ma150Now)*0.99, riskPct = ((pivot-stop)/pivot)*100;
+    const measured = pivot*(1+Math.max(0.25, depthPct/100*1.5));
+    const rr = riskPct>0 ? (((measured-pivot)/pivot)*100)/riskPct : 0;
+    const {checks, ceil} = makeRiskChecks(pivot, bStart, 5, isFreshBO);
 
     return {
       id:'early', name:'Early Uptrend (150-MA)', verdict, conf, pivot, pivotDate:bars[bStart][0], nowVsPivot,
-      keyReason, criteria:crit, riskChecks,
+      keyReason, criteria:crit, riskChecks:checks,
       plan:{
-        entry: isFreshBO ? `${fmtP(c)} (Fresh BO, max ${fmtP(pivot*1.05)})` : `Close > ${fmtP(pivot)} on ≥1.4x vol`,
-        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk below base/150-MA)`,
-        targets: `${fmtP(measured)} (measured Stage 2 target)` + (ceiling?`, Res: ${fmtP(ceiling.price)}`:''),
-        rr: `${rr.toFixed(1)}:1` + (rr < 2 ? ' (Below 2:1 min)' : ''),
-        invalidation: `Daily close back below 150-MA (${fmtP(ma150Now)})`
+        entry: isFreshBO?`${fmtP(c)} (Fresh BO)`:`Close > ${fmtP(pivot)} on ≥1.4x vol`,
+        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk)`,
+        targets: `${fmtP(measured)} (measured)`+(ceil?`, Res: ${fmtP(ceil.price)}`:''),
+        rr: `${rr.toFixed(1)}:1`+(rr<2?' (Below 2:1)':''),
+        invalidation: `Close below 150-MA ${fmtP(ma150Now)}`
       }
     };
   }
 
-  const setupA = evalSetupA();
-  const setupB = evalSetupB();
-  const list = [setupA, setupB];
-  const active = list.filter(s => s.verdict === 'Fresh Breakout' || s.verdict === 'Forming' || s.verdict === 'Climbing');
-  active.sort((a,b) => (b.verdict==='Fresh Breakout'?100:(b.verdict==='Forming'?50:0))+b.conf - ((a.verdict==='Fresh Breakout'?100:(a.verdict==='Forming'?50:0))+a.conf));
-  const best = active[0] || null;
-  const overallConf = best ? best.conf : Math.max(setupA.conf, setupB.conf);
-  const overallReason = best
-    ? `${best.name} is ${best.verdict.toUpperCase()} (${best.conf}/10): ${best.keyReason}.` + (marketRegime==='CONFIRMED DOWNTREND'?' Penalized for NIFTY downtrend.':'')
-    : 'Neither Contractions/VCP nor Early Uptrend passes strict criteria on current EOD data.';
+  // ==================== 3. MULTI-YEAR BREAKOUT (STRICT WEEKLY) ====================
+  function evalMYBO(){
+    const wk = resampleBars(bars, 'W'), wn = wk.length;
+    if(wn < 110) return {id:'mybo', name:'Multi-Year BO', verdict:'Insufficient history', conf:1, pivot:null, nowVsPivot:null, keyReason:`Not a multi-year BO (only ${wn}w; need 104+w)`, criteria:[]};
+    const wC = new Float64Array(wn), wH = new Float64Array(wn), wL = new Float64Array(wn), wV = new Float64Array(wn);
+    for(let i=0;i<wn;i++){ wH[i]=wk[i][2]; wL[i]=wk[i][3]; wC[i]=wk[i][4]; wV[i]=wk[i][5]; }
+    const wEma40 = calcEMA(wC, 40), wVol50 = calcSMA(wV, 50);
 
-  function retOver(days){
-    if(n <= days) return NaN;
-    const old = closes[n-1-days];
-    return old > 0 ? ((c - old)/old)*100 : NaN;
+    const excl = 6, endIdx = wn - 1 - excl;
+    const startIdx = Math.max(0, endIdx - 260);
+    let hiVal = -Infinity, hiIdx = startIdx;
+    for(let i=startIdx; i<=endIdx; i++) if(wH[i] > hiVal){ hiVal = wH[i]; hiIdx = i; }
+    const ageWks = (wn-1) - hiIdx, ageYrs = ageWks / 52;
+    const isMultiYr = ageWks >= 104;
+
+    const tests = [];
+    for(let i=startIdx;i<=endIdx;i++) if(wH[i]>=hiVal*0.96 && (!tests.length || i-tests[tests.length-1]>=8)) tests.push(i);
+    const spanWks = tests.length ? ((wn-1)-tests[0]) : 0;
+    const testPass = tests.length >= 2 && spanWks >= 26;
+
+    const lw = wk[wn-1];
+    const nowVsPivot = ((lw[4]/hiVal)-1)*100;
+    const wPos = (lw[2]-lw[3])>0 ? (lw[4]-lw[3])/(lw[2]-lw[3]) : 0.5;
+    const boPass = nowVsPivot >= 2.0 && wPos >= 0.6;
+    const nearPass = lw[4] <= hiVal*1.02 && lw[4] >= hiVal*0.90;
+    const wRvol = lw[5] / (wVol50[wn-1] || 1);
+    const volPass = wRvol >= 1.5;
+    const ma40Rising = wn>45 && wEma40[wn-1] > wEma40[wn-5];
+    const above40 = lw[4] > wEma40[wn-1];
+
+    const crit = [
+      {name:'1. 2+ Year Level (Excl. 4–8W)', req:'≥ 104 weeks old', actual:`${fmtP(hiVal)} on ${wk[hiIdx][0]} (${ageYrs.toFixed(1)} yrs)`, status: isMultiYr?'Pass':'Fail'},
+      {name:'2. Tested 2+ Times (≥6M Span)', req:'≥2 tests, ≥6M', actual:`${tests.length} tests, ${(spanWks/4.33).toFixed(1)}m span`, status: testPass?'Pass':'Fail'},
+      {name:'3. Weekly Close & Upper Candle', req:'+2%+ & upper 40%', actual:`${fmtPct(nowVsPivot)}, close at ${(wPos*100).toFixed(0)}% of bar`, status: boPass?'Pass':(nearPass?'Unclear':'Fail'},
+      {name:'4. Weekly Volume', req:'≥ 1.5x 50W avg', actual:`${wRvol.toFixed(2)}x 50W avg`, status: volPass?'Pass':(nearPass?'Unclear':'Fail'},
+      {name:'5. Rising 40W EMA', req:'> rising 40W EMA', actual:`${fmtP(lw[4])} vs ${fmtP(wEma40[wn-1])} (${ma40Rising?'rising':'down'})`, status: above40&&ma40Rising?'Pass':'Fail'}
+    ];
+
+    let verdict='Not Valid', conf=2, keyReason='';
+    if(!isMultiYr){ keyReason=`Not a multi-year breakout (peak ${ageYrs.toFixed(1)} yrs < 2 yrs)`; }
+    else if(isMultiYr && testPass && boPass && volPass && above40 && ma40Rising && nowVsPivot<=10){ verdict='Fresh Breakout'; conf=9; keyReason=`Breaking ${ageYrs.toFixed(1)}-yr lid ${fmtP(hiVal)} (${wk[hiIdx][0]}) on ${wRvol.toFixed(1)}x wk vol`; }
+    else if(isMultiYr && testPass && nearPass && above40 && ma40Rising){ verdict='Forming'; conf=7; keyReason=`Coiling ${Math.abs(nowVsPivot).toFixed(1)}% below ${ageYrs.toFixed(1)}-yr lid ${fmtP(hiVal)}`; }
+    else { const f=crit.find(x=>x.status==='Fail'); keyReason=f?`${f.name}: ${f.actual}`:'Criteria not met'; }
+    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf-2);
+
+    const stop = Math.min(lw[3], hiVal*0.94), riskPct = ((hiVal-stop)/hiVal)*100;
+    const measured = hiVal * 1.35;
+    const rr = riskPct>0 ? (((measured-hiVal)/hiVal)*100)/riskPct : 0;
+    const {checks} = makeRiskChecks(hiVal, n-1, 5, boPass);
+
+    return {
+      id:'mybo', name:'Multi-Year BO', verdict, conf, pivot:hiVal, pivotDate:wk[hiIdx][0], nowVsPivot,
+      keyReason, criteria:crit, riskChecks:checks,
+      plan:{
+        entry: boPass?`${fmtP(lw[4])} (Weekly BO)`:`Weekly close ≥ ${fmtP(hiVal*1.02)} on ≥1.5x wk vol`,
+        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk)`,
+        targets: `${fmtP(measured)} (multi-year measured target)`,
+        rr: `${rr.toFixed(1)}:1`,
+        invalidation: `Weekly close back below ${fmtP(hiVal)}`
+      }
+    };
   }
 
+  // ==================== 4. IPO BASE (STRICT) ====================
+  function evalIPO(){
+    const listDate = stock.listingDate || bars[0][0];
+    const ageDays = daysBetween(listDate, d), ageM = ageDays / 30.44;
+    if(ageDays > 730 || (!stock.listingDate && n > 500)){
+      return {id:'ipo', name:'IPO Base', verdict:'Not Valid', conf:1, pivot:null, nowVsPivot:null, keyReason:`Not an IPO base (listed ${listDate}, ${(ageM/12).toFixed(1)} yrs > 2 yrs)`, criteria:[]};
+    }
+    const within12m = ageDays <= 370 && n <= 265;
+    const day1Low = bars[0][3], day1High = bars[0][2];
+    const s3 = Math.min(3, n-1);
+    let pHi = -Infinity, pHiIdx = s3;
+    for(let i=s3;i<n;i++) if(highs[i]>pHi){pHi=highs[i];pHiIdx=i;}
+    const baseWks = ((n-1)-pHiIdx)/5;
+    let bLo = Infinity; for(let i=pHiIdx;i<n;i++) if(lows[i]<bLo) bLo=lows[i];
+    const depthPct = pHi>0 ? ((pHi-bLo)/pHi)*100 : 0;
+    const basePass = baseWks>=3 && baseWks<=16 && depthPct>=8 && depthPct<=45 && bLo>=day1Low;
+
+    const mid = Math.floor((pHiIdx+n-1)/2);
+    const r1 = avgSlice(rngPctDaily, pHiIdx, mid), r2 = avgSlice(rngPctDaily, mid+1, n-1);
+    const v1 = avgSlice(vols, pHiIdx, mid), v2 = avgSlice(vols, mid+1, n-1);
+    const tightPass = r1>0 && v1>0 && r2 < r1*0.92 && v2 < v1*0.92;
+    const lockup = [30,90,180].find(ld => ld - ageDays >= 0 && ld - ageDays <= 28);
+
+    const pivot = pHi, nowVsPivot = ((c/pivot)-1)*100;
+    const isBO = c > pivot && rvol >= 1.4 && nowVsPivot <= 5;
+    const nearP = c <= pivot && c >= pivot*0.90;
+
+    const crit = [
+      {name:'1. Listed ≤ 12 Months', req:'2–12 months', actual:`${listDate} (${ageM.toFixed(1)}m ago)`, status: within12m?'Pass':'Fail'},
+      {name:'2. Base (3–12W, ≤40%, > Day1 Low)', req:'3–12W, >Day1 Low', actual:`${baseWks.toFixed(1)}w, depth ${depthPct.toFixed(1)}%, Day1 ${fmtP(day1Low)}–${fmtP(day1High)}`, status: basePass?'Pass':'Fail'},
+      {name:'3. Right-Side Tightening & Vol Dry-Up', req:'2nd < 1st half', actual:`ADR ${r1.toFixed(1)}%→${r2.toFixed(1)}%, Vol ${Math.round(v1)}→${Math.round(v2)}`, status: tightPass?'Pass':'Fail'},
+      {name:'4. SEBI Lock-Up Expiry (2–4W)', req:'No imminent expiry', actual: lockup?`Warning: ${lockup}d lock-up in ${lockup-ageDays}d`:`Clear (age ${ageDays}d)`, status: lockup?'Fail':'Pass'}
+    ];
+
+    let verdict='Not Valid', conf=2, keyReason='';
+    if(within12m && basePass && tightPass && isBO){ verdict='Fresh Breakout'; conf=lockup?6:8; keyReason=`IPO base BO > ${fmtP(pivot)} (${rvol.toFixed(1)}x vol)`; }
+    else if(within12m && basePass && (tightPass || nearP)){ verdict='Forming'; conf=lockup?5:7; keyReason=`Recent IPO (${ageM.toFixed(1)}m) forming ${baseWks.toFixed(1)}w base near ${fmtP(pivot)}`; }
+    else { const f=crit.find(x=>x.status==='Fail'); keyReason=f?`${f.name}: ${f.actual}`:'IPO base incomplete'; }
+    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf-2);
+
+    const stop = Math.max(day1Low, bLo)*0.99, riskPct = ((pivot-stop)/pivot)*100;
+    const measured = pivot*(1+Math.max(0.25, depthPct/100));
+    const rr = riskPct>0 ? (((measured-pivot)/pivot)*100)/riskPct : 0;
+    const {checks} = makeRiskChecks(pivot, pHiIdx, 5, isBO);
+
+    return {
+      id:'ipo', name:'IPO Base', verdict, conf, pivot, pivotDate:bars[pHiIdx][0], nowVsPivot,
+      keyReason, criteria:crit, riskChecks:checks,
+      plan:{
+        entry: isBO?`${fmtP(c)} (IPO BO)`:`Close > ${fmtP(pivot)} on ≥1.4x vol`,
+        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk)`,
+        targets: `${fmtP(measured)} (measured IPO target)`,
+        rr: `${rr.toFixed(1)}:1`,
+        invalidation: `Close below listing-day low ${fmtP(day1Low)}`
+      }
+    };
+  }
+
+  // ==================== 5. COILING (STRICT 10+ DAYS) ====================
+  function evalCoiling(){
+    if(n < 60) return {id:'coil', name:'Coiling', verdict:'Insufficient history', conf:1, pivot:null, nowVsPivot:null, keyReason:'Need 60+ daily bars', criteria:[]};
+    const win = 15, start = n - win;
+    let preLo=Infinity, preHi=-Infinity;
+    for(let i=Math.max(0,start-60);i<=start+2;i++){ if(lows[i]<preLo) preLo=lows[i]; if(highs[i]>preHi) preHi=highs[i]; }
+    const priorGain = preLo>0 ? ((preHi-preLo)/preLo)*100 : 0;
+    const posInRng = (hi52-lo52)>0 ? ((c-lo52)/(hi52-lo52))*100 : 50;
+    const priorPass = priorGain >= 20 && posInRng >= 75;
+
+    const rFirst = avgSlice(rngPctDaily, start, start+4), rLast = avgSlice(rngPctDaily, n-5, n-1);
+    const vLast = avgSlice(vols, n-5, n-1);
+    let cMax=-Infinity, cMin=Infinity, coilHi=-Infinity, coilHiIdx=start, coilLo=Infinity, heavyDown=0;
+    for(let i=start;i<n;i++){
+      if(closes[i]>cMax) cMax=closes[i]; if(closes[i]<cMin) cMin=closes[i];
+      if(i<n-1 && highs[i]>coilHi){coilHi=highs[i];coilHiIdx=i;}
+      if(lows[i]<coilLo) coilLo=lows[i];
+      if(i>0 && closes[i]<closes[i-1] && vols[i]>avgVol50*1.5) heavyDown++;
+    }
+    const rngDrop = rFirst>0 ? ((rFirst-rLast)/rFirst)*100 : 0;
+    const bandPct = cMin>0 ? ((cMax-cMin)/cMin)*100 : 99;
+    const rangePass = rngDrop >= 30 && bandPct <= 8.5;
+    const volDrop = avgVol50>0 ? ((avgVol50-vLast)/avgVol50)*100 : 0;
+    const volPass = volDrop >= 25 && heavyDown === 0;
+    const emaPass = c >= ema21[n-1]*0.995;
+
+    const pivot = coilHi, nowVsPivot = ((c/pivot)-1)*100;
+    const triggered = c > pivot && rvol >= 1.4 && nowVsPivot <= 5;
+    const crit = [
+      {name:'1. Prior 20%+ Uptrend & Upper 25%', req:'≥20%, ≥75% rng', actual:`+${priorGain.toFixed(1)}%, at ${posInRng.toFixed(0)}% of 52W rng`, status: priorPass?'Pass':'Fail'},
+      {name:'2. 10+D Range Contraction (≥30% & ≤8%)', req:'≥30% drop, ≤8%', actual:`-${rngDrop.toFixed(0)}% ADR drop, ${bandPct.toFixed(1)}% close band`, status: rangePass?'Pass':'Fail'},
+      {name:'3. Volume Dry-Up (≥25% < 50D Avg)', req:'≤-25%, 0 heavy dn', actual:`-${volDrop.toFixed(0)}% vs 50D avg, ${heavyDown} heavy down`, status: volPass?'Pass':'Fail'},
+      {name:'4. Holds 21 EMA', req:'Close ≥ 21 EMA', actual:`${fmtP(c)} vs 21 EMA ${fmtP(ema21[n-1])}`, status: emaPass?'Pass':'Fail'}
+    ];
+
+    const coreOk = priorPass && rangePass && volPass && emaPass;
+    let verdict='Not Valid', conf=2, keyReason='';
+    if(coreOk && triggered){ verdict='Fresh Breakout'; conf=9; keyReason=`Triggered coil BO > ${fmtP(pivot)} (${rvol.toFixed(1)}x vol)`; }
+    else if(coreOk && c <= pivot){ verdict='Forming'; conf=8; keyReason=`Tight 15D coil (${bandPct.toFixed(1)}% band) — trigger > ${fmtP(pivot)}`; }
+    else { const f=crit.find(x=>x.status==='Fail'); keyReason=f?`${f.name}: ${f.actual}`:'No 10+ day coil'; }
+    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf-2);
+
+    const stop = coilLo*0.995, riskPct = ((pivot-stop)/pivot)*100;
+    const measured = pivot*1.18;
+    const rr = riskPct>0 ? (((measured-pivot)/pivot)*100)/riskPct : 0;
+    const {checks} = makeRiskChecks(pivot, start, 4, triggered);
+
+    return {
+      id:'coil', name:'Coiling (10+D)', verdict, conf, pivot, pivotDate:bars[coilHiIdx][0], nowVsPivot,
+      keyReason, criteria:crit, riskChecks:checks,
+      plan:{
+        entry: triggered?`${fmtP(c)} (Triggered)`:`Trigger > ${fmtP(pivot)} on ≥1.4x vol (max +3–5%)`,
+        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk)`,
+        targets: `${fmtP(measured)} (measured coil target)`,
+        rr: `${rr.toFixed(1)}:1`,
+        invalidation: `Close below coil low ${fmtP(coilLo)} or 21 EMA`
+      }
+    };
+  }
+
+  // ==================== 6. SWING PULLBACK (+ INDEPENDENT INSIDE BAR & DOJI) ====================
+  function evalSwing(){
+    let ibCount = 0, motherIdx = n-2;
+    if(n >= 3){
+      let k = n-1;
+      while(k>=1 && highs[k]<highs[k-1] && lows[k]>lows[k-1]){ ibCount++; motherIdx=k-1; k--; }
+    }
+    const ibPass = ibCount >= 1;
+    const dist10 = ((c - ema10[n-1])/ema10[n-1])*100, dist20 = ((c - ema20[n-1])/ema20[n-1])*100;
+    const atEma = Math.abs(dist10)<=1 || Math.abs(dist20)<=1 || (l<=ema10[n-1]*1.01 && h>=ema10[n-1]*0.99) || (l<=ema20[n-1]*1.01 && h>=ema20[n-1]*0.99);
+    const emaBroken = dist20 < -1.0;
+
+    const insideBar = {pass:ibPass, count:ibCount, motherDate:bars[motherIdx]?.[0]||'', trigger:highs[motherIdx]||h, stop:l*0.995, volLower:ibPass && v<vols[motherIdx]};
+
+    const rng = h - l, body = Math.abs(c - o), bodyPct = rng>0 ? (body/rng)*100 : 100;
+    const isTiny = rng < avgRng14 * 0.5;
+    const dojiPass = !isTiny && bodyPct <= 25;
+    let dojiType = 'None';
+    if(dojiPass){
+      const uw = h - Math.max(o,c), lw = Math.min(o,c) - l;
+      if(lw > rng*0.6 && uw < rng*0.15) dojiType = 'Dragonfly';
+      else if(uw > rng*0.6 && lw < rng*0.15) dojiType = 'Gravestone';
+      else if(rng > avgRng14*1.25) dojiType = 'Long-legged';
+      else dojiType = 'Standard';
+    }
+    const doji = {pass:dojiPass, type:dojiType, bodyPct, trigger:h, stop:l*0.995};
+
+    if(n < 60) return {id:'swing', name:'Swing Pullback', verdict:'Insufficient history', conf:1, pivot:null, nowVsPivot:null, corePass:false, insideBar, doji, keyReason:'Need 60+ daily bars', criteria:[]};
+
+    const lb = Math.max(0, n-85);
+    let swHi=-Infinity, swHiIdx=lb;
+    for(let i=lb+5;i<n;i++) if(highs[i]>swHi){swHi=highs[i];swHiIdx=i;}
+    let swLo=Infinity, swLoIdx=lb;
+    for(let i=lb;i<swHiIdx;i++) if(lows[i]<swLo){swLo=lows[i];swLoIdx=i;}
+    const legGain = swLo>0 ? ((swHi-swLo)/swLo)*100 : 0;
+    const legPass = legGain >= 30 && swHiIdx > swLoIdx;
+
+    const ma50Rising = !isNaN(sma50[n-11]) && sma50[n-1] > sma50[n-11];
+    const trendPass = c > sma50[n-1] && ma50Rising && ema10[n-1] > ema20[n-1];
+    const emaTouchPass = !emaBroken && atEma;
+    const pbPct = swHi>0 ? ((swHi-c)/swHi)*100 : 0;
+    const pbPass = pbPct >= 4 && pbPct <= 20;
+
+    const crit = [
+      {name:'Core 1. Prior Leg (≥30% in 1–4M)', req:'≥ 30%', actual:`+${legGain.toFixed(1)}% (${bars[swLoIdx][0]}→${bars[swHiIdx][0]})`, status: legPass?'Pass':'Fail'},
+      {name:'Core 2. Rising 50MA & 10>20 EMA', req:'>50MA, 10>20', actual:`50MA ${ma50Rising?'rising':'down'}, 10EMA ${fmtP(ema10[n-1])} vs 20EMA ${fmtP(ema20[n-1])}`, status: trendPass?'Pass':'Fail'},
+      {name:'Core 3. Within 1% of 10/20 EMA', req:'≤ 1% dist', actual:`${emaBroken?'EMA BROKEN • ':''}10EMA: ${fmtPct(dist10)}, 20EMA: ${fmtPct(dist20)}`, status: emaTouchPass?'Pass':'Fail'},
+      {name:'Core 4. Orderly Pullback (5–15%)', req:'4–20%', actual:`-${pbPct.toFixed(1)}% off ${bars[swHiIdx][0]} high`, status: pbPass?'Pass':'Fail'},
+      {name:'Filter A: Inside Bar (Independent)', req:'H<PrevH & L>PrevL', actual: ibPass?`YES (${ibCount}x, Mother ${insideBar.motherDate}, Trigger > ${fmtP(insideBar.trigger)})`:'No', status: ibPass?'Pass':'Fail'},
+      {name:'Filter B: Doji (Independent)', req:'Body ≤ 25% rng', actual: dojiPass?`YES (${dojiType}, body ${bodyPct.toFixed(1)}%, Trigger > ${fmtP(doji.trigger)})`:'No', status: dojiPass?'Pass':'Fail'}
+    ];
+
+    const corePass = legPass && trendPass && emaTouchPass && pbPass;
+    const pivot = ibPass ? insideBar.trigger : (dojiPass ? doji.trigger : h);
+    const nowVsPivot = ((c/pivot)-1)*100;
+
+    let verdict='Not Valid', conf=2, keyReason='';
+    if(corePass && (ibPass || dojiPass)){ verdict='Fresh Breakout'; conf=9; keyReason=`Core pullback + ${ibPass?'Inside Bar':''}${ibPass&&dojiPass?' & ':''}${dojiPass?dojiType+' Doji':''}`; }
+    else if(corePass){ verdict='Forming'; conf=7; keyReason=`Core swing pullback (-${pbPct.toFixed(1)}%) at 10/20 EMA`; }
+    else { keyReason = emaBroken ? 'EMA broken (>1% below 20 EMA)' : (crit.find(x=>x.status==='Fail')?.name + ' failed'); }
+    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf-2);
+
+    const stop = Math.min(l, ema20[n-1]*0.985)*0.995, riskPct = ((pivot-stop)/pivot)*100;
+    const rr = riskPct>0 ? (((Math.max(swHi, pivot*1.12)-pivot)/pivot)*100)/riskPct : 0;
+    const {checks} = makeRiskChecks(pivot, n-1, 5, false);
+
+    return {
+      id:'swing', name:'Swing Pullback', verdict, conf, pivot, pivotDate:d, nowVsPivot,
+      corePass, insideBar, doji, keyReason, criteria:crit, riskChecks:checks,
+      plan:{
+        entry: `Trigger > ${fmtP(pivot)}`,
+        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk)`,
+        targets: `${fmtP(swHi)} (prior high), ${fmtP(swHi*1.12)} (extension)`,
+        rr: `${rr.toFixed(1)}:1`,
+        invalidation: `Close >1% below 20 EMA (${fmtP(ema20[n-1]*0.99)})`
+      }
+    };
+  }
+
+  const setups = {
+    vcp: evalVCP(),
+    early: evalEarlyUptrend(),
+    mybo: evalMYBO(),
+    ipo: evalIPO(),
+    coil: evalCoiling(),
+    swing: evalSwing()
+  };
+  const allList = [setups.vcp, setups.early, setups.mybo, setups.ipo, setups.coil, setups.swing];
+  const active = allList.filter(s => s.verdict==='Fresh Breakout' || s.verdict==='Forming' || s.verdict==='Climbing');
+  active.sort((a,b) => (b.verdict==='Fresh Breakout'?100:(b.verdict==='Forming'?50:0))+b.conf - ((a.verdict==='Fresh Breakout'?100:(a.verdict==='Forming'?50:0))+a.conf));
+  const best = active[0] || null;
+  const overallConf = best ? best.conf : Math.max(...allList.map(s=>s.conf));
+  const overallReason = best
+    ? `${best.name} is ${best.verdict.toUpperCase()} (${best.conf}/10): ${best.keyReason}.`
+    : 'No setup passes strict rules on current EOD data.';
+
+  function retOver(days){ if(n<=days) return NaN; const old=closes[n-1-days]; return old>0?((c-old)/old)*100:NaN; }
+
   return {
-    ...stock,
-    rs: rsRating,
-    turnoverCr,
-    lastClose: c,
-    lastDate: d,
-    chg1d,
-    rvol,
-    ret1w: retOver(5),
-    ret1m: retOver(21),
-    ret3m: retOver(63),
-    ret6m: retOver(126),
-    ret1y: retOver(252),
-    setups: {vcp: setupA, early: setupB},
-    best,
-    overallConf,
-    overallReason
+    ...stock, rs:rsRating, turnoverCr, lastClose:c, lastDate:d, chg1d, rvol,
+    ret1w:retOver(5), ret1m:retOver(21), ret3m:retOver(63), ret6m:retOver(126), ret1y:retOver(252),
+    setups, best, overallConf, overallReason
   };
 }
 
-// ================= DEMO UNIVERSE (5-YEAR, WITH MARKET CAP & BOTH SETUPS) =================
+// ================= 5-YEAR DEMO UNIVERSE (COVERS ALL 6 SETUPS) =================
 function generateDemoPayload(){
-  const totalDays = 1280;
-  const endDt = new Date('2026-12-04T00:00:00Z');
-  const dates = [];
+  const totalDays = 1280, endDt = new Date('2026-12-04T00:00:00Z'), dates = [];
   let cur = new Date(endDt);
   while(dates.length < totalDays){
-    const wd = cur.getUTCDay();
-    if(wd !== 0 && wd !== 6) dates.push(cur.toISOString().slice(0,10));
-    cur.setUTCDate(cur.getUTCDate() - 1);
+    if(cur.getUTCDay()!==0 && cur.getUTCDay()!==6) dates.push(cur.toISOString().slice(0,10));
+    cur.setUTCDate(cur.getUTCDate()-1);
   }
   dates.reverse();
-
-  function mkRand(seed){
-    let s = seed;
-    return ()=>{ s = (s*1664525 + 1013904223) % 4294967296; return s/4294967296; };
-  }
-  const nRand = mkRand(42);
-  const niftyBars = [];
-  let np = 16500;
-  for(let i=0;i<totalDays;i++){ np *= (1 + 0.00038 + (nRand()-0.49)*0.011); niftyBars.push([dates[i], +np.toFixed(2)]); }
+  function mkRand(seed){ let s=seed; return ()=>{ s=(s*1664525+1013904223)%4294967296; return s/4294967296; }; }
+  const nRand = mkRand(42), niftyBars = []; let np = 16500;
+  for(let i=0;i<totalDays;i++){ np*=(1+0.00038+(nRand()-0.49)*0.011); niftyBars.push([dates[i], +np.toFixed(2)]); }
 
   function makeStock(sym, name, profile, mcap, seed, wl=0){
-    const r = mkRand(seed);
-    const bars = [];
-    let p = 180 + r()*450;
-    for(let i=0;i<totalDays;i++){
-      const rem = totalDays - 1 - i;
-      let drift = 0.0004, vola = 0.022, volMult = 1;
-      if(profile === 'vcp_bo' || profile === 'vcp_form'){
-        if(rem > 140) drift = 0.0005;
-        else if(rem > 38){ drift = 0.0052; vola = 0.024; }
-        else if(rem > 22){ drift = -0.004; vola = 0.026; volMult = 1.2; }
-        else if(rem > 10){ drift = 0.0022; vola = 0.014; volMult = 0.72; }
-        else if(rem > 1){ drift = 0.0002; vola = 0.0055; volMult = 0.42; }
-        else {
-          if(profile === 'vcp_bo'){ drift = 0.036; vola = 0.009; volMult = 2.2; }
-          else { drift = 0.0002; vola = 0.004; volMult = 0.38; }
-        }
-      } else if(profile === 'early_bo' || profile === 'early_form'){
-        // Long fall/sideways for 1.5 years, then turning up across 150-MA in last 12 days
-        if(rem > 420) drift = 0.0006;
-        else if(rem > 180){ drift = -0.0014; vola = 0.024; }
-        else if(rem > 25){ drift = 0.0002; vola = 0.016; volMult = 0.8; }
-        else if(rem > 1){ drift = 0.0055; vola = 0.013; volMult = 1.1; }
-        else {
-          if(profile === 'early_bo'){ drift = 0.042; vola = 0.011; volMult = 2.4; }
-          else { drift = 0.001; vola = 0.008; volMult = 0.75; }
-        }
+    const r = mkRand(seed), bars = [];
+    let startIdx = 0, listingDate = '2019-06-15', p = 180 + r()*450;
+    if(profile === 'ipo'){ startIdx = totalDays - 105; listingDate = dates[startIdx]; p = 320 + r()*200; }
+    for(let i=startIdx;i<totalDays;i++){
+      const t = i - startIdx, rem = totalDays - 1 - i;
+      let drift=0.0004, vola=0.022, volMult=1;
+      if(profile==='vcp_bo' || profile==='vcp_form'){
+        if(rem>140) drift=0.0005;
+        else if(rem>38){ drift=0.0052; vola=0.024; }
+        else if(rem>22){ drift=-0.004; vola=0.026; volMult=1.2; }
+        else if(rem>10){ drift=0.0022; vola=0.014; volMult=0.72; }
+        else if(rem>1){ drift=0.0002; vola=0.0055; volMult=0.42; }
+        else { drift=profile==='vcp_bo'?0.036:0.0002; vola=profile==='vcp_bo'?0.009:0.004; volMult=profile==='vcp_bo'?2.2:0.38; }
+      } else if(profile==='early_bo' || profile==='early_form'){
+        if(rem>420) drift=0.0006;
+        else if(rem>180){ drift=-0.0014; vola=0.024; }
+        else if(rem>25){ drift=0.0002; vola=0.016; volMult=0.8; }
+        else if(rem>1){ drift=0.0055; vola=0.013; volMult=1.1; }
+        else { drift=profile==='early_bo'?0.042:0.001; vola=0.010; volMult=profile==='early_bo'?2.4:0.75; }
+      } else if(profile==='mybo'){
+        if(rem>820) drift=0.0012; else if(rem===820) drift=0.04; else if(rem>520) drift=-0.0005;
+        else if(rem>480) drift=0.0025; else if(rem>260) drift=-0.0008; else if(rem>6) drift=0.0014;
+        else { drift=0.018; vola=0.012; volMult=2.3; }
+      } else if(profile==='ipo'){
+        if(t<25){ drift=0.009; vola=0.028; volMult=1.6; } else if(t<65){ drift=-0.003; vola=0.022; volMult=0.9; }
+        else if(t<103){ drift=0.0025; vola=0.011; volMult=0.55; } else { drift=0.035; vola=0.012; volMult=2.0; }
+      } else if(profile==='coil'){
+        if(rem>65) drift=0.0003; else if(rem>15){ drift=0.0065; vola=0.022; volMult=1.3; }
+        else if(rem>10){ drift=0.0002; vola=0.018; volMult=0.8; } else if(rem>5){ drift=0.0001; vola=0.011; volMult=0.65; }
+        else { drift=0.0003; vola=0.005; volMult=0.45; }
+      } else if(profile==='swing_ib' || profile==='swing_doji'){
+        if(rem>60) drift=0.0004; else if(rem>8){ drift=0.0075; vola=0.020; volMult=1.3; }
+        else if(rem>1){ drift=-0.011; vola=0.014; volMult=0.68; } else { drift=0.0005; vola=0.008; volMult=0.55; }
       }
       const open = p;
-      const close = open * (1 + drift + (r()-0.5)*vola);
-      const high = Math.max(open, close) * (1 + r()*vola*0.45);
-      const low = Math.min(open, close) * (1 - r()*vola*0.45);
-      const vol = Math.round((420000 + r()*240000) * volMult);
+      let close = open*(1+drift+(r()-0.5)*vola);
+      let high = Math.max(open,close)*(1+r()*vola*0.45);
+      let low = Math.min(open,close)*(1-r()*vola*0.45);
+      let vol = Math.round((420000+r()*240000)*volMult);
+      if(rem===0 && bars.length>0){
+        const pb = bars[bars.length-1];
+        if(profile==='swing_ib'){ high=+(pb[2]-(pb[2]-pb[3])*0.22).toFixed(2); low=+(pb[3]+(pb[2]-pb[3])*0.22).toFixed(2); close=+((high+low)/2).toFixed(2); vol=Math.round(pb[5]*0.65); }
+        else if(profile==='swing_doji'){ const mid=(open+close)/2; high=+(mid*1.014).toFixed(2); low=+(mid*0.986).toFixed(2); close=+(open*1.0008).toFixed(2); vol=Math.round(pb[5]*0.7); }
+      }
       bars.push([dates[i], +open.toFixed(2), +high.toFixed(2), +low.toFixed(2), +close.toFixed(2), vol]);
       p = close;
     }
-    return {symbol:sym, name, mcap, watchlist:!!wl, bars};
+    return {symbol:sym, name, listingDate, mcap, watchlist:!!wl, bars};
   }
 
   const demoList = [
     ['TRENT','Trent Ltd','vcp_bo',195000,101,1],
     ['BEL','Bharat Electronics','vcp_form',215000,102,1],
     ['DIXON','Dixon Technologies','vcp_form',88000,103,1],
-    ['HAL','Hindustan Aeronautics','vcp_bo',295000,104,1],
-    ['POLYCAB','Polycab India','vcp_form',96000,105,1],
-    ['KAYNES','Kaynes Technology','vcp_bo',34000,106,1],
-    ['TATAMOTORS','Tata Motors','early_bo',310000,107,0],
-    ['SUNPHARMA','Sun Pharma','early_form',420000,108,0],
-    ['INDHOTEL','Indian Hotels Co','early_bo',105000,109,0],
-    ['CHOLAFIN','Cholamandalam Inv','early_form',118000,110,0],
-    ['PERSISTENT','Persistent Systems','vcp_form',82000,111,1],
-    ['CUMMINSIND','Cummins India','vcp_bo',91000,112,0],
-    ['RELIANCE','Reliance Industries','normal',1850000,113,0],
-    ['TITAN','Titan Company','early_form',315000,114,0],
-    ['MAZDOCK','Mazagon Dock','vcp_form',85000,115,1],
-    ['BSE','BSE Ltd','vcp_bo',62000,116,1]
+    ['TATAMOTORS','Tata Motors','early_bo',310000,104,0],
+    ['SUNPHARMA','Sun Pharma','early_form',420000,105,0],
+    ['INDHOTEL','Indian Hotels Co','mybo',105000,106,0],
+    ['CHOLAFIN','Cholamandalam Inv','mybo',118000,107,0],
+    ['SWIGGY','Swiggy Ltd','ipo',95000,108,1],
+    ['WAAREEENER','Waaree Energies','ipo',72000,109,0],
+    ['HAL','Hindustan Aeronautics','coil',295000,110,1],
+    ['POLYCAB','Polycab India','coil',96000,111,1],
+    ['PERSISTENT','Persistent Systems','swing_ib',82000,112,1],
+    ['KAYNES','Kaynes Technology','swing_doji',34000,113,1],
+    ['BSE','BSE Ltd','vcp_bo',62000,114,1],
+    ['TITAN','Titan Company','swing_ib',315000,115,0],
+    ['RELIANCE','Reliance Industries','normal',1850000,116,0]
   ];
   return {
-    v:4,
-    tradingDate: dates[dates.length-1],
-    market: {symbol:'NIFTY 50', regime:'UPTREND', close:niftyBars[niftyBars.length-1][1], bars:niftyBars},
+    v:4, tradingDate:dates[dates.length-1],
+    market:{symbol:'NIFTY 50', regime:'UPTREND', close:niftyBars[niftyBars.length-1][1], bars:niftyBars},
     stocks: demoList.map(x => makeStock(x[0],x[1],x[2],x[3],x[4],x[5]))
   };
 }
@@ -1053,19 +1147,14 @@ function normalizePayload(raw){
   const list = (raw.stocks || []).map(item => {
     const sym = item.s || item.symbol;
     const name = item.n || item.name || sym;
+    const ld = item.ld || item.listingDate || '';
     const mcap = item.mc != null ? item.mc : (item.mcap != null ? item.mcap : null);
     const wl = !!(item.w || item.watchlist);
     let bars = item.b || item.bars || [];
-    if(!bars.length && Array.isArray(item.data)){
-      bars = item.data.map(x => [x.d, x.o, x.h, x.l, x.c, x.v]);
-    }
-    return {symbol:sym, name, mcap, watchlist:wl, bars};
+    if(!bars.length && Array.isArray(item.data)) bars = item.data.map(x => [x.d,x.o,x.h,x.l,x.c,x.v]);
+    return {symbol:sym, name, listingDate:ld, mcap, watchlist:wl, bars};
   }).filter(s => s.bars && s.bars.length >= 15);
-  return {
-    tradingDate: raw.tradingDate || raw.updated_at || (list[0]?.bars[list[0].bars.length-1][0] || ''),
-    market: raw.market || null,
-    stocks: list
-  };
+  return { tradingDate: raw.tradingDate || raw.updated_at || (list[0]?.bars[list[0].bars.length-1][0]||''), market: raw.market||null, stocks: list };
 }
 
 async function fetchLiveEOD(){
@@ -1084,38 +1173,28 @@ async function fetchLiveEOD(){
 
 function runEvaluation(){
   const regime = STATE.market?.regime || 'UPTREND';
+  const niftyMap = buildNiftyMap(STATE.market);
   const rsRatings = computeUniverseRS(STATE.rawStocks);
-  STATE.stocks = STATE.rawStocks.map((s, idx) => evaluateStock(s, rsRatings[idx], STATE.filters, regime));
+  STATE.stocks = STATE.rawStocks.map((s, idx) => evaluateStock(s, rsRatings[idx], STATE.filters, niftyMap, regime));
   renderAll();
 }
 
 function ingestData(raw, isLive){
   const norm = normalizePayload(raw);
-  STATE.isLive = isLive;
-  STATE.tradingDate = norm.tradingDate;
-  STATE.market = norm.market;
-  STATE.rawStocks = norm.stocks;
-
+  STATE.isLive = isLive; STATE.tradingDate = norm.tradingDate; STATE.market = norm.market; STATE.rawStocks = norm.stocks;
   const core = STATE.watchlists[0];
   if(core && core.symbols.length === 0){
     const fromJson = norm.stocks.filter(s=>s.watchlist).map(s=>s.symbol);
     if(fromJson.length){ core.symbols = fromJson; saveWatchlists(); }
   }
-
   const sp = document.getElementById('statusPill');
   sp.className = 'pill ' + (isLive ? 'live' : 'demo');
   sp.textContent = (isLive ? 'LIVE EOD • ' : 'DEMO EOD • ') + STATE.tradingDate;
-
   const regime = norm.market?.regime || 'UPTREND';
-  const mp = document.getElementById('mktPill');
-  const mb = document.getElementById('mktBanner');
-  if(regime === 'CONFIRMED DOWNTREND'){
-    mp.className = 'pill mkt-down'; mp.textContent = 'NIFTY: DOWNTREND'; mb.classList.add('show');
-  } else if(regime === 'NEUTRAL / CHOPPY'){
-    mp.className = 'pill mkt-warn'; mp.textContent = 'NIFTY: NEUTRAL'; mb.classList.remove('show');
-  } else {
-    mp.className = 'pill mkt-up'; mp.textContent = 'NIFTY: UPTREND'; mb.classList.remove('show');
-  }
+  const mp = document.getElementById('mktPill'), mb = document.getElementById('mktBanner');
+  if(regime === 'CONFIRMED DOWNTREND'){ mp.className='pill mkt-down'; mp.textContent='NIFTY: DOWNTREND'; mb.classList.add('show'); }
+  else if(regime === 'NEUTRAL / CHOPPY'){ mp.className='pill mkt-warn'; mp.textContent='NIFTY: NEUTRAL'; mb.classList.remove('show'); }
+  else { mp.className='pill mkt-up'; mp.textContent='NIFTY: UPTREND'; mb.classList.remove('show'); }
   runEvaluation();
 }
 
@@ -1134,13 +1213,17 @@ async function initData(forceNetwork=false){
   }catch(e){
     if(!STATE.rawStocks.length) ingestData(generateDemoPayload(), false);
     else if(forceNetwork) toast('Live EOD not found — using current data');
-  }finally{
-    btn.classList.remove('spinning');
-  }
+  }finally{ btn.classList.remove('spinning'); }
 }
 
 // ================= FILTERING =================
 function isStarred(sym){ return STATE.watchlists.some(w => w.symbols.includes(sym)); }
+function isActiveVerdict(st){
+  if(STATE.verdict === 'bo') return st.verdict === 'Fresh Breakout';
+  if(STATE.verdict === 'form') return st.verdict === 'Forming';
+  if(STATE.verdict === 'active') return st.verdict==='Fresh Breakout' || st.verdict==='Forming' || st.verdict==='Climbing';
+  return true;
+}
 
 function getFilteredStocks(forReturns=false){
   const F = STATE.filters;
@@ -1150,7 +1233,6 @@ function getFilteredStocks(forReturns=false){
     if(F.minTurn > 0 && s.turnoverCr < F.minTurn) return false;
     return true;
   });
-
   if(STATE.activeWl !== 'all'){
     const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
     const set = new Set(wl ? wl.symbols : []);
@@ -1160,17 +1242,14 @@ function getFilteredStocks(forReturns=false){
     const q = STATE.search.toLowerCase();
     arr = arr.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
   }
-
-  const matchVerdict = st => {
-    if(STATE.verdict === 'bo') return st.verdict === 'Fresh Breakout';
-    if(STATE.verdict === 'form') return st.verdict === 'Forming';
-    if(STATE.verdict === 'active') return st.verdict === 'Fresh Breakout' || st.verdict === 'Forming' || st.verdict === 'Climbing';
-    return true;
-  };
   if(STATE.setup !== 'all'){
-    arr = arr.filter(s => matchVerdict(s.setups[STATE.setup]));
+    arr = arr.filter(s => {
+      if(STATE.setup === 'insidebar') return s.setups.swing.insideBar.pass;
+      if(STATE.setup === 'doji') return s.setups.swing.doji.pass;
+      return isActiveVerdict(s.setups[STATE.setup]);
+    });
   } else if(STATE.verdict !== 'all'){
-    arr = arr.filter(s => matchVerdict(s.setups.vcp) || matchVerdict(s.setups.early));
+    arr = arr.filter(s => Object.values(s.setups).some(st => isActiveVerdict(st)));
   }
 
   if(forReturns){
@@ -1194,8 +1273,8 @@ function getFilteredStocks(forReturns=false){
     if(STATE.sort === 'mcap') return (b.mcap||0) - (a.mcap||0);
     if(STATE.sort === 'chg') return b.chg1d - a.chg1d;
     if(STATE.sort === 'ret3m') return (b.ret3m||-999) - (a.ret3m||-999);
-    const sa = STATE.setup!=='all' ? a.setups[STATE.setup].conf : a.overallConf;
-    const sb = STATE.setup!=='all' ? b.setups[STATE.setup].conf : b.overallConf;
+    const sa = STATE.setup!=='all' && a.setups[STATE.setup] ? a.setups[STATE.setup].conf : a.overallConf;
+    const sb = STATE.setup!=='all' && b.setups[STATE.setup] ? b.setups[STATE.setup].conf : b.overallConf;
     if(sb !== sa) return sb - sa;
     return b.rs - a.rs;
   });
@@ -1204,13 +1283,10 @@ function getFilteredStocks(forReturns=false){
 
 // ================= CANVAS CHART =================
 function toHeikinAshi(bars){
-  const out = [];
-  let prevO = bars[0][1], prevC = bars[0][4];
+  const out = []; let prevO = bars[0][1], prevC = bars[0][4];
   for(let i=0;i<bars.length;i++){
-    const [d,o,h,l,c,v] = bars[i];
-    const hc = (o+h+l+c)/4, ho = i===0?(o+c)/2:(prevO+prevC)/2;
-    out.push([d,ho,Math.max(h,ho,hc),Math.min(l,ho,hc),hc,v]);
-    prevO = ho; prevC = hc;
+    const [d,o,h,l,c,v] = bars[i], hc=(o+h+l+c)/4, ho=i===0?(o+c)/2:(prevO+prevC)/2;
+    out.push([d,ho,Math.max(h,ho,hc),Math.min(l,ho,hc),hc,v]); prevO=ho; prevC=hc;
   }
   return out;
 }
@@ -1219,15 +1295,10 @@ function drawChart(canvas, stock){
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
   if(!rect.width || !rect.height) return;
-  canvas.width = Math.round(rect.width * dpr);
-  canvas.height = Math.round(rect.height * dpr);
-  const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  const W = rect.width, H = rect.height;
-
-  const tf = STATE.tf;
-  const rawBars = resampleBars(stock.bars, tf);
-  const closesAll = rawBars.map(b=>b[4]);
+  canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+  const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height, tf = STATE.tf;
+  const rawBars = resampleBars(stock.bars, tf), closesAll = rawBars.map(b=>b[4]);
 
   const emaSets = [];
   if(STATE.showEma){
@@ -1249,82 +1320,65 @@ function drawChart(canvas, stock){
   const vis = barsToUse.slice(startIdx);
   if(!vis.length) return;
 
-  const padL = 6, padR = 52, padT = 10, padB = 18;
-  const volH = STATE.showVol ? Math.round(H * 0.22) : 0;
-  const plotH = H - padT - padB - volH;
-  const plotW = W - padL - padR;
+  const padL=6, padR=52, padT=10, padB=18, volH=STATE.showVol?Math.round(H*0.22):0;
+  const plotH = H - padT - padB - volH, plotW = W - padL - padR;
 
-  let minP = Infinity, maxP = -Infinity, maxV = 1;
+  let minP=Infinity, maxP=-Infinity, maxV=1;
   for(let i=0;i<vis.length;i++){
-    if(vis[i][3] < minP) minP = vis[i][3];
-    if(vis[i][2] > maxP) maxP = vis[i][2];
-    if(vis[i][5] > maxV) maxV = vis[i][5];
+    if(vis[i][3]<minP) minP=vis[i][3]; if(vis[i][2]>maxP) maxP=vis[i][2]; if(vis[i][5]>maxV) maxV=vis[i][5];
   }
-  const activeSetup = STATE.setup!=='all' ? stock.setups[STATE.setup] : stock.best;
+  const activeSetup = (STATE.setup!=='all' && stock.setups[STATE.setup]) ? stock.setups[STATE.setup] : stock.best;
   if(STATE.showLvl && activeSetup && activeSetup.pivot){
-    if(activeSetup.pivot > maxP) maxP = activeSetup.pivot * 1.02;
-    if(activeSetup.pivot < minP) minP = activeSetup.pivot * 0.98;
+    if(activeSetup.pivot > maxP) maxP = activeSetup.pivot*1.02;
+    if(activeSetup.pivot < minP) minP = activeSetup.pivot*0.98;
   }
-  const pSpan = Math.max(0.01, maxP - minP);
-  minP -= pSpan*0.05; maxP += pSpan*0.05;
+  const pSpan = Math.max(0.01, maxP-minP); minP-=pSpan*0.05; maxP+=pSpan*0.05;
+  const xOf = i => padL + (i+0.5)*(plotW/vis.length);
+  const yOf = p => padT + (1-(p-minP)/(maxP-minP))*plotH;
 
-  const xOf = i => padL + (i + 0.5) * (plotW / vis.length);
-  const yOf = p => padT + (1 - (p - minP)/(maxP - minP)) * plotH;
-
-  ctx.fillStyle = '#0d1320'; ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle = 'rgba(51,65,85,.28)'; ctx.lineWidth = 1;
-  ctx.fillStyle = '#64748b'; ctx.font = '10px ui-monospace,monospace';
+  ctx.fillStyle='#0d1320'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(51,65,85,.28)'; ctx.lineWidth=1; ctx.fillStyle='#64748b'; ctx.font='10px ui-monospace,monospace';
   for(let g=0;g<=3;g++){
-    const gy = padT + (g/3)*plotH;
-    const gp = maxP - (g/3)*(maxP-minP);
-    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W-padR, gy); ctx.stroke();
+    const gy=padT+(g/3)*plotH, gp=maxP-(g/3)*(maxP-minP);
+    ctx.beginPath(); ctx.moveTo(padL,gy); ctx.lineTo(W-padR,gy); ctx.stroke();
     ctx.fillText(gp.toFixed(gp>1000?0:1), W-padR+4, gy+3);
   }
-
-  const cw = Math.max(1.2, (plotW / vis.length) * 0.66);
+  const cw = Math.max(1.2, (plotW/vis.length)*0.66);
   if(STATE.showVol){
     const volBase = H - padB;
     for(let i=0;i<vis.length;i++){
-      const b = vis[i], vh = (b[5]/maxV)*(volH-4);
-      ctx.fillStyle = b[4]>=b[1] ? 'rgba(16,185,129,.35)' : 'rgba(244,63,94,.35)';
+      const b=vis[i], vh=(b[5]/maxV)*(volH-4);
+      ctx.fillStyle = b[4]>=b[1]?'rgba(16,185,129,.35)':'rgba(244,63,94,.35)';
       ctx.fillRect(xOf(i)-cw/2, volBase-vh, cw, vh);
     }
   }
-
   for(let i=0;i<vis.length;i++){
-    const b = vis[i], x = xOf(i), up = b[4]>=b[1];
-    ctx.strokeStyle = up?'#10b981':'#f43f5e'; ctx.fillStyle = up?'#10b981':'#f43f5e';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x, yOf(b[2])); ctx.lineTo(x, yOf(b[3])); ctx.stroke();
-    const y1 = yOf(b[1]), y2 = yOf(b[4]);
+    const b=vis[i], x=xOf(i), up=b[4]>=b[1];
+    ctx.strokeStyle=up?'#10b981':'#f43f5e'; ctx.fillStyle=up?'#10b981':'#f43f5e'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x,yOf(b[2])); ctx.lineTo(x,yOf(b[3])); ctx.stroke();
+    const y1=yOf(b[1]), y2=yOf(b[4]);
     ctx.fillRect(x-cw/2, Math.min(y1,y2), cw, Math.max(1.2, Math.abs(y2-y1)));
   }
-
   for(const e of emaSets){
-    ctx.strokeStyle = e.color; ctx.lineWidth = 1.25; ctx.beginPath();
-    let started = false;
+    ctx.strokeStyle=e.color; ctx.lineWidth=1.25; ctx.beginPath(); let st=false;
     for(let i=0;i<vis.length;i++){
-      const val = e.arr[startIdx + i];
-      if(isNaN(val)) continue;
-      const x = xOf(i), y = yOf(val);
-      if(!started){ ctx.moveTo(x,y); started=true; } else ctx.lineTo(x,y);
+      const val=e.arr[startIdx+i]; if(isNaN(val)) continue;
+      const x=xOf(i), y=yOf(val); if(!st){ctx.moveTo(x,y);st=true;}else ctx.lineTo(x,y);
     }
     ctx.stroke();
   }
-
   if(STATE.showLvl && activeSetup && activeSetup.pivot){
     const py = yOf(activeSetup.pivot);
     ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1.3;
-    ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(W-padR, py); ctx.stroke(); ctx.restore();
-    ctx.fillStyle='#f59e0b'; ctx.fillRect(W-padR+1, py-7, padR-2, 14);
+    ctx.beginPath(); ctx.moveTo(padL,py); ctx.lineTo(W-padR,py); ctx.stroke(); ctx.restore();
+    ctx.fillStyle='#f59e0b'; ctx.fillRect(W-padR+1,py-7,padR-2,14);
     ctx.fillStyle='#0b0f17'; ctx.font='bold 9.5px ui-monospace,monospace';
     ctx.fillText(activeSetup.pivot.toFixed(activeSetup.pivot>1000?0:1), W-padR+4, py+3);
   }
-
   ctx.fillStyle='#64748b'; ctx.font='9.5px ui-monospace,monospace';
   ctx.fillText(vis[0][0], padL, H-4);
-  ctx.fillText(vis[Math.floor(vis.length/2)][0], padL + plotW/2 - 26, H-4);
-  ctx.fillText(vis[vis.length-1][0], W - padR - 58, H-4);
+  ctx.fillText(vis[Math.floor(vis.length/2)][0], padL+plotW/2-26, H-4);
+  ctx.fillText(vis[vis.length-1][0], W-padR-58, H-4);
   canvas._meta = {vis, padL, plotW};
 }
 
@@ -1335,7 +1389,7 @@ function setupObserver(){
   observer = new IntersectionObserver(entries => {
     for(const en of entries){
       if(en.isIntersecting){
-        const cv = en.target, st = STATE.stocks.find(x=>x.symbol===cv.dataset.sym);
+        const cv=en.target, st=STATE.stocks.find(x=>x.symbol===cv.dataset.sym);
         if(st) drawChart(cv, st);
         observer.unobserve(cv);
       }
@@ -1346,9 +1400,7 @@ function setupObserver(){
 function renderWatchlistBar(){
   const bar = document.getElementById('wlBar');
   let html = `<button class="chip wl ${STATE.activeWl==='all'?'active':''}" data-wl="all">All NSE <span class="cnt">${STATE.stocks.length}</span></button>`;
-  for(const w of STATE.watchlists){
-    html += `<button class="chip wl ${STATE.activeWl===w.id?'active':''}" data-wl="${w.id}">★ ${w.name} <span class="cnt">${w.symbols.length}</span></button>`;
-  }
+  for(const w of STATE.watchlists) html += `<button class="chip wl ${STATE.activeWl===w.id?'active':''}" data-wl="${w.id}">★ ${w.name} <span class="cnt">${w.symbols.length}</span></button>`;
   html += `<button class="chip chip-add" id="manageWlBtn">+ Watchlists</button>`;
   bar.innerHTML = html;
   bar.querySelectorAll('[data-wl]').forEach(b => b.onclick = ()=>{ STATE.activeWl=b.dataset.wl; STATE.shownCount=20; renderAll(); });
@@ -1359,23 +1411,33 @@ function renderSetupBar(){
   const bar = document.getElementById('setupBar');
   const defs = [
     ['all','All Setups'],
-    ['vcp','Setup A: Contractions / VCP'],
-    ['early','Setup B: Early Uptrend (150-MA)']
+    ['vcp','VCP'],
+    ['early','Early Uptrend (150-MA)'],
+    ['mybo','Multi-Year BO'],
+    ['ipo','IPO Base'],
+    ['coil','Coiling (10+D)'],
+    ['swing','Swing Pullback'],
+    ['insidebar','Inside Bar'],
+    ['doji','Doji']
   ];
   const F = STATE.filters;
   const base = STATE.stocks.filter(s => {
     if(s.rs < F.minRs) return false;
-    if(F.minMcap > 0 && s.mcap != null && s.mcap < F.minMcap) return false;
-    if(F.minTurn > 0 && s.turnoverCr < F.minTurn) return false;
-    if(STATE.activeWl !== 'all'){
-      const w = STATE.watchlists.find(x=>x.id===STATE.activeWl);
+    if(F.minMcap>0 && s.mcap!=null && s.mcap<F.minMcap) return false;
+    if(F.minTurn>0 && s.turnoverCr<F.minTurn) return false;
+    if(STATE.activeWl!=='all'){
+      const w=STATE.watchlists.find(x=>x.id===STATE.activeWl);
       if(!w || !w.symbols.includes(s.symbol)) return false;
     }
     return true;
   });
   const isAct = st => st.verdict==='Fresh Breakout'||st.verdict==='Forming'||st.verdict==='Climbing';
   bar.innerHTML = defs.map(([id,label])=>{
-    const cnt = id==='all' ? base.filter(s=>isAct(s.setups.vcp)||isAct(s.setups.early)).length : base.filter(s=>isAct(s.setups[id])).length;
+    let cnt = 0;
+    if(id==='all') cnt = base.filter(s=>Object.values(s.setups).some(isAct)).length;
+    else if(id==='insidebar') cnt = base.filter(s=>s.setups.swing.insideBar.pass).length;
+    else if(id==='doji') cnt = base.filter(s=>s.setups.swing.doji.pass).length;
+    else cnt = base.filter(s=>isAct(s.setups[id])).length;
     return `<button class="chip ${STATE.setup===id?'active':''}" data-setup="${id}">${label} <span class="cnt">${cnt}</span></button>`;
   }).join('');
   bar.querySelectorAll('[data-setup]').forEach(b => b.onclick = ()=>{ STATE.setup=b.dataset.setup; STATE.shownCount=20; renderAll(); });
@@ -1383,12 +1445,11 @@ function renderSetupBar(){
 
 function renderActiveFiltersStrip(){
   const F = STATE.filters;
-  const el = document.getElementById('activeFiltersStrip');
-  el.innerHTML = `
-    <span>Active Filters:</span>
+  document.getElementById('activeFiltersStrip').innerHTML = `
+    <span>Filters:</span>
     <span class="af-tag">RS ≥ ${F.minRs}</span>
     <span class="af-tag">MCap ≥ ₹${F.minMcap}Cr</span>
-    <span class="af-tag">Turnover ≥ ₹${F.minTurn}Cr</span>
+    <span class="af-tag">Turn ≥ ₹${F.minTurn}Cr</span>
     <span class="af-tag">VCP Tight ≤ ${F.vcpTight}x | Vol ≤ ${F.vcpVolDry}x</span>
     <span class="af-tag">150-MA 1Y ≤ ${fmtPct(F.euSlope1y)}</span>
   `;
@@ -1396,41 +1457,38 @@ function renderActiveFiltersStrip(){
 
 function renderLegend(){
   const el = document.getElementById('emaLegend');
-  if(!STATE.showEma || STATE.tf === 'M'){
-    el.innerHTML = STATE.tf==='M' ? '<span>Monthly Chart — No EMAs</span>' : '<span>EMAs Hidden</span>';
-    return;
-  }
+  if(!STATE.showEma || STATE.tf === 'M'){ el.innerHTML = STATE.tf==='M'?'<span>Monthly Chart — No EMAs</span>':'<span>EMAs Hidden</span>'; return; }
   if(STATE.tf === 'D'){
-    el.innerHTML = `
-      <span class="leg-item"><i class="leg-dot" style="background:#38bdf8"></i>10 EMA</span>
+    el.innerHTML = `<span class="leg-item"><i class="leg-dot" style="background:#38bdf8"></i>10 EMA</span>
       <span class="leg-item"><i class="leg-dot" style="background:#f59e0b"></i>20 EMA</span>
       <span class="leg-item"><i class="leg-dot" style="background:#a78bfa"></i>50 EMA</span>
       <span class="leg-item"><i class="leg-dot" style="background:#22d3ee"></i>150 SMA</span>
-      <span class="leg-item"><i class="leg-dot" style="background:#f43f5e"></i>200 EMA</span>
-      <span class="leg-item"><i class="leg-dot" style="background:#f59e0b"></i>Pivot</span>`;
+      <span class="leg-item"><i class="leg-dot" style="background:#f43f5e"></i>200 EMA</span>`;
   } else {
-    el.innerHTML = `
-      <span class="leg-item"><i class="leg-dot" style="background:#38bdf8"></i>10W EMA</span>
+    el.innerHTML = `<span class="leg-item"><i class="leg-dot" style="background:#38bdf8"></i>10W EMA</span>
       <span class="leg-item"><i class="leg-dot" style="background:#f43f5e"></i>40W EMA</span>`;
   }
 }
 
 function verdictBadgeClass(v){
-  if(v === 'Fresh Breakout') return 'b-bo';
-  if(v === 'Forming') return 'b-form';
-  if(v === 'Climbing') return 'b-climb';
+  if(v==='Fresh Breakout') return 'b-bo';
+  if(v==='Forming') return 'b-form';
+  if(v==='Climbing') return 'b-climb';
   return 'b-dim';
 }
 
 function cardHTML(s){
-  const act = STATE.setup!=='all' ? s.setups[STATE.setup] : s.best;
+  const act = (STATE.setup!=='all' && s.setups[STATE.setup]) ? s.setups[STATE.setup] : s.best;
   const badges = [];
-  for(const k of ['vcp','early']){
+  for(const k of ['vcp','early','mybo','ipo','coil','swing']){
     const st = s.setups[k];
-    if(st.verdict !== 'Not Valid' && st.verdict !== 'Insufficient history'){
-      badges.push(`<span class="badge ${verdictBadgeClass(st.verdict)}">${k==='vcp'?'VCP':'150-MA'}: ${st.verdict}</span>`);
+    if(st.verdict!=='Not Valid' && st.verdict!=='Insufficient history'){
+      const short = {vcp:'VCP',early:'150-MA',mybo:'MYBO',ipo:'IPO',coil:'Coil',swing:'Swing'}[k];
+      badges.push(`<span class="badge ${verdictBadgeClass(st.verdict)}">${short}: ${st.verdict==='Fresh Breakout'?'BO':st.verdict}</span>`);
     }
   }
+  if(s.setups.swing.insideBar.pass) badges.push(`<span class="badge b-cyan">IB×${s.setups.swing.insideBar.count}</span>`);
+  if(s.setups.swing.doji.pass) badges.push(`<span class="badge b-purple">${s.setups.swing.doji.type} Doji</span>`);
   if(!badges.length) badges.push(`<span class="badge b-dim">No Setup Match</span>`);
   if(s.mcap != null) badges.push(`<span class="badge b-dim">${fmtMcap(s.mcap)}</span>`);
 
@@ -1456,9 +1514,7 @@ function cardHTML(s){
       </div>
     </div>
     <div class="badges">${badges.join('')}</div>
-    <div class="chart-wrap" data-open="${s.symbol}">
-      <canvas data-sym="${s.symbol}"></canvas>
-    </div>
+    <div class="chart-wrap" data-open="${s.symbol}"><canvas data-sym="${s.symbol}"></canvas></div>
     <div class="metrics-strip">
       <div class="m-cell"><span class="m-lbl">Pivot</span><span class="m-val">${pivotStr}</span></div>
       <div class="m-cell"><span class="m-lbl">vs Pivot</span><span class="m-val">${nvpStr}</span></div>
@@ -1480,13 +1536,8 @@ function bindCardEvents(container){
 
 function renderPatterns(){
   const list = getFilteredStocks(false);
-  const feed = document.getElementById('patternsFeed');
-  const moreBtn = document.getElementById('loadMoreBtn');
-  if(!list.length){
-    feed.innerHTML = `<div class="empty" style="grid-column:1/-1">No stocks match your current filters. Adjust <strong>Custom Filters</strong> or switch to <strong>All</strong>.</div>`;
-    moreBtn.style.display = 'none';
-    return;
-  }
+  const feed = document.getElementById('patternsFeed'), moreBtn = document.getElementById('loadMoreBtn');
+  if(!list.length){ feed.innerHTML=`<div class="empty" style="grid-column:1/-1">No stocks match your current filters.</div>`; moreBtn.style.display='none'; return; }
   feed.innerHTML = list.slice(0, STATE.shownCount).map(cardHTML).join('');
   bindCardEvents(feed);
   moreBtn.style.display = list.length > STATE.shownCount ? 'block' : 'none';
@@ -1498,11 +1549,7 @@ function renderReturnsRules(){
   wrap.innerHTML = STATE.retRules.map((r,idx)=>`
     <div class="rule-row" data-ridx="${idx}">
       <span style="font-size:12px;color:var(--muted)">Return</span>
-      <select class="r-op">
-        <option value=">=" ${r.op==='>='?'selected':''}>≥</option>
-        <option value="<=" ${r.op==='<='?'selected':''}>≤</option>
-        <option value="between" ${r.op==='between'?'selected':''}>Between</option>
-      </select>
+      <select class="r-op"><option value=">=" ${r.op==='>='?'selected':''}>≥</option><option value="<=" ${r.op==='<='?'selected':''}>≤</option><option value="between" ${r.op==='between'?'selected':''}>Between</option></select>
       <input type="number" class="r-v1" value="${r.val}">
       ${r.op==='between'?`<span style="font-size:12px">to</span><input type="number" class="r-v2" value="${r.val2}">`:''}
       <span style="font-size:12px;color:var(--muted)">% in</span>
@@ -1511,95 +1558,68 @@ function renderReturnsRules(){
       ${STATE.retRules.length>1?`<button class="btn-sm r-del">✕</button>`:''}
     </div>`).join('');
   wrap.querySelectorAll('.rule-row').forEach(row=>{
-    const i = +row.dataset.ridx;
-    row.querySelector('.r-op').onchange = e=>{ STATE.retRules[i].op = e.target.value; renderReturnsRules(); };
-    row.querySelector('.r-v1').onchange = e=>{ STATE.retRules[i].val = +e.target.value; };
-    const v2 = row.querySelector('.r-v2'); if(v2) v2.onchange = e=>{ STATE.retRules[i].val2 = +e.target.value; };
-    row.querySelector('.r-per').onchange = e=>{ STATE.retRules[i].period = +e.target.value; };
-    const del = row.querySelector('.r-del'); if(del) del.onclick = ()=>{ STATE.retRules.splice(i,1); renderReturnsRules(); renderReturns(); };
+    const i=+row.dataset.ridx;
+    row.querySelector('.r-op').onchange=e=>{ STATE.retRules[i].op=e.target.value; renderReturnsRules(); };
+    row.querySelector('.r-v1').onchange=e=>{ STATE.retRules[i].val=+e.target.value; };
+    const v2=row.querySelector('.r-v2'); if(v2) v2.onchange=e=>{ STATE.retRules[i].val2=+e.target.value; };
+    row.querySelector('.r-per').onchange=e=>{ STATE.retRules[i].period=+e.target.value; };
+    const del=row.querySelector('.r-del'); if(del) del.onclick=()=>{ STATE.retRules.splice(i,1); renderReturnsRules(); renderReturns(); };
   });
 }
 
 function renderReturns(){
   const list = getFilteredStocks(true);
-  const feed = document.getElementById('returnsFeed');
-  const tbl = document.getElementById('returnsTable');
+  const feed = document.getElementById('returnsFeed'), tbl = document.getElementById('returnsTable');
   if(STATE.retView === 'charts'){
     feed.style.display='grid'; tbl.style.display='none';
-    if(!list.length){ feed.innerHTML=`<div class="empty" style="grid-column:1/-1">No stocks match these filters.</div>`; return; }
-    feed.innerHTML = list.slice(0,30).map(cardHTML).join('');
-    bindCardEvents(feed);
+    if(!list.length){ feed.innerHTML=`<div class="empty" style="grid-column:1/-1">No stocks match.</div>`; return; }
+    feed.innerHTML = list.slice(0,30).map(cardHTML).join(''); bindCardEvents(feed);
   } else {
     feed.style.display='none'; tbl.style.display='block';
     if(!list.length){ tbl.innerHTML=`<div class="empty">No stocks match.</div>`; return; }
-    tbl.innerHTML = `<table>
-      <thead><tr><th>Symbol</th><th>RS</th><th>MCap</th><th>Close</th><th>1D%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>1Y%</th><th>Best Setup</th><th>Conf</th></tr></thead>
-      <tbody>${list.slice(0,100).map(s=>`
-        <tr style="cursor:pointer" data-open="${s.symbol}">
-          <td><strong>${s.symbol}</strong></td>
-          <td class="mono"><strong>${s.rs}</strong></td>
-          <td class="mono">${fmtMcap(s.mcap)}</td>
-          <td class="mono">${fmtP(s.lastClose)}</td>
-          <td class="mono ${s.chg1d>=0?'pos':'neg'}">${fmtPct(s.chg1d)}</td>
-          <td class="mono ${s.ret1m>=0?'pos':'neg'}">${fmtPct(s.ret1m)}</td>
-          <td class="mono ${s.ret3m>=0?'pos':'neg'}">${fmtPct(s.ret3m)}</td>
-          <td class="mono ${s.ret6m>=0?'pos':'neg'}">${fmtPct(s.ret6m)}</td>
-          <td class="mono ${s.ret1y>=0?'pos':'neg'}">${fmtPct(s.ret1y)}</td>
-          <td>${s.best?`${s.best.name}: ${s.best.verdict}`:'—'}</td>
-          <td class="mono">${s.overallConf}/10</td>
-        </tr>`).join('')}
-      </tbody></table>`;
+    tbl.innerHTML = `<table><thead><tr><th>Symbol</th><th>RS</th><th>MCap</th><th>Close</th><th>1D%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>1Y%</th><th>Best Setup</th><th>Conf</th></tr></thead>
+      <tbody>${list.slice(0,100).map(s=>`<tr style="cursor:pointer" data-open="${s.symbol}">
+        <td><strong>${s.symbol}</strong></td><td class="mono"><strong>${s.rs}</strong></td><td class="mono">${fmtMcap(s.mcap)}</td>
+        <td class="mono">${fmtP(s.lastClose)}</td><td class="mono ${s.chg1d>=0?'pos':'neg'}">${fmtPct(s.chg1d)}</td>
+        <td class="mono ${s.ret1m>=0?'pos':'neg'}">${fmtPct(s.ret1m)}</td><td class="mono ${s.ret3m>=0?'pos':'neg'}">${fmtPct(s.ret3m)}</td>
+        <td class="mono ${s.ret6m>=0?'pos':'neg'}">${fmtPct(s.ret6m)}</td><td class="mono ${s.ret1y>=0?'pos':'neg'}">${fmtPct(s.ret1y)}</td>
+        <td>${s.best?`${s.best.name}: ${s.best.verdict}`:'—'}</td><td class="mono">${s.overallConf}/10</td></tr>`).join('')}</tbody></table>`;
     tbl.querySelectorAll('[data-open]').forEach(tr => tr.onclick = ()=> openReportModal(tr.dataset.open));
   }
 }
 
 function renderAll(){
-  setupObserver();
-  renderWatchlistBar();
-  renderSetupBar();
-  renderActiveFiltersStrip();
-  renderLegend();
-  if(STATE.tab === 'patterns') renderPatterns();
-  else { renderReturnsRules(); renderReturns(); }
+  setupObserver(); renderWatchlistBar(); renderSetupBar(); renderActiveFiltersStrip(); renderLegend();
+  if(STATE.tab==='patterns') renderPatterns(); else { renderReturnsRules(); renderReturns(); }
 }
 
-// ================= ANALYST REPORT MODAL (EXACT 5-SECTION OUTPUT FORMAT) =================
+// ================= COMPLETE 6-SETUP ANALYST REPORT MODAL =================
 function buildMarkdownReport(s){
-  const rows = [s.setups.vcp, s.setups.early];
-  let md = `# BananaPatterns Technical Analyst Report — ${s.symbol} (${s.lastDate} | ${fmtP(s.lastClose)})\n`;
-  md += `**RS Rating:** ${s.rs} | **Market Cap:** ${fmtMcap(s.mcap)} | **20D Avg Turnover:** ₹${s.turnoverCr.toFixed(2)} Cr | **NIFTY:** ${STATE.market?.regime||'UPTREND'}\n\n`;
-  md += `## 1. Summary Table\n| Setup | Verdict | Key Reason | Pivot | Now vs Pivot % | Confidence |\n|---|---|---|---|---|---|\n`;
+  const rows = [s.setups.vcp, s.setups.early, s.setups.mybo, s.setups.ipo, s.setups.coil, s.setups.swing];
+  let md = `# Swing Raja Technical Analyst Report — ${s.symbol} (${s.lastDate} | ${fmtP(s.lastClose)})\n`;
+  md += `**RS:** ${s.rs} | **Market Cap:** ${fmtMcap(s.mcap)} | **Turnover:** ₹${s.turnoverCr.toFixed(1)} Cr | **NIFTY:** ${STATE.market?.regime||'UPTREND'}\n\n`;
+  md += `## 1. Summary Table\n| Setup | Verdict | Key Reason | Pivot | Now vs Pivot | Conf | Swing Details |\n|---|---|---|---|---|---|---|\n`;
   for(const r of rows){
-    md += `| ${r.name} | ${r.verdict} | ${r.keyReason} | ${r.pivot?fmtP(r.pivot):'—'} | ${r.nowVsPivot!=null?fmtPct(r.nowVsPivot):'—'} | ${r.conf}/10 |\n`;
+    const extra = r.id==='swing' ? `Core:${r.corePass?'Pass':'Fail'} | IB:${r.insideBar.pass?'Y':'N'} | Doji:${r.doji.pass?'Y':'N'}` : '—';
+    md += `| ${r.name} | ${r.verdict} | ${r.keyReason} | ${r.pivot?fmtP(r.pivot):'—'} | ${r.nowVsPivot!=null?fmtPct(r.nowVsPivot):'—'} | ${r.conf}/10 | ${extra} |\n`;
   }
-  md += `\n## 2. Criteria Tables (Computed Values)\n`;
-  for(const r of rows){
-    if(r.criteria.length){
-      md += `### ${r.name} (${r.verdict})\n| Criterion | Required | Actual | Pass/Fail/Unclear |\n|---|---|---|---|\n`;
+  md += `\n## 2. Best-Fit Setup\n${s.best?`**${s.best.name} (${s.best.verdict})** — ${s.best.keyReason}`:'None'}\n\n`;
+  const active = rows.filter(r=>r.verdict==='Fresh Breakout'||r.verdict==='Forming'||r.verdict==='Climbing');
+  if(active.length){
+    md += `## 3. Trade Plans & Criteria\n`;
+    for(const r of active){
+      md += `### ${r.name} (${r.verdict})\n- **Entry:** ${r.plan.entry}\n- **Stop:** ${r.plan.stop}\n- **Targets:** ${r.plan.targets}\n- **R:R:** ${r.plan.rr}\n- **Invalidation:** ${r.plan.invalidation}\n\n`;
+      md += `| Criterion | Required | Actual | Status |\n|---|---|---|---|\n`;
       for(const c of r.criteria) md += `| ${c.name} | ${c.req} | ${c.actual} | ${c.status} |\n`;
       md += `\n`;
     }
   }
-  const active = rows.filter(r=>r.verdict==='Forming'||r.verdict==='Fresh Breakout');
-  if(active.length){
-    md += `## 3. Trade Plans (Forming / Fresh Breakout)\n`;
-    for(const r of active){
-      md += `### ${r.name} (${r.verdict})\n- **Entry:** ${r.plan.entry}\n- **Stop-Loss:** ${r.plan.stop}\n- **Targets:** ${r.plan.targets}\n- **Risk/Reward:** ${r.plan.rr}\n- **Invalidation:** ${r.plan.invalidation}\n\n`;
-    }
-  }
-  const failed = rows.filter(r=>r.verdict==='Not Valid'||r.verdict==='Insufficient history');
-  if(failed.length){
-    md += `## 4. Failed Setups\n`;
-    for(const r of failed) md += `- **${r.name} (${r.verdict}):** ${r.keyReason}\n`;
-    md += `\n`;
-  }
-  md += `## 5. Overall Confidence: ${s.overallConf}/10\n${s.overallReason}\n`;
+  md += `## 4. Overall Confidence: ${s.overallConf}/10\n${s.overallReason}\n`;
   return md;
 }
 
 function openReportModal(sym){
-  const s = STATE.stocks.find(x=>x.symbol===sym);
-  if(!s) return;
+  const s = STATE.stocks.find(x=>x.symbol===sym); if(!s) return;
   STATE.modalSym = sym;
   document.getElementById('mSym').textContent = s.symbol;
   document.getElementById('mName').textContent = `${s.name} • EOD ${s.lastDate} • Avg Turnover ₹${s.turnoverCr.toFixed(1)} Cr`;
@@ -1607,104 +1627,76 @@ function openReportModal(sym){
   document.getElementById('mRs').className = 'rs-pill ' + (s.rs>=70?'hi':'');
   document.getElementById('mMcap').textContent = `MCap: ${fmtMcap(s.mcap)}`;
   document.getElementById('mPrice').textContent = fmtP(s.lastClose);
-  const mc = document.getElementById('mChg');
-  mc.textContent = fmtPct(s.chg1d); mc.className = 'mono chg ' + (s.chg1d>=0?'pos':'neg');
-  const ms = document.getElementById('mStar');
-  ms.textContent = isStarred(sym)?'★':'☆'; ms.className = 'star-btn ' + (isStarred(sym)?'starred':'');
+  const mc = document.getElementById('mChg'); mc.textContent = fmtPct(s.chg1d); mc.className = 'mono chg ' + (s.chg1d>=0?'pos':'neg');
+  const ms = document.getElementById('mStar'); ms.textContent = isStarred(sym)?'★':'☆'; ms.className = 'star-btn ' + (isStarred(sym)?'starred':'');
   ms.onclick = ()=> openWlModal(sym);
 
-  const rows = [s.setups.vcp, s.setups.early];
-  const active = rows.filter(r => r.verdict === 'Forming' || r.verdict === 'Fresh Breakout' || r.verdict === 'Climbing');
-  const failed = rows.filter(r => r.verdict === 'Not Valid' || r.verdict === 'Insufficient history');
+  const rows = [s.setups.vcp, s.setups.early, s.setups.mybo, s.setups.ipo, s.setups.coil, s.setups.swing];
+  const active = rows.filter(r => r.verdict==='Fresh Breakout'||r.verdict==='Forming'||r.verdict==='Climbing');
+  const failed = rows.filter(r => r.verdict==='Not Valid'||r.verdict==='Insufficient history');
 
   document.getElementById('reportBody').innerHTML = `
-    <div class="rep-chart-box">
-      <div id="crossHud" class="crosshair-hud">Hover/touch chart to inspect OHLCV</div>
-      <canvas id="modalCanvas"></canvas>
-    </div>
+    <div class="rep-chart-box"><div id="crossHud" class="crosshair-hud">Hover/touch chart to inspect OHLCV</div><canvas id="modalCanvas"></canvas></div>
 
-    <div class="sec-title">1. Summary Table</div>
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr><th>Setup</th><th>Verdict</th><th>Key Reason</th><th>Pivot</th><th>Now vs Pivot %</th><th>Confidence</th></tr></thead>
-        <tbody>
-          ${rows.map(r=>`<tr>
-            <td><strong>${r.name}</strong></td>
-            <td><span class="badge ${verdictBadgeClass(r.verdict)}">${r.verdict}</span></td>
-            <td style="white-space:normal;min-width:200px">${r.keyReason}</td>
-            <td class="mono">${r.pivot?fmtP(r.pivot):'—'}</td>
-            <td class="mono">${r.nowVsPivot!=null?fmtPct(r.nowVsPivot):'—'}</td>
-            <td class="mono"><strong>${r.conf}/10</strong></td>
-          </tr>`).join('')}
-        </tbody>
-      </table>
-    </div>
+    <div class="sec-title">1. Summary Table (All 6 Setups)</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Setup</th><th>Verdict</th><th>Key Reason</th><th>Pivot</th><th>vs Pivot</th><th>Conf</th><th>Swing: Core / IB / Doji</th></tr></thead>
+      <tbody>${rows.map(r=>{
+        const swCol = r.id==='swing' ? `<span class="${r.corePass?'st-pass':'st-fail'}">${r.corePass?'Pass':'Fail'}</span> | IB:${r.insideBar.pass?'Y':'N'} | Doji:${r.doji.pass?'Y':'N'}` : '—';
+        return `<tr><td><strong>${r.name}</strong></td><td><span class="badge ${verdictBadgeClass(r.verdict)}">${r.verdict}</span></td>
+          <td style="white-space:normal;min-width:190px">${r.keyReason}</td><td class="mono">${r.pivot?fmtP(r.pivot):'—'}</td>
+          <td class="mono">${r.nowVsPivot!=null?fmtPct(r.nowVsPivot):'—'}</td><td class="mono"><strong>${r.conf}/10</strong></td><td>${swCol}</td></tr>`;
+      }).join('')}</tbody></table></div>
 
-    <div class="sec-title">2. Criteria Tables (Computed Ratios)</div>
-    ${rows.map(r=> r.criteria.length ? `
-      <div style="margin-bottom:12px">
-        <div style="font-weight:700;font-size:12.5px;margin-bottom:5px">${r.name} — ${r.verdict}</div>
-        <div class="tbl-wrap">
-          <table>
-            <thead><tr><th>Criterion</th><th>Required</th><th>Actual</th><th>Status</th></tr></thead>
-            <tbody>
-              ${r.criteria.map(c=>`<tr>
-                <td style="white-space:normal;min-width:150px">${c.name}</td>
-                <td class="mono">${c.req}</td>
-                <td style="white-space:normal;min-width:200px;color:var(--muted)">${c.actual}</td>
-                <td class="${c.status==='Pass'?'st-pass':(c.status==='Fail'?'st-fail':'st-unclear')}">${c.status}</td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>` : '').join('')}
+    <div class="sec-title">2. Best-Fit Setup</div>
+    <div class="best-box ${s.best?'':'none'}">${s.best
+      ? `<strong>${s.best.name} — ${s.best.verdict} (${s.best.conf}/10)</strong><div style="font-size:12.5px;margin-top:3px">${s.best.keyReason}</div>`
+      : `<strong>No Best-Fit Setup</strong><div style="font-size:12.5px;color:var(--muted);margin-top:3px">None of the 6 setups pass strict criteria on ${s.lastDate}.</div>`}</div>
 
-    <div class="sec-title">3. Actionable Trade Plans (Forming / Fresh Breakout)</div>
-    ${active.length ? active.map(r=>`
-      <div class="plan-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <strong>${r.name} — ${r.verdict}</strong>
-          <span class="mono" style="font-size:12px;color:var(--accent)">Pivot: ${fmtP(r.pivot)} (${r.pivotDate})</span>
-        </div>
-        <div class="plan-grid">
-          <div class="p-item"><div class="p-k">Entry</div><div class="p-v">${r.plan.entry}</div></div>
-          <div class="p-item"><div class="p-k">Stop-Loss</div><div class="p-v" style="color:var(--red)">${r.plan.stop}</div></div>
-          <div class="p-item"><div class="p-k">Targets</div><div class="p-v" style="color:var(--green)">${r.plan.targets}</div></div>
-          <div class="p-item"><div class="p-k">Risk / Reward</div><div class="p-v">${r.plan.rr}</div></div>
-        </div>
-        <div style="font-size:12px;color:var(--muted)"><strong>Invalidation:</strong> ${r.plan.invalidation}</div>
-        <div class="risk-list">
-          ${r.riskChecks.map(rc=>`<div class="${rc.status==='Fail'?'r-flag':(rc.status==='Unclear'?'r-unclear':'r-ok')}"><strong>[${rc.status}] ${rc.label}:</strong> ${rc.detail}</div>`).join('')}
-        </div>
-      </div>`).join('') : `<div class="fail-line">No Forming or Fresh Breakout setup on current EOD data.</div>`}
+    <div class="sec-title">3. Trade Plans & Risk Checks (Active Setups)</div>
+    ${active.length ? active.map(r=>`<div class="plan-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <strong>${r.name} — ${r.verdict}</strong>
+        <span class="mono" style="font-size:12px;color:var(--accent)">Pivot: ${fmtP(r.pivot)} (${r.pivotDate})</span>
+      </div>
+      <div class="plan-grid">
+        <div class="p-item"><div class="p-k">Entry</div><div class="p-v">${r.plan.entry}</div></div>
+        <div class="p-item"><div class="p-k">Stop-Loss</div><div class="p-v" style="color:var(--red)">${r.plan.stop}</div></div>
+        <div class="p-item"><div class="p-k">Targets</div><div class="p-v" style="color:var(--green)">${r.plan.targets}</div></div>
+        <div class="p-item"><div class="p-k">Risk / Reward</div><div class="p-v">${r.plan.rr}</div></div>
+      </div>
+      <div style="font-size:12px;color:var(--muted)"><strong>Invalidation:</strong> ${r.plan.invalidation}</div>
+      <div class="risk-list">${r.riskChecks.map(rc=>`<div class="${rc.status==='Fail'?'r-flag':(rc.status==='Unclear'?'r-unclear':'r-ok')}"><strong>[${rc.status}] ${rc.label}:</strong> ${rc.detail}</div>`).join('')}</div>
+    </div>`).join('') : `<div class="fail-line">No active setups for trade plan.</div>`}
 
-    ${failed.length ? `<div class="sec-title">4. Failed Setups</div>` + failed.map(r=>`<div class="fail-line"><strong>${r.name} (${r.verdict}):</strong> ${r.keyReason}</div>`).join('') : ''}
+    <div class="sec-title">4. Computed Criteria Tables (Active) & Failed One-Liners</div>
+    ${active.map(r=> r.criteria.length ? `<div style="margin-bottom:12px">
+      <div style="font-weight:700;font-size:12.5px;margin-bottom:5px">${r.name} (${r.verdict})</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Criterion</th><th>Required</th><th>Actual</th><th>Status</th></tr></thead>
+      <tbody>${r.criteria.map(c=>`<tr><td style="white-space:normal;min-width:140px">${c.name}</td><td class="mono">${c.req}</td>
+        <td style="white-space:normal;min-width:200px;color:var(--muted)">${c.actual}</td>
+        <td class="${c.status==='Pass'?'st-pass':(c.status==='Fail'?'st-fail':'st-unclear')}">${c.status}</td></tr>`).join('')}</tbody></table></div></div>`:'').join('')}
+    ${failed.map(r=>`<div class="fail-line"><strong>${r.name} (${r.verdict}):</strong> ${r.keyReason}</div>`).join('')}
 
     <div class="sec-title">5. Overall Confidence Score</div>
     <div class="score-box">
       <div class="score-circle ${s.overallConf>=7?'high':(s.overallConf<=4?'low':'')}">${s.overallConf}</div>
-      <div>
-        <div style="font-weight:800;font-size:13.5px">${s.overallConf} / 10 Confidence</div>
-        <div style="font-size:12.5px;color:var(--muted);margin-top:2px">${s.overallReason}</div>
-      </div>
+      <div><div style="font-weight:800;font-size:13.5px">${s.overallConf} / 10 Confidence</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:2px">${s.overallReason}</div></div>
     </div>
   `;
 
-  document.getElementById('copyReportBtn').onclick = ()=>{
-    navigator.clipboard.writeText(buildMarkdownReport(s)).then(()=>toast('Markdown report copied'));
-  };
+  document.getElementById('copyReportBtn').onclick = ()=> navigator.clipboard.writeText(buildMarkdownReport(s)).then(()=>toast('Markdown report copied'));
   document.getElementById('reportModal').classList.add('open');
   requestAnimationFrame(()=>{
-    const cv = document.getElementById('modalCanvas');
-    drawChart(cv, s);
+    const cv = document.getElementById('modalCanvas'); drawChart(cv, s);
     const hud = document.getElementById('crossHud');
     const handleMove = e => {
       const m = cv._meta; if(!m) return;
       const rect = cv.getBoundingClientRect();
-      const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
-      const idx = Math.max(0, Math.min(m.vis.length-1, Math.floor(((cx - m.padL)/m.plotW)*m.vis.length)));
-      const b = m.vis[idx];
-      if(b) hud.textContent = `${b[0]}  O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}  V:${b[5].toLocaleString('en-IN')}`;
+      const cx = (e.touches?e.touches[0].clientX:e.clientX) - rect.left;
+      const idx = Math.max(0, Math.min(m.vis.length-1, Math.floor(((cx-m.padL)/m.plotW)*m.vis.length)));
+      const b = m.vis[idx]; if(b) hud.textContent = `${b[0]}  O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}  V:${b[5].toLocaleString('en-IN')}`;
     };
     cv.onmousemove = handleMove; cv.ontouchmove = handleMove;
   });
@@ -1730,75 +1722,51 @@ function openFilterModal(){
   document.getElementById('fEuRs').value = F.euRs;
   document.getElementById('filterModal').classList.add('open');
 }
-
 document.getElementById('openFiltersBtn').onclick = openFilterModal;
 document.getElementById('closeFilterBtn').onclick = ()=> document.getElementById('filterModal').classList.remove('open');
 document.getElementById('filterModal').onclick = e => { if(e.target.id==='filterModal') e.target.classList.remove('open'); };
-document.getElementById('resetFiltersBtn').onclick = ()=>{
-  STATE.filters = {...DEFAULT_FILTERS};
-  saveFilters(); openFilterModal(); runEvaluation(); toast('Filters reset to defaults');
-};
+document.getElementById('resetFiltersBtn').onclick = ()=>{ STATE.filters={...DEFAULT_FILTERS}; saveFilters(); openFilterModal(); runEvaluation(); toast('Filters reset'); };
 document.getElementById('saveFiltersBtn').onclick = ()=>{
   STATE.filters = {
-    minRs: +document.getElementById('fMinRs').value || 0,
-    minMcap: +document.getElementById('fMinMcap').value || 0,
-    minTurn: +document.getElementById('fMinTurn').value || 0,
-    vcpTight: +document.getElementById('fVcpTight').value || 0.8,
-    vcpVolDry: +document.getElementById('fVcpVolDry').value || 0.8,
-    vcpAtr550: +document.getElementById('fVcpAtr550').value || 0.9,
-    vcpNarrow: +document.getElementById('fVcpNarrow').value || 0.6,
-    vcpVol550: +document.getElementById('fVcpVol550').value || 0.7,
-    vcpMaxDepth: +document.getElementById('fVcpMaxDepth').value || 25,
-    vcpMaxWks: +document.getElementById('fVcpMaxWks').value || 12,
-    vcpRs: +document.getElementById('fVcpRs').value || 70,
-    euSlope1y: +document.getElementById('fEuSlope1y').value,
-    euSlope1m: +document.getElementById('fEuSlope1m').value,
-    euBand: +document.getElementById('fEuBand').value,
-    euRs: +document.getElementById('fEuRs').value || 50
+    minRs:+document.getElementById('fMinRs').value||0, minMcap:+document.getElementById('fMinMcap').value||0, minTurn:+document.getElementById('fMinTurn').value||0,
+    vcpTight:+document.getElementById('fVcpTight').value||0.8, vcpVolDry:+document.getElementById('fVcpVolDry').value||0.8,
+    vcpAtr550:+document.getElementById('fVcpAtr550').value||0.9, vcpNarrow:+document.getElementById('fVcpNarrow').value||0.6,
+    vcpVol550:+document.getElementById('fVcpVol550').value||0.7, vcpMaxDepth:+document.getElementById('fVcpMaxDepth').value||25,
+    vcpMaxWks:+document.getElementById('fVcpMaxWks').value||12, vcpRs:+document.getElementById('fVcpRs').value||70,
+    euSlope1y:+document.getElementById('fEuSlope1y').value, euSlope1m:+document.getElementById('fEuSlope1m').value,
+    euBand:+document.getElementById('fEuBand').value, euRs:+document.getElementById('fEuRs').value||50
   };
-  saveFilters();
-  document.getElementById('filterModal').classList.remove('open');
-  STATE.shownCount = 20;
-  runEvaluation();
-  toast('Custom filters applied');
+  saveFilters(); document.getElementById('filterModal').classList.remove('open'); STATE.shownCount=20; runEvaluation(); toast('Custom filters applied');
 };
 
 // ================= WATCHLIST MODAL =================
 function openWlModal(sym){
   STATE.wlPickerSym = sym;
   document.getElementById('wlModalTitle').textContent = sym ? `Add ${sym} to Watchlists` : 'Manage Watchlists';
-  renderWlModalList();
-  document.getElementById('wlModal').classList.add('open');
+  renderWlModalList(); document.getElementById('wlModal').classList.add('open');
 }
 function renderWlModalList(){
-  const wrap = document.getElementById('wlListWrap');
-  const sym = STATE.wlPickerSym;
+  const wrap = document.getElementById('wlListWrap'), sym = STATE.wlPickerSym;
   wrap.innerHTML = STATE.watchlists.map(w=>{
     const checked = sym && w.symbols.includes(sym);
-    return `<div class="wl-item">
-      <label>${sym?`<input type="checkbox" data-toggle-wl="${w.id}" ${checked?'checked':''}>`:''}
+    return `<div class="wl-item"><label>${sym?`<input type="checkbox" data-toggle-wl="${w.id}" ${checked?'checked':''}>`:''}
       <span>${w.name} <small style="color:var(--dim)">(${w.symbols.length})</small></span></label>
-      <div class="wl-actions">
-        <button class="btn-sm" data-ren-wl="${w.id}">Rename</button>
-        ${STATE.watchlists.length>1?`<button class="btn-sm" style="color:var(--red)" data-del-wl="${w.id}">Del</button>`:''}
-      </div>
-    </div>`;
+      <div class="wl-actions"><button class="btn-sm" data-ren-wl="${w.id}">Rename</button>
+      ${STATE.watchlists.length>1?`<button class="btn-sm" style="color:var(--red)" data-del-wl="${w.id}">Del</button>`:''}</div></div>`;
   }).join('');
   wrap.querySelectorAll('[data-toggle-wl]').forEach(cb => cb.onchange = ()=>{
-    const w = STATE.watchlists.find(x=>x.id===cb.dataset.toggleWl);
-    if(!w || !sym) return;
-    if(cb.checked){ if(!w.symbols.includes(sym)) w.symbols.push(sym); }
-    else { w.symbols = w.symbols.filter(x=>x!==sym); }
+    const w = STATE.watchlists.find(x=>x.id===cb.dataset.toggleWl); if(!w||!sym) return;
+    if(cb.checked){ if(!w.symbols.includes(sym)) w.symbols.push(sym); } else w.symbols = w.symbols.filter(x=>x!==sym);
     saveWatchlists(); renderAll();
   });
   wrap.querySelectorAll('[data-ren-wl]').forEach(b => b.onclick = ()=>{
     const w = STATE.watchlists.find(x=>x.id===b.dataset.renWl);
     const nv = prompt('Rename watchlist:', w.name);
-    if(nv && nv.trim()){ w.name = nv.trim(); saveWatchlists(); renderWlModalList(); renderWatchlistBar(); }
+    if(nv&&nv.trim()){ w.name=nv.trim(); saveWatchlists(); renderWlModalList(); renderWatchlistBar(); }
   });
   wrap.querySelectorAll('[data-del-wl]').forEach(b => b.onclick = ()=>{
     STATE.watchlists = STATE.watchlists.filter(x=>x.id!==b.dataset.delWl);
-    if(STATE.activeWl === b.dataset.delWl) STATE.activeWl = 'all';
+    if(STATE.activeWl===b.dataset.delWl) STATE.activeWl='all';
     saveWatchlists(); renderWlModalList(); renderAll();
   });
 }
@@ -1811,48 +1779,46 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = ()=>{
   document.getElementById('returnsSec').style.display = STATE.tab==='returns'?'block':'none';
   renderAll();
 });
-document.getElementById('searchInput').oninput = e => { STATE.search = e.target.value.trim(); STATE.shownCount = 20; renderAll(); };
+document.getElementById('searchInput').oninput = e => { STATE.search=e.target.value.trim(); STATE.shownCount=20; renderAll(); };
 document.getElementById('refreshBtn').onclick = ()=> initData(true);
-document.getElementById('loadMoreBtn').onclick = ()=>{ STATE.shownCount += 20; renderPatterns(); };
+document.getElementById('loadMoreBtn').onclick = ()=>{ STATE.shownCount+=20; renderPatterns(); };
 document.querySelectorAll('#verdictSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#verdictSeg button').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); STATE.verdict = b.dataset.v; STATE.shownCount = 20; renderAll();
+  b.classList.add('active'); STATE.verdict=b.dataset.v; STATE.shownCount=20; renderAll();
 });
 document.querySelectorAll('#tfSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#tfSeg button').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); STATE.tf = b.dataset.tf; renderAll();
+  b.classList.add('active'); STATE.tf=b.dataset.tf; renderAll();
 });
 document.querySelectorAll('#rangeSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); STATE.range = +b.dataset.r; renderAll();
+  b.classList.add('active'); STATE.range=+b.dataset.r; renderAll();
 });
-document.getElementById('haBtn').onclick = e => { STATE.ha = !STATE.ha; e.target.classList.toggle('active', STATE.ha); renderAll(); };
-document.getElementById('emaBtn').onclick = e => { STATE.showEma = !STATE.showEma; e.target.classList.toggle('active', STATE.showEma); renderAll(); };
-document.getElementById('lvlBtn').onclick = e => { STATE.showLvl = !STATE.showLvl; e.target.classList.toggle('active', STATE.showLvl); renderAll(); };
-document.getElementById('volBtn').onclick = e => { STATE.showVol = !STATE.showVol; e.target.classList.toggle('active', STATE.showVol); renderAll(); };
-document.getElementById('sortSel').onchange = e => { STATE.sort = e.target.value; renderAll(); };
+document.getElementById('haBtn').onclick = e => { STATE.ha=!STATE.ha; e.target.classList.toggle('active',STATE.ha); renderAll(); };
+document.getElementById('emaBtn').onclick = e => { STATE.showEma=!STATE.showEma; e.target.classList.toggle('active',STATE.showEma); renderAll(); };
+document.getElementById('lvlBtn').onclick = e => { STATE.showLvl=!STATE.showLvl; e.target.classList.toggle('active',STATE.showLvl); renderAll(); };
+document.getElementById('volBtn').onclick = e => { STATE.showVol=!STATE.showVol; e.target.classList.toggle('active',STATE.showVol); renderAll(); };
+document.getElementById('sortSel').onchange = e => { STATE.sort=e.target.value; renderAll(); };
 document.querySelectorAll('#presetRow button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#presetRow button').forEach(x=>x.classList.remove('active'));
   b.classList.add('active');
-  const [p,v] = b.dataset.p.split(',').map(Number);
-  STATE.retRules = [{op:'>=', val:v, val2:200, period:p}];
+  const [p,v]=b.dataset.p.split(',').map(Number); STATE.retRules=[{op:'>=',val:v,val2:200,period:p}];
   renderReturnsRules(); renderReturns();
 });
 document.getElementById('addRuleBtn').onclick = ()=>{ STATE.retRules.push({op:'>=',val:15,val2:50,period:21}); renderReturnsRules(); };
 document.getElementById('applyRulesBtn').onclick = ()=> renderReturns();
 document.querySelectorAll('#retViewSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#retViewSeg button').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); STATE.retView = b.dataset.rv; renderReturns();
+  b.classList.add('active'); STATE.retView=b.dataset.rv; renderReturns();
 });
 document.getElementById('closeReportBtn').onclick = ()=> document.getElementById('reportModal').classList.remove('open');
 document.getElementById('reportModal').onclick = e => { if(e.target.id==='reportModal') e.target.classList.remove('open'); };
 document.getElementById('closeWlBtn').onclick = ()=> document.getElementById('wlModal').classList.remove('open');
 document.getElementById('wlModal').onclick = e => { if(e.target.id==='wlModal') e.target.classList.remove('open'); };
 document.getElementById('createWlBtn').onclick = ()=>{
-  const inp = document.getElementById('newWlInput'), name = inp.value.trim();
-  if(!name) return;
-  STATE.watchlists.push({id:'wl_'+Date.now(), name, symbols: STATE.wlPickerSym ? [STATE.wlPickerSym] : []});
-  inp.value = ''; saveWatchlists(); renderWlModalList(); renderAll();
+  const inp=document.getElementById('newWlInput'), name=inp.value.trim(); if(!name) return;
+  STATE.watchlists.push({id:'wl_'+Date.now(), name, symbols: STATE.wlPickerSym?[STATE.wlPickerSym]:[]});
+  inp.value=''; saveWatchlists(); renderWlModalList(); renderAll();
 };
 
 initData(false);
