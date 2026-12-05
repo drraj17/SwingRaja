@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import pandas as pd
 import requests
 import yfinance as yf
+from concurrent.futures import ThreadPoolExecutor
 
 # ==========================================
 # 1. CUSTOM WATCHLIST (Always included, bypasses liquidity filters)
@@ -144,6 +145,15 @@ def fetch_nifty_index():
         return None
 
 
+def fetch_mcap_cr(sym):
+    """Market cap in INR crore (1 Cr = 1e7) via yfinance fast_info; None if unavailable."""
+    try:
+        mc = yf.Ticker(f"{sym}.NS").fast_info["marketCap"]
+        return sym, (round(float(mc) / 1e7, 1) if mc else None)
+    except Exception:
+        return sym, None
+
+
 def fetch_all_eod():
     symbol_meta = get_nse_equity_list()
     custom_set = {s.strip().upper() for s in CUSTOM_WATCHLIST if s.strip()}
@@ -208,6 +218,12 @@ def fetch_all_eod():
                 continue
 
         time.sleep(1.2)
+
+    print(f"Fetching market caps for {len(stocks_out)} stocks...")
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        caps = dict(ex.map(fetch_mcap_cr, [s["s"] for s in stocks_out]))
+    for s in stocks_out:
+        s["mc"] = caps.get(s["s"])
 
     os.makedirs("data", exist_ok=True)
     payload = {
