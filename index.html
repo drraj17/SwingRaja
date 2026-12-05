@@ -341,4 +341,1638 @@
       display: inline-flex;
       align-items: center;
       padding: 2px 8px;
-      border-radius
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .b-vcp { background: var(--gold-bg); color: var(--gold-bright); border-color: rgba(250, 204, 21, 0.35); }
+    .b-breakout { background: var(--emerald-bg); color: var(--emerald-bright); border-color: rgba(52, 211, 153, 0.35); }
+    .b-pocket { background: var(--indigo-bg); color: var(--indigo); border-color: rgba(129, 140, 248, 0.35); }
+    .b-vdu { background: var(--cyan-bg); color: var(--cyan); border-color: rgba(34, 211, 238, 0.35); }
+    .b-flag { background: var(--orange-bg); color: var(--orange); border-color: rgba(251, 146, 60, 0.35); }
+    .b-pos { background: var(--emerald-bg); color: var(--emerald-bright); border-color: rgba(52, 211, 153, 0.32); }
+    .b-neg { background: var(--rose-bg); color: var(--rose); border-color: rgba(251, 113, 133, 0.32); }
+    .b-muted { background: #1f2937; color: var(--muted); border-color: #374151; }
+
+    /* ==================== CHART FEED GRID ==================== */
+    .chart-feed {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 900px) {
+      .chart-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s;
+    }
+    .chart-card:hover { border-color: var(--border-hi); }
+    .chart-card.is-wl { border-color: rgba(245, 158, 11, 0.28); }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .card-sym { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+    .card-name { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+    .card-price-row { display: flex; align-items: baseline; gap: 6px; }
+    .card-price { font-size: 15px; font-weight: 700; }
+    .card-pills { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    .ret-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 10px;
+      padding: 5px 8px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 255px;
+      background: #070b13;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .canvas-container canvas { display: block; width: 100%; height: 100%; }
+
+    .sentinel {
+      text-align: center;
+      padding: 18px;
+      color: var(--dim);
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+
+    /* ==================== RETURNS FILTER BUILDER ==================== */
+    .builder-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .rule-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .rule-row .select, .rule-row .input {
+      padding: 6px 8px;
+      font-size: 12px;
+      height: 32px;
+    }
+    .rule-num { width: 70px; }
+    .rule-rm {
+      margin-left: auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--rose);
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .rule-rm:hover { background: var(--rose-bg); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--border-hi); }
+    .btn-gold { background: var(--gold-bright); color: #090d16; border-color: var(--gold-bright); }
+    .btn-gold:hover { background: #fde047; }
+
+    /* Table View */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th {
+      background: var(--card-alt);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(31, 41, 55, 0.7);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr { cursor: pointer; transition: background 0.12s; }
+    tbody tr:hover { background: rgba(31, 41, 55, 0.5); }
+
+    /* ==================== MOBILE BOTTOM NAV ==================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(9, 13, 22, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+    .bottom-nav button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 7px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .bottom-nav button.active { color: var(--gold-bright); background: var(--gold-bg); }
+
+    /* ==================== FULLSCREEN INSPECT MODAL ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 7, 13, 0.86);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+    .modal-panel {
+      background: var(--card);
+      border: 1px solid var(--border-hi);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 1060px;
+      height: 90vh;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .close-btn:hover { color: var(--text); border-color: var(--border-hi); }
+
+    .inspect-canvas-wrap {
+      flex: 1;
+      min-height: 280px;
+      background: #070b13;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    .inspect-canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    .breakdown-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 11px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      right: 14px;
+      z-index: 60;
+      background: #1f2937;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      transform: translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .spin { animation: spin 0.9s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 18h20v2H2z"/>
+          <path d="M3 16L2 7l5 4 5-6 5 6 5-4-1 9z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Swing <span>Raja</span></div>
+        <div id="status-pill" class="status-pill demo">
+          <span class="status-dot"></span>
+          <span id="status-text">DEMO EOD</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop 2-Tab Segmented Bar -->
+    <nav class="desktop-tabs" aria-label="Main Tabs">
+      <button data-tab="patterns" class="active" onclick="switchTab('patterns')">Patterns</button>
+      <button data-tab="returns" onclick="switchTab('returns')">Returns</button>
+    </nav>
+
+    <!-- Compact Icon-Only Refresh/Sync Button -->
+    <button class="sync-btn" onclick="syncEOD(true)" title="Refresh NSE EOD Data" aria-label="Refresh NSE EOD Data">
+      <svg id="sync-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+        <path d="M3 3v5h5"/>
+        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+        <path d="M16 16h5v5"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="container">
+
+    <!-- ==================== TAB 1: PATTERNS ==================== -->
+    <section id="tab-patterns">
+      <div class="sticky-bar">
+        <div class="bar-row">
+          <input id="pat-search" class="input" type="text" placeholder="Search symbol or company..." style="flex:1; min-width:150px; max-width:260px;" oninput="resetAndRenderPatterns()" />
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <select id="pat-sort" class="select" style="padding:6px 9px; font-size:12px;" onchange="resetAndRenderPatterns()">
+              <option value="score">Score</option>
+              <option value="chg">Change %</option>
+              <option value="rvol">RVOL</option>
+              <option value="sym">Symbol A-Z</option>
+            </select>
+            <div class="seg-group" title="Candle Style">
+              <button id="tog-std" class="seg-btn active" onclick="setCandleMode(false)">Candles</button>
+              <button id="tog-ha" class="seg-btn" onclick="setCandleMode(true)">Heikin Ashi</button>
+            </div>
+            <button id="tog-mas" class="toggle-btn on" onclick="toggleMAs()">MAs</button>
+            <button id="tog-zones" class="toggle-btn on" onclick="toggleZones()">Pivot/VCP</button>
+          </div>
+        </div>
+        <div id="pat-chips" class="chips no-scrollbar"></div>
+      </div>
+
+      <div id="pat-feed" class="chart-feed"></div>
+      <div id="pat-sentinel" class="sentinel hidden">Loading more charts...</div>
+    </section>
+
+    <!-- ==================== TAB 2: RETURNS ==================== -->
+    <section id="tab-returns" class="hidden">
+      <div class="builder-card">
+        <!-- Quick Presets + Watchlist Chip -->
+        <div class="chips no-scrollbar">
+          <button id="ret-wl-chip" class="chip chip-wl" onclick="toggleWatchlistOnly()">★ Watchlist <span id="ret-wl-cnt" class="chip-cnt">0</span></button>
+          <button class="chip" onclick="applyPreset(10, 1, 'weeks')">10%+ in 1W</button>
+          <button class="chip" onclick="applyPreset(20, 1, 'months')">20%+ in 1M</button>
+          <button class="chip active" onclick="applyPreset(30, 3, 'months')">30%+ in 3M</button>
+          <button class="chip" onclick="applyPreset(50, 6, 'months')">50%+ in 6M</button>
+          <button class="chip" onclick="applyPreset(100, 1, 'years')">100%+ in 1Y</button>
+        </div>
+
+        <!-- Multi-Rule Builder -->
+        <div id="ret-rules" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+        <!-- Builder Footer -->
+        <div class="bar-row">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-gold" onclick="addReturnRule()">+ Add Rule</button>
+            <input id="ret-search" class="input" type="text" placeholder="Search symbol..." style="width:140px; padding:6px 10px; font-size:12px;" oninput="resetAndRenderReturns()" />
+            <span id="ret-match-count" class="mono text-muted" style="font-size:12px;">0 matches</span>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <select id="ret-sort" class="select" style="padding:6px 10px; font-size:12px;" onchange="resetAndRenderReturns()">
+              <option value="ret_desc">Return % (High)</option>
+              <option value="ret_asc">Return % (Low)</option>
+              <option value="rvol">RVOL (High)</option>
+              <option value="chg">Day Chg %</option>
+              <option value="sym">Symbol (A-Z)</option>
+            </select>
+            <div class="seg-group">
+              <button id="ret-view-charts" class="seg-btn active-gold" onclick="setReturnsViewMode('charts')">Charts</button>
+              <button id="ret-view-table" class="seg-btn" onclick="setReturnsViewMode('table')">Table</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Feed -->
+      <div id="ret-feed" class="chart-feed"></div>
+      <div id="ret-sentinel" class="sentinel hidden">Loading more charts...</div>
+
+      <!-- Compact Sortable Table -->
+      <div id="ret-table-wrap" class="table-wrap hidden">
+        <table>
+          <thead>
+            <tr>
+              <th>★</th>
+              <th>Symbol</th>
+              <th>Close (₹)</th>
+              <th id="ret-col-custom">Return %</th>
+              <th>1M %</th>
+              <th>3M %</th>
+              <th>6M %</th>
+              <th>RVOL</th>
+              <th>Patterns</th>
+            </tr>
+          </thead>
+          <tbody id="ret-table-body" class="mono"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+  <nav class="bottom-nav" aria-label="Mobile Navigation">
+    <button data-tab="patterns" class="active" onclick="switchTab('patterns')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5v4"/><rect width="4" height="6" x="7" y="9" rx="1"/><path d="M9 15v2"/><path d="M17 3v2"/><rect width="4" height="8" x="15" y="5" rx="1"/><path d="M17 13v3"/><path d="M3 3v18h18"/></svg>
+      <span>Patterns</span>
+    </button>
+    <button data-tab="returns" onclick="switchTab('returns')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      <span>Returns</span>
+    </button>
+  </nav>
+
+  <!-- ==================== FULLSCREEN INSPECT MODAL ==================== -->
+  <div id="inspect-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeInspectModal()">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button id="ins-star" class="star-btn" onclick="toggleStarFromModal()" title="Toggle Watchlist">☆</button>
+            <strong id="ins-sym" style="font-size:18px;">TRENT</strong>
+            <span id="ins-price" class="mono" style="font-size:15px; font-weight:700;">₹0.00</span>
+            <span id="ins-chg" class="mono" style="font-size:13px; font-weight:700;">+0.00%</span>
+            <span id="ins-stage" class="badge b-vcp mono">Stage 2: 5/5</span>
+            <span id="ins-atr" class="badge b-muted mono">ATR 0%</span>
+          </div>
+          <div id="ins-name" class="text-dim" style="font-size:11px; margin-top:2px;">Company Name</div>
+          <div id="ins-hud" class="mono text-muted" style="font-size:11px; margin-top:4px;">Touch or hover chart for OHLCV &amp; EMAs</div>
+        </div>
+        <button class="close-btn" onclick="closeInspectModal()" aria-label="Close">✕</button>
+      </div>
+
+      <div id="ins-tags" class="card-tags"></div>
+
+      <div class="inspect-canvas-wrap" id="ins-canvas-wrap">
+        <canvas id="ins-canvas"></canvas>
+      </div>
+
+      <div id="ins-breakdown" class="breakdown-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="toast">Synced</div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. PWA MANIFEST & ZERO-DEPENDENCY INDEXEDDB CACHE (10MB+ READY)
+    // =========================================================================
+    function initPWA() {
+      const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23facc15'/%3E%3Cpath d='M32 138h128v16H32zM38 124L30 62l34 26 32-42 32 42 34-26-8 62z' fill='%23090d16'/%3E%3C/svg%3E";
+      const manifest = {
+        name: "Swing Raja",
+        short_name: "Swing Raja",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#090d16",
+        theme_color: "#090d16",
+        icons: [
+          { src: iconSvg, sizes: "192x192", type: "image/svg+xml" },
+          { src: iconSvg, sizes: "512x512", type: "image/svg+xml" }
+        ]
+      };
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(link);
+    }
+
+    const IDB = {
+      dbName: "swing_raja_db",
+      storeName: "eod_cache",
+      open() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(this.dbName, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(this.storeName)) {
+              req.result.createObjectStore(this.storeName);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async get(key) {
+        try {
+          const db = await this.open();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, "readonly");
+            const req = tx.objectStore(this.storeName).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        } catch { return null; }
+      },
+      async set(key, val) {
+        try {
+          const db = await this.open();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, "readwrite");
+            const req = tx.objectStore(this.storeName).put(val, key);
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => reject(req.error);
+          });
+        } catch { return false; }
+      }
+    };
+
+    // =========================================================================
+    // 2. STATE, WATCHLIST OVERRIDES & HELPERS
+    // =========================================================================
+    const WL_ADD_KEY = "swingraja_wl_add";
+    const WL_REM_KEY = "swingraja_wl_rem";
+
+    let wlAdd = new Set(JSON.parse(localStorage.getItem(WL_ADD_KEY) || "[]"));
+    let wlRem = new Set(JSON.parse(localStorage.getItem(WL_REM_KEY) || "[]"));
+
+    let stocks = [];
+    let currentTab = "patterns";
+    let watchlistOnly = false;
+    let activePattern = "All";
+    let chartPrefs = { heikinAshi: false, showMAs: true, showZones: true, lookback: 90 };
+    let returnsViewMode = "charts";
+    let returnRules = [{ id: 1, cond: ">=", val: 30, maxVal: 60, period: 3, unit: "months" }];
+    let inspectState = { stock: null, hoverIdx: -1, highlightDays: null };
+
+    // Chunked infinite scroll state (20 cards per batch for 60fps on 2,000+ stocks)
+    const CHUNK_SIZE = 20;
+    let patFiltered = [];
+    let patRendered = 0;
+    let retFiltered = [];
+    let retRendered = 0;
+    let retPrimaryLbl = "3M";
+    let retPrimaryDays = 63;
+
+    let canvasObserver = null;
+    let patSentinelObs = null;
+    let retSentinelObs = null;
+
+    const fmtINR = (n) => "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtVol = (v) => v >= 1e7 ? (v / 1e7).toFixed(2) + "Cr" : v >= 1e5 ? (v / 1e5).toFixed(2) + "L" : (v / 1e3).toFixed(1) + "K";
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function isStockWatchlisted(s) {
+      if (wlAdd.has(s.symbol)) return true;
+      if (wlRem.has(s.symbol)) return false;
+      return s.baseWatchlist;
+    }
+
+    function persistWatchlistOverrides() {
+      localStorage.setItem(WL_ADD_KEY, JSON.stringify([...wlAdd]));
+      localStorage.setItem(WL_REM_KEY, JSON.stringify([...wlRem]));
+    }
+
+    function toggleStockStar(sym, event) {
+      if (event) event.stopPropagation();
+      const s = stocks.find(x => x.symbol === sym);
+      if (!s) return;
+
+      const currentlyStarred = isStockWatchlisted(s);
+      if (currentlyStarred) {
+        wlAdd.delete(sym);
+        if (s.baseWatchlist) wlRem.add(sym);
+        showToast(`Removed ${sym} from Watchlist`);
+      } else {
+        wlRem.delete(sym);
+        if (!s.baseWatchlist) wlAdd.add(sym);
+        showToast(`Added ${sym} to Watchlist`);
+      }
+      persistWatchlistOverrides();
+      updateWatchlistCounts();
+
+      // Update visible star buttons without forcing full scroll reset unless watchlistOnly is active
+      if (watchlistOnly) {
+        if (currentTab === "patterns") resetAndRenderPatterns();
+        else resetAndRenderReturns();
+      } else {
+        document.querySelectorAll(`.star-btn[data-sym="${sym}"]`).forEach(btn => {
+          const now = isStockWatchlisted(s);
+          btn.textContent = now ? "★" : "☆";
+          btn.classList.toggle("starred", now);
+          const card = btn.closest(".chart-card");
+          if (card) card.classList.toggle("is-wl", now);
+        });
+      }
+
+      if (inspectState.stock && inspectState.stock.symbol === sym) {
+        const btn = document.getElementById("ins-star");
+        const now = isStockWatchlisted(s);
+        btn.textContent = now ? "★" : "☆";
+        btn.classList.toggle("starred", now);
+      }
+    }
+
+    function toggleStarFromModal() {
+      if (inspectState.stock) toggleStockStar(inspectState.stock.symbol);
+    }
+
+    function toggleWatchlistOnly() {
+      watchlistOnly = !watchlistOnly;
+      updateWatchlistCounts();
+      if (currentTab === "patterns") resetAndRenderPatterns();
+      else resetAndRenderReturns();
+    }
+
+    function updateWatchlistCounts() {
+      const cnt = stocks.filter(isStockWatchlisted).length;
+      const retChip = document.getElementById("ret-wl-chip");
+      const retCnt = document.getElementById("ret-wl-cnt");
+      if (retChip) retChip.classList.toggle("active", watchlistOnly);
+      if (retCnt) retCnt.textContent = cnt;
+      renderPatternChips();
+    }
+
+    // =========================================================================
+    // 3. BUILT-IN 260-DAY REALISTIC 18-STOCK NSE DEMO DATASET
+    // =========================================================================
+    const DEMO_UNIVERSE = [
+      { sym: "TRENT",      name: "Trent Ltd",                  wl: true,  base: 3100, vol: 1200000,  shape: "vcp",      drift: 0.0038 },
+      { sym: "BEL",        name: "Bharat Electronics Ltd",     wl: true,  base: 165,  vol: 19500000, shape: "breakout", drift: 0.0033 },
+      { sym: "HAL",        name: "Hindustan Aeronautics Ltd",  wl: true,  base: 2450, vol: 2700000,  shape: "vcp",      drift: 0.0030 },
+      { sym: "DIXON",      name: "Dixon Technologies Ltd",     wl: true,  base: 6400, vol: 610000,   shape: "breakout", drift: 0.0042 },
+      { sym: "TITAN",      name: "Titan Company Ltd",          wl: true,  base: 3100, vol: 1550000,  shape: "pocket",   drift: 0.0014 },
+      { sym: "RELIANCE",   name: "Reliance Industries Ltd",    wl: true,  base: 2550, vol: 7400000,  shape: "vdu",      drift: 0.0013 },
+      { sym: "TATAMOTORS", name: "Tata Motors Ltd",            wl: true,  base: 720,  vol: 13000000, shape: "flag",     drift: 0.0022 },
+      { sym: "PERSISTENT", name: "Persistent Systems Ltd",     wl: true,  base: 3150, vol: 910000,   shape: "pocket",   drift: 0.0028 },
+      { sym: "POLYCAB",    name: "Polycab India Ltd",          wl: true,  base: 4600, vol: 800000,   shape: "vdu",      drift: 0.0021 },
+      { sym: "SUZLON",     name: "Suzlon Energy Ltd",          wl: true,  base: 36,   vol: 54000000, shape: "flag",     drift: 0.0036 },
+      { sym: "CHOLAFIN",   name: "Cholamandalam Inv & Fin",    wl: false, base: 1050, vol: 2300000,  shape: "pocket",   drift: 0.0019 },
+      { sym: "CUMMINSIND", name: "Cummins India Ltd",          wl: false, base: 2150, vol: 760000,   shape: "breakout", drift: 0.0031 },
+      { sym: "INDHOTEL",   name: "Indian Hotels Company Ltd",  wl: false, base: 460,  vol: 3300000,  shape: "vcp",      drift: 0.0027 },
+      { sym: "SUNPHARMA",  name: "Sun Pharmaceutical Ind.",    wl: false, base: 1280, vol: 2100000,  shape: "vdu",      drift: 0.0023 },
+      { sym: "BAJFINANCE", name: "Bajaj Finance Ltd",          wl: false, base: 6500, vol: 1450000,  shape: "vdu",      drift: 0.0013 },
+      { sym: "ZOMATO",     name: "Zomato Ltd",                 wl: false, base: 125,  vol: 47000000, shape: "flag",     drift: 0.0039 },
+      { sym: "MAZDOCK",    name: "Mazagon Dock Shipbuilders",  wl: false, base: 1950, vol: 1900000,  shape: "breakout", drift: 0.0044 },
+      { sym: "COCHINSHIP", name: "Cochin Shipyard Ltd",        wl: false, base: 1120, vol: 2600000,  shape: "vcp",      drift: 0.0041 }
+    ];
+
+    function seeded(seed) {
+      let s = seed % 2147483647;
+      return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    }
+
+    function genDates(n) {
+      const arr = [], d = new Date();
+      while (arr.length < n) {
+        if (d.getDay() !== 0 && d.getDay() !== 6) arr.unshift(d.toISOString().slice(0, 10));
+        d.setDate(d.getDate() - 1);
+      }
+      return arr;
+    }
+
+    function buildDemoDataset() {
+      const dates = genDates(260);
+      return DEMO_UNIVERSE.map((cfg, idx) => {
+        const rand = seeded((idx + 9) * 8191);
+        const bars = [];
+        let p = cfg.base, piv = p;
+
+        for (let i = 0; i < 260; i++) {
+          let o = p, c = p, h = p, l = p, v = cfg.vol * (0.8 + rand() * 0.45);
+          if (i < 200) {
+            const wave = Math.sin(i / 18) * 0.0024;
+            const dr = cfg.drift + wave + (rand() - 0.48) * 0.015;
+            c = Math.max(5, o * (1 + dr));
+            h = Math.max(o, c) * (1 + rand() * 0.01);
+            l = Math.min(o, c) * (1 - rand() * 0.01);
+          } else {
+            const t = i - 200;
+            if (t === 0) piv = p * 1.02;
+            if (cfg.shape === "vcp") {
+              let m = 1;
+              if (t < 14) m = 1 - (t / 14) * 0.16;
+              else if (t < 28) m = 0.84 + ((t - 14) / 14) * 0.155;
+              else if (t < 37) m = 0.995 - ((t - 28) / 9) * 0.08;
+              else if (t < 47) m = 0.915 + ((t - 37) / 10) * 0.08;
+              else if (t < 54) m = 0.995 - ((t - 47) / 7) * 0.032;
+              else m = 0.963 + ((t - 54) / 5) * 0.03;
+              c = piv * m * (1 + (rand() - 0.5) * 0.004);
+              const sp = t >= 47 ? 0.004 : t >= 28 ? 0.008 : 0.012;
+              h = Math.max(o, c) * (1 + rand() * sp);
+              l = Math.min(o, c) * (1 - rand() * sp);
+              v = cfg.vol * (t >= 50 ? 0.4 + rand() * 0.16 : t >= 28 ? 0.72 + rand() * 0.2 : 1.05 + rand() * 0.3);
+            } else if (cfg.shape === "breakout") {
+              if (t < 59) {
+                c = piv * (0.94 + Math.sin(t / 7) * 0.035 + (rand() - 0.5) * 0.006);
+                h = Math.min(piv * 0.996, Math.max(o, c) * (1 + rand() * 0.006));
+                l = Math.min(o, c) * (1 - rand() * 0.006);
+                v = cfg.vol * (0.72 + rand() * 0.26);
+              } else {
+                o = piv * 0.995; l = piv * 0.991; c = piv * 1.052; h = piv * 1.058;
+                v = cfg.vol * (2.2 + rand() * 0.6);
+              }
+            } else if (cfg.shape === "pocket") {
+              const dr = t < 50 ? 0.0022 : t < 59 ? -0.0038 : 0.028;
+              c = o * (1 + dr + (rand() - 0.5) * 0.004);
+              h = Math.max(o, c) * (1 + rand() * 0.005);
+              l = Math.min(o, c) * (1 - rand() * 0.005);
+              if (t >= 49 && t < 59) v = cfg.vol * (c < o ? 0.5 + rand() * 0.2 : 0.68 + rand() * 0.2);
+              else if (t === 59) { l = o * 0.994; c = o * 1.029; h = c * 1.004; v = cfg.vol * 1.78; }
+            } else if (cfg.shape === "vdu") {
+              if (t < 55) {
+                c = o * (1 + 0.0022 + (rand() - 0.48) * 0.01);
+                h = Math.max(o, c) * 1.007; l = Math.min(o, c) * 0.993;
+              } else {
+                c = o * (1 + (rand() - 0.5) * 0.003);
+                h = Math.max(o, c) * 1.003; l = Math.min(o, c) * 0.997;
+                v = cfg.vol * (0.42 + rand() * 0.16);
+              }
+            } else {
+              if (t < 38) { c = o * (1 + 0.001 + (rand() - 0.5) * 0.009); h = Math.max(o, c) * 1.006; l = Math.min(o, c) * 0.994; }
+              else if (t < 53) { c = o * (1 + 0.013); h = c * 1.004; l = o * 0.996; v = cfg.vol * 1.55; }
+              else { c = o * (1 - 0.0042); h = Math.max(o, c) * 1.003; l = Math.min(o, c) * 0.997; v = cfg.vol * 0.55; }
+            }
+          }
+          bars.push({
+            d: dates[i],
+            o: +o.toFixed(2),
+            h: +Math.max(o, c, h).toFixed(2),
+            l: +Math.min(o, c, l).toFixed(2),
+            c: +c.toFixed(2),
+            v: Math.round(v)
+          });
+          p = c;
+        }
+        return { symbol: cfg.sym, name: cfg.name, sector: cfg.wl ? "Watchlist" : "NSE", watchlist: cfg.wl, data: bars };
+      });
+    }
+
+    // =========================================================================
+    // 4. AUTOMATIC EOD DATA FETCHER & INDEXEDDB OFFLINE CACHE
+    // =========================================================================
+    function normalizeBar(b) {
+      if (Array.isArray(b)) return { d: String(b[0]), o: +b[1], h: +b[2], l: +b[3], c: +b[4], v: +b[5] };
+      return {
+        d: b.d || b.date || "",
+        o: Number(b.o ?? b.open),
+        h: Number(b.h ?? b.high),
+        l: Number(b.l ?? b.low),
+        c: Number(b.c ?? b.close),
+        v: Number(b.v ?? b.volume ?? 0)
+      };
+    }
+
+    function normalizeStocksPayload(json) {
+      const rawList = Array.isArray(json) ? json : (json.stocks || []);
+      const normalized = [];
+      for (const s of rawList) {
+        const rawBars = s.data || s.candles || s.bars || [];
+        if (rawBars.length < 30) continue;
+        const bars = rawBars.map(normalizeBar).filter(x => !isNaN(x.c));
+        if (bars.length < 30) continue;
+        normalized.push({
+          symbol: String(s.symbol || "NSE").trim().toUpperCase(),
+          name: String(s.name || s.symbol || "NSE").trim(),
+          sector: String(s.sector || "NSE").trim(),
+          baseWatchlist: s.watchlist === true || String(s.sector || "").toLowerCase() === "watchlist",
+          bars
+        });
+      }
+      const tradingDate = json.updated_at || json.tradingDate || (normalized[0] ? normalized[0].bars[normalized[0].bars.length - 1].d : "");
+      return { tradingDate, stocks: normalized };
+    }
+
+    async function syncEOD(manual = false) {
+      const svg = document.getElementById("sync-svg");
+      svg.classList.add("spin");
+
+      try {
+        const res = await fetch(`./data/eod_data.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const json = await res.json();
+        const parsed = normalizeStocksPayload(json);
+        if (!parsed.stocks.length) throw new Error("Empty stock list");
+
+        await IDB.set("latest_eod", parsed);
+        applyDataset(parsed.stocks, "live", parsed.tradingDate);
+        if (manual) showToast(`Synced ${parsed.stocks.length} NSE stocks (${parsed.tradingDate})`);
+      } catch {
+        const cached = !manual ? await IDB.get("latest_eod") : null;
+        if (cached && cached.stocks && cached.stocks.length) {
+          applyDataset(cached.stocks, "live", cached.tradingDate);
+        } else {
+          const demo = normalizeStocksPayload({ stocks: buildDemoDataset() });
+          applyDataset(demo.stocks, "demo", "");
+          if (manual) showToast("Live EOD unavailable — showing DEMO EOD");
+        }
+      } finally {
+        svg.classList.remove("spin");
+      }
+    }
+
+    function applyDataset(rawStocks, mode, tradingDate) {
+      stocks = rawStocks.map(analyzeStock);
+      const pill = document.getElementById("status-pill");
+      const txt = document.getElementById("status-text");
+      if (mode === "live") {
+        pill.className = "status-pill live";
+        txt.textContent = `LIVE EOD • ${tradingDate}`;
+      } else {
+        pill.className = "status-pill demo";
+        txt.textContent = "DEMO EOD";
+      }
+      updateWatchlistCounts();
+      resetAndRenderPatterns();
+      resetAndRenderReturns();
+    }
+
+    // =========================================================================
+    // 5. ALGORITHMIC EOD PATTERN ENGINE
+    // =========================================================================
+    function calcEMA(vals, p) {
+      const k = 2 / (p + 1), out = new Array(vals.length);
+      out[0] = vals[0];
+      for (let i = 1; i < vals.length; i++) out[i] = +(vals[i] * k + out[i - 1] * (1 - k)).toFixed(2);
+      return out;
+    }
+
+    function calcSMA(vals, p) {
+      const out = new Array(vals.length);
+      let sum = 0;
+      for (let i = 0; i < vals.length; i++) {
+        sum += vals[i];
+        if (i >= p) sum -= vals[i - p];
+        out[i] = +(sum / Math.min(i + 1, p)).toFixed(2);
+      }
+      return out;
+    }
+
+    function calcATR14(bars) {
+      const n = bars.length, start = Math.max(1, n - 14);
+      let sum = 0, cnt = 0;
+      for (let i = start; i < n; i++) {
+        const b = bars[i], pc = bars[i - 1].c;
+        sum += Math.max(b.h - b.l, Math.abs(b.h - pc), Math.abs(b.l - pc));
+        cnt++;
+      }
+      return cnt ? sum / cnt : (bars[n - 1].h - bars[n - 1].l);
+    }
+
+    function calcPeriodReturn(bars, tradingDays) {
+      const n = bars.length;
+      if (n < 2) return 0;
+      const idx = Math.max(0, n - 1 - tradingDays);
+      const startC = bars[idx].c;
+      const endC = bars[n - 1].c;
+      return startC > 0 ? +(((endC - startC) / startC) * 100).toFixed(2) : 0;
+    }
+
+    function analyzeStock(raw) {
+      const bars = raw.bars, n = bars.length;
+      const closes = new Array(n), vols = new Array(n);
+      for (let i = 0; i < n; i++) { closes[i] = bars[i].c; vols[i] = bars[i].v; }
+
+      const ema10 = calcEMA(closes, 10);
+      const ema20 = calcEMA(closes, 20);
+      const ema50 = calcEMA(closes, 50);
+      const sma150 = calcSMA(closes, Math.min(150, n));
+      const sma200 = calcSMA(closes, Math.min(200, n));
+      const volAvg50 = calcSMA(vols, Math.min(50, n));
+
+      const last = bars[n - 1], prev = bars[n - 2];
+      const chgPct = +(((last.c - prev.c) / prev.c) * 100).toFixed(2);
+      const rvol = +(last.v / Math.max(1, volAvg50[n - 1])).toFixed(2);
+      const atr14 = calcATR14(bars);
+      const atrPct = +((atr14 / last.c) * 100).toFixed(2);
+
+      // 52W High/Low
+      let hi52 = -Infinity, lo52 = Infinity;
+      for (let i = Math.max(0, n - 252); i < n; i++) {
+        if (bars[i].h > hi52) hi52 = bars[i].h;
+        if (bars[i].l < lo52) lo52 = bars[i].l;
+      }
+
+      // Stage 2 Trend Template (0/5 to 5/5)
+      let stage2 = 0;
+      if (last.c > ema50[n - 1]) stage2++;
+      if (ema50[n - 1] > sma150[n - 1]) stage2++;
+      if (sma150[n - 1] > sma200[n - 1]) stage2++;
+      if (sma200[n - 1] > sma200[Math.max(0, n - 21)]) stage2++;
+      if (last.c >= hi52 * 0.75) stage2++;
+
+      let priorHigh = 0;
+      for (let i = Math.max(0, n - 26); i < n - 1; i++) if (bars[i].h > priorHigh) priorHigh = bars[i].h;
+      let pivot = +priorHigh.toFixed(2);
+
+      const patterns = [];
+      const tagLabels = [];
+      const breakdown = [];
+      let vcp = null;
+
+      // 1. VCP (T1 > T2 > T3 progressively tighter pullbacks)
+      if (n >= 60 && last.c > ema50[n - 1]) {
+        const pull = (s, e) => {
+          let hi = -Infinity, lo = Infinity;
+          for (let i = s; i < e; i++) { if (bars[i].h > hi) hi = bars[i].h; if (bars[i].l < lo) lo = bars[i].l; }
+          return { hi, lo, pct: Math.round(((hi - lo) / hi) * 100) };
+        };
+        const t1 = pull(n - 60, n - 30);
+        const t2 = pull(n - 30, n - 10);
+        const t3 = pull(n - 10, n);
+        const vcpPiv = Math.max(t1.hi, t2.hi, t3.hi);
+        const nearPiv = ((vcpPiv - last.c) / vcpPiv) * 100 <= 6.5;
+        if (t1.pct > t2.pct && t2.pct > t3.pct && t3.pct <= 9 && nearPiv) {
+          const tightness = Math.min(99, Math.max(50, 100 - t3.pct * 4));
+          patterns.push("VCP");
+          pivot = +vcpPiv.toFixed(2);
+          vcp = {
+            pivot, tightness,
+            zones: [
+              { lbl: "T1", s: n - 60, e: n - 31, pct: t1.pct, hi: t1.hi, lo: t1.lo },
+              { lbl: "T2", s: n - 30, e: n - 11, pct: t2.pct, hi: t2.hi, lo: t2.lo },
+              { lbl: "T3", s: n - 10, e: n - 1,  pct: t3.pct, hi: t3.hi, lo: t3.lo }
+            ]
+          };
+          tagLabels.push({ type: "VCP", text: `VCP ${t1.pct}%→${t2.pct}%→${t3.pct}%` });
+          breakdown.push({ title: `VCP Contraction (Tightness ${tightness}/100)`, detail: `T1 -${t1.pct}% → T2 -${t2.pct}% → T3 -${t3.pct}% coiling under ₹${pivot} pivot.` });
+        }
+      }
+
+      // 2. Breakout (20-50D high + RVOL >= 1.5x)
+      if (last.c > priorHigh && rvol >= 1.5) {
+        patterns.push("Breakout");
+        tagLabels.push({ type: "Breakout", text: `Breakout (${rvol}x)` });
+        breakdown.push({ title: "High-Volume Breakout", detail: `Closed at ₹${last.c} above pivot ₹${priorHigh.toFixed(1)} on ${rvol}x RVOL.` });
+      }
+
+      // 3. Pocket Pivot
+      let maxDownVol = 0;
+      for (let i = Math.max(1, n - 11); i < n - 1; i++) {
+        if (bars[i].c < bars[i - 1].c || bars[i].c < bars[i].o) {
+          if (bars[i].v > maxDownVol) maxDownVol = bars[i].v;
+        }
+      }
+      const nearMA = [ema10[n - 1], ema20[n - 1], ema50[n - 1]].some(m => Math.abs(last.l - m) / m <= 0.025 || Math.abs(last.c - m) / m <= 0.025);
+      if (last.c > prev.c && maxDownVol > 0 && last.v > maxDownVol && nearMA) {
+        patterns.push("Pocket Pivot");
+        tagLabels.push({ type: "Pocket Pivot", text: "Pocket Pivot" });
+        breakdown.push({ title: "Pocket Pivot", detail: `Up-day volume (${fmtVol(last.v)}) exceeded highest 10D down-volume (${fmtVol(maxDownVol)}) near 10/20/50 EMA.` });
+      }
+
+      // 4. Tight / VDU
+      let cHi = -Infinity, cLo = Infinity;
+      for (let i = Math.max(0, n - 4); i < n; i++) { if (bars[i].c > cHi) cHi = bars[i].c; if (bars[i].c < cLo) cLo = bars[i].c; }
+      const tightPct = ((cHi - cLo) / cLo) * 100;
+      if (tightPct < 3.5 && rvol < 0.75) {
+        patterns.push("Tight/VDU");
+        tagLabels.push({ type: "Tight/VDU", text: `VDU (${rvol}x)` });
+        breakdown.push({ title: "Tight / Volume Dry-Up", detail: `4-day close spread is ${tightPct.toFixed(1)}% with dry volume (${rvol}x 50D avg).` });
+      }
+
+      // 5. Bull Flag
+      if (n >= 25) {
+        let poleLo = Infinity, poleHi = -Infinity, flagLo = Infinity;
+        for (let i = n - 22; i < n - 7; i++) { if (bars[i].l < poleLo) poleLo = bars[i].l; if (bars[i].h > poleHi) poleHi = bars[i].h; }
+        for (let i = n - 7; i < n; i++) { if (bars[i].l < flagLo) flagLo = bars[i].l; }
+        const imp = ((poleHi - poleLo) / poleLo) * 100;
+        const drop = ((poleHi - flagLo) / poleHi) * 100;
+        if (imp >= 12 && drop > 0.3 && drop <= 8.5) {
+          patterns.push("Bull Flag");
+          tagLabels.push({ type: "Bull Flag", text: `Bull Flag (+${Math.round(imp)}%)` });
+          breakdown.push({ title: "Bull Flag", detail: `Strong +${imp.toFixed(1)}% prior impulse followed by orderly -${drop.toFixed(1)}% flag.` });
+        }
+      }
+
+      const score = patterns.length * 30 + stage2 * 10 + (rvol >= 1.5 ? 10 : 0);
+
+      return {
+        symbol: raw.symbol, name: raw.name, sector: raw.sector, baseWatchlist: raw.baseWatchlist,
+        bars, ema10, ema20, ema50, sma200, volAvg50,
+        close: last.c, chgPct, rvol, atrPct, stage2, pivot, patterns, tagLabels, breakdown, vcp, score,
+        ret1W: calcPeriodReturn(bars, 5),
+        ret1M: calcPeriodReturn(bars, 21),
+        ret3M: calcPeriodReturn(bars, 63),
+        ret6M: calcPeriodReturn(bars, 126),
+        ret1Y: calcPeriodReturn(bars, 252)
+      };
+    }
+
+    // =========================================================================
+    // 6. HIGH-DPI HTML5 CANVAS RENDERER (LAZY RENDERED)
+    // =========================================================================
+    function toHeikinAshi(bars) {
+      const ha = new Array(bars.length);
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i], c = (b.o + b.h + b.l + b.c) / 4;
+        const o = i === 0 ? (b.o + b.c) / 2 : (ha[i - 1].o + ha[i - 1].c) / 2;
+        ha[i] = { ...b, o, c, h: Math.max(b.h, o, c), l: Math.min(b.l, o, c) };
+      }
+      return ha;
+    }
+
+    function drawStockCanvas(canvas, stock, opts = {}) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      if (w <= 0 || h <= 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = "#070b13";
+      ctx.fillRect(0, 0, w, h);
+
+      const n = stock.bars.length;
+      const desiredLB = opts.highlightDays ? Math.max(chartPrefs.lookback, opts.highlightDays + 15) : chartPrefs.lookback;
+      const viewN = Math.min(desiredLB, n);
+      const off = n - viewN;
+      const slice = stock.bars.slice(off);
+      const disp = chartPrefs.heikinAshi ? toHeikinAshi(slice) : slice;
+
+      const pad = { t: 14, r: 52, b: 18, l: 6 };
+      const plotW = w - pad.l - pad.r;
+      const totalH = h - pad.t - pad.b;
+      const priceH = totalH * 0.74;
+      const volTop = pad.t + priceH + 8;
+      const volH = totalH * 0.22;
+
+      let minP = Infinity, maxP = -Infinity, maxV = 1;
+      for (let i = 0; i < viewN; i++) {
+        const b = disp[i];
+        if (b.l < minP) minP = b.l;
+        if (b.h > maxP) maxP = b.h;
+        if (chartPrefs.showMAs) {
+          const e50 = stock.ema50[off + i];
+          if (e50 < minP) minP = e50;
+          if (e50 > maxP) maxP = e50;
+        }
+        if (b.v > maxV) maxV = b.v;
+      }
+      if (chartPrefs.showZones && (stock.patterns.includes("VCP") || stock.patterns.includes("Breakout"))) {
+        if (stock.pivot > maxP) maxP = stock.pivot;
+      }
+      const rng = (maxP - minP) || 1;
+      minP -= rng * 0.06;
+      maxP += rng * 0.06;
+
+      const xFor = i => pad.l + (i + 0.5) * (plotW / viewN);
+      const yFor = p => pad.t + ((maxP - p) / (maxP - minP)) * priceH;
+
+      // Grid & Price Axis
+      ctx.strokeStyle = "#162033";
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px monospace";
+      ctx.textAlign = "left";
+      for (let g = 0; g <= 3; g++) {
+        const y = pad.t + (priceH / 3) * g;
+        const pv = maxP - ((maxP - minP) / 3) * g;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillText(pv.toFixed(0), w - pad.r + 5, y + 3);
+      }
+
+      // Highlight Return Lookback Window (Returns Tab)
+      if (opts.highlightDays) {
+        const startGlobal = Math.max(0, n - 1 - opts.highlightDays);
+        const startLocal = Math.max(0, startGlobal - off);
+        const sx = xFor(startLocal), ex = xFor(viewN - 1);
+        ctx.fillStyle = "rgba(16, 185, 129, 0.09)";
+        ctx.fillRect(sx, pad.t, ex - sx, priceH);
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(52, 211, 153, 0.55)";
+        ctx.beginPath(); ctx.moveTo(sx, pad.t); ctx.lineTo(sx, pad.t + priceH); ctx.stroke();
+        ctx.restore();
+      }
+
+      // VCP Contraction Zones
+      if (chartPrefs.showZones && stock.vcp) {
+        stock.vcp.zones.forEach(z => {
+          const si = Math.max(0, z.s - off), ei = Math.min(viewN - 1, z.e - off);
+          if (ei > si) {
+            const x1 = xFor(si), x2 = xFor(ei), y1 = yFor(z.hi), y2 = yFor(z.lo);
+            ctx.fillStyle = "rgba(250, 204, 21, 0.08)";
+            ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+            ctx.strokeStyle = "rgba(250, 204, 21, 0.42)";
+            ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+          }
+        });
+      }
+
+      // Candles
+      const bw = Math.max(2, (plotW / viewN) * 0.62);
+      for (let i = 0; i < viewN; i++) {
+        const b = disp[i], x = xFor(i), col = b.c >= b.o ? "#34d399" : "#fb7185";
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(x, yFor(b.h)); ctx.lineTo(x, yFor(b.l)); ctx.stroke();
+        const yo = yFor(b.o), yc = yFor(b.c);
+        ctx.fillRect(x - bw / 2, Math.min(yo, yc), bw, Math.max(1.5, Math.abs(yc - yo)));
+      }
+
+      // Moving Averages
+      if (chartPrefs.showMAs) {
+        const drawLine = (arr, col, lw = 1.2, dash = []) => {
+          ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+          for (let i = 0; i < viewN; i++) {
+            const x = xFor(i), y = yFor(arr[off + i]);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke(); ctx.restore();
+        };
+        drawLine(stock.ema10, "#22d3ee", 1.1);
+        drawLine(stock.ema20, "#f59e0b", 1.3);
+        drawLine(stock.ema50, "#818cf8", 1.4);
+        drawLine(stock.sma200, "#64748b", 1.2, [4, 3]);
+      }
+
+      // Pivot Resistance Line
+      if (chartPrefs.showZones && (stock.patterns.includes("VCP") || stock.patterns.includes("Breakout"))) {
+        const py = yFor(stock.pivot);
+        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "#34d399"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(w - pad.r, py); ctx.stroke();
+        ctx.fillStyle = "#34d399"; ctx.fillText(`PIVOT ₹${stock.pivot.toFixed(0)}`, pad.l + 4, py - 4);
+        ctx.restore();
+      }
+
+      // Synchronized Volume Sub-Chart
+      ctx.strokeStyle = "#1f2937";
+      ctx.beginPath(); ctx.moveTo(pad.l, volTop - 3); ctx.lineTo(w - pad.r, volTop - 3); ctx.stroke();
+      for (let i = 0; i < viewN; i++) {
+        const b = slice[i], gi = off + i;
+        const rv = b.v / Math.max(1, stock.volAvg50[gi]);
+        const pc = gi > 0 ? stock.bars[gi - 1].c : b.o;
+        if (rv >= 1.5 && b.c > pc) ctx.fillStyle = "#34d399";
+        else if (rv >= 1.2 && b.c > pc) ctx.fillStyle = "#818cf8";
+        else if (rv < 0.75) ctx.fillStyle = "#475569";
+        else ctx.fillStyle = b.c >= b.o ? "rgba(52,211,153,0.45)" : "rgba(251,113,133,0.45)";
+        const vh = (b.v / maxV) * volH;
+        ctx.fillRect(xFor(i) - bw / 2, volTop + volH - vh, bw, vh);
+      }
+
+      // X-Axis Dates
+      ctx.fillStyle = "#64748b";
+      [0, Math.floor(viewN / 2), viewN - 1].forEach(idx => {
+        if (slice[idx]) ctx.fillText(slice[idx].d.slice(5), Math.max(pad.l, xFor(idx) - 14), h - 4);
+      });
+
+      // Crosshair (Inspect Modal)
+      if (opts.hoverIdx !== undefined && opts.hoverIdx >= off && opts.hoverIdx < n) {
+        const li = opts.hoverIdx - off, hx = xFor(li), hy = yFor(slice[li].c);
+        ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(241,245,249,0.5)";
+        ctx.beginPath();
+        ctx.moveTo(hx, pad.t); ctx.lineTo(hx, volTop + volH);
+        ctx.moveTo(pad.l, hy); ctx.lineTo(w - pad.r, hy);
+        ctx.stroke(); ctx.restore();
+      }
+    }
+
+    function initCanvasObserver() {
+      if (canvasObserver) canvasObserver.disconnect();
+      canvasObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const canvas = entry.target;
+            const stock = stocks.find(s => s.symbol === canvas.dataset.sym);
+            const hd = canvas.dataset.hdays ? parseInt(canvas.dataset.hdays, 10) : null;
+            if (stock) drawStockCanvas(canvas, stock, { highlightDays: hd });
+            canvasObserver.unobserve(canvas);
+          }
+        });
+      }, { rootMargin: "150px" });
+    }
+
+    function badgeClass(type) {
+      const m = { "VCP": "b-vcp", "Breakout": "b-breakout", "Pocket Pivot": "b-pocket", "Tight/VDU": "b-vdu", "Bull Flag": "b-flag" };
+      return m[type] || "b-muted";
+    }
+
+    function buildCardHTML(s, extraBadgeHTML = "", highlightDays = null, showRetStrip = false) {
+      const pos = s.chgPct >= 0;
+      const starred = isStockWatchlisted(s);
+      const tagsHTML = s.tagLabels.length
+        ? s.tagLabels.map(t => `<span class="badge ${badgeClass(t.type)}">${t.text}</span>`).join("")
+        : `<span class="badge b-muted">Base Building</span>`;
+
+      const retStripHTML = showRetStrip ? `
+        <div class="ret-strip mono">
+          <span class="text-dim">1W:</span><strong class="${s.ret1W >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1W >= 0 ? '+' : ''}${s.ret1W.toFixed(1)}%</strong>
+          <span class="text-dim">1M:</span><strong class="${s.ret1M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1M >= 0 ? '+' : ''}${s.ret1M.toFixed(1)}%</strong>
+          <span class="text-dim">3M:</span><strong class="${s.ret3M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret3M >= 0 ? '+' : ''}${s.ret3M.toFixed(1)}%</strong>
+          <span class="text-dim">6M:</span><strong class="${s.ret6M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret6M >= 0 ? '+' : ''}${s.ret6M.toFixed(1)}%</strong>
+          <span class="text-dim">1Y:</span><strong class="${s.ret1Y >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1Y >= 0 ? '+' : ''}${s.ret1Y.toFixed(1)}%</strong>
+        </div>` : "";
+
+      return `
+        <article class="chart-card ${starred ? 'is-wl' : ''}">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <button class="star-btn ${starred ? 'starred' : ''}" data-sym="${s.symbol}" onclick="toggleStockStar('${s.symbol}', event)" title="Toggle Watchlist">${starred ? '★' : '☆'}</button>
+                <span class="card-sym">${s.symbol}</span>
+                <span class="card-price mono">${fmtINR(s.close)}</span>
+                <span class="badge mono ${pos ? 'b-pos' : 'b-neg'}">${pos ? '+' : ''}${s.chgPct.toFixed(2)}%</span>
+              </div>
+              <div class="card-name">${s.name}</div>
+            </div>
+            <div class="card-pills">
+              ${extraBadgeHTML}
+              <span class="badge mono ${s.rvol >= 1.5 ? 'b-breakout' : 'b-muted'}">RVOL ${s.rvol}x</span>
+              <span class="badge mono ${s.stage2 >= 4 ? 'b-vcp' : 'b-muted'}">S2 ${s.stage2}/5</span>
+            </div>
+          </div>
+          <div class="card-tags">${tagsHTML}</div>
+          ${retStripHTML}
+          <div class="canvas-container" onclick="openInspectModal('${s.symbol}', ${highlightDays || 'null'})">
+            <canvas class="lazy-chart" data-sym="${s.symbol}" ${highlightDays ? `data-hdays="${highlightDays}"` : ""}></canvas>
+          </div>
+        </article>
+      `;
+    }
+
+    // =========================================================================
+    // 7. TAB 1: PATTERNS (ONE-TAP WATCHLIST + CHUNKED INFINITE SCROLL)
+    // =========================================================================
+    const PATTERN_LIST = ["All", "VCP", "Breakout", "Pocket Pivot", "Tight/VDU", "Bull Flag", "Stage 2 (4+)"];
+
+    function setPatternFilter(p) { activePattern = p; resetAndRenderPatterns(); }
+    function setCandleMode(ha) {
+      chartPrefs.heikinAshi = ha;
+      document.getElementById("tog-std").classList.toggle("active", !ha);
+      document.getElementById("tog-ha").classList.toggle("active", ha);
+      if (currentTab === "patterns") resetAndRenderPatterns();
+      else resetAndRenderReturns();
+    }
+    function toggleMAs() {
+      chartPrefs.showMAs = !chartPrefs.showMAs;
+      document.getElementById("tog-mas").classList.toggle("on", chartPrefs.showMAs);
+      if (currentTab === "patterns") resetAndRenderPatterns();
+      else resetAndRenderReturns();
+    }
+    function toggleZones() {
+      chartPrefs.showZones = !chartPrefs.showZones;
+      document.getElementById("tog-zones").classList.toggle("on", chartPrefs.showZones);
+      if (currentTab === "patterns") resetAndRenderPatterns();
+      else resetAndRenderReturns();
+    }
+
+    function renderPatternChips() {
+      const wlCount = stocks.filter(isStockWatchlisted).length;
+      const basePool = watchlistOnly ? stocks.filter(isStockWatchlisted) : stocks;
+      const wlChip = `<button class="chip chip-wl ${watchlistOnly ? 'active' : ''}" onclick="toggleWatchlistOnly()">★ Watchlist<span class="chip-cnt">${wlCount}</span></button>`;
+
+      const patChips = PATTERN_LIST.map(f => {
+        const cnt = basePool.filter(s => f === "All" ? true : f === "Stage 2 (4+)" ? s.stage2 >= 4 : s.patterns.includes(f)).length;
+        return `<button class="chip ${activePattern === f ? 'active' : ''}" onclick="setPatternFilter('${f}')">${f}<span class="chip-cnt">${cnt}</span></button>`;
+      }).join("");
+
+      document.getElementById("pat-chips").innerHTML = wlChip + patChips;
+    }
+
+    function resetAndRenderPatterns() {
+      renderPatternChips();
+      const q = document.getElementById("pat-search").value.trim().toUpperCase();
+      const sort = document.getElementById("pat-sort").value;
+
+      patFiltered = stocks.filter(s => {
+        if (watchlistOnly && !isStockWatchlisted(s)) return false;
+        if (q && !s.symbol.includes(q) && !s.name.toUpperCase().includes(q)) return false;
+        if (activePattern === "All") return true;
+        if (activePattern === "Stage 2 (4+)") return s.stage2 >= 4;
+        return s.patterns.includes(activePattern);
+      });
+
+      patFiltered.sort((a, b) => {
+        if (sort === "chg") return b.chgPct - a.chgPct;
+        if (sort === "rvol") return b.rvol - a.rvol;
+        if (sort === "sym") return a.symbol.localeCompare(b.symbol);
+        return b.score - a.score;
+      });
+
+      patRendered = 0;
+      const feed = document.getElementById("pat-feed");
+      feed.innerHTML = "";
+      initCanvasObserver();
+
+      if (!patFiltered.length) {
+        feed.innerHTML = `<div class="chart-card text-muted" style="grid-column:1/-1; text-align:center; padding:32px;">No stocks match ${watchlistOnly ? '★ Watchlist + ' : ''}"${activePattern}".</div>`;
+        document.getElementById("pat-sentinel").classList.add("hidden");
+        return;
+      }
+      appendPatternChunk();
+    }
+
+    function appendPatternChunk() {
+      const feed = document.getElementById("pat-feed");
+      const sentinel = document.getElementById("pat-sentinel");
+      const next = patFiltered.slice(patRendered, patRendered + CHUNK_SIZE);
+      if (!next.length) { sentinel.classList.add("hidden"); return; }
+
+      const frag = document.createElement("div");
+      frag.innerHTML = next.map(s => buildCardHTML(s)).join("");
+      while (frag.firstElementChild) {
+        const card = frag.firstElementChild;
+        const c = card.querySelector(".lazy-chart");
+        if (c) canvasObserver.observe(c);
+        feed.appendChild(card);
+      }
+
+      patRendered += next.length;
+      if (patRendered < patFiltered.length) {
+        sentinel.textContent = `Showing ${patRendered} of ${patFiltered.length} — scroll for more`;
+        sentinel.classList.remove("hidden");
+      } else {
+        sentinel.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 8. TAB 2: RETURNS (CUSTOMIZABLE PERIOD & RETURN FILTER + WATCHLIST)
+    // =========================================================================
+    function unitToDays(val, unit) {
+      const v = Math.max(1, Number(val) || 1);
+      return unit === "weeks" ? v * 5 : unit === "months" ? v * 21 : unit === "years" ? v * 252 : v;
+    }
+    function shortUnit(unit) {
+      return unit === "weeks" ? "W" : unit === "months" ? "M" : unit === "years" ? "Y" : "D";
+    }
+
+    function applyPreset(val, period, unit) {
+      returnRules = [{ id: Date.now(), cond: ">=", val, maxVal: val + 30, period, unit }];
+      renderReturnRulesUI();
+      resetAndRenderReturns();
+    }
+    function addReturnRule() {
+      returnRules.push({ id: Date.now(), cond: ">=", val: 10, maxVal: 40, period: 1, unit: "months" });
+      renderReturnRulesUI();
+      resetAndRenderReturns();
+    }
+    function removeReturnRule(id) {
+      if (returnRules.length <= 1) return;
+      returnRules = returnRules.filter(r => r.id !== id);
+      renderReturnRulesUI();
+      resetAndRenderReturns();
+    }
+    function updateRule(id, field, val) {
+      const r = returnRules.find(x => x.id === id);
+      if (!r) return;
+      r[field] = (field === "val" || field === "maxVal" || field === "period") ? parseFloat(val) || 0 : val;
+      if (field === "cond") renderReturnRulesUI();
+      resetAndRenderReturns();
+    }
+    function setReturnsViewMode(mode) {
+      returnsViewMode = mode;
+      document.getElementById("ret-view-charts").className = `seg-btn ${mode === "charts" ? "active-gold" : ""}`;
+      document.getElementById("ret-view-table").className = `seg-btn ${mode === "table" ? "active-gold" : ""}`;
+      resetAndRenderReturns();
+    }
+
+    function renderReturnRulesUI() {
+      document.getElementById("ret-rules").innerHTML = returnRules.map((r, idx) => `
+        <div class="rule-row">
+          <span class="mono text-gold" style="font-size:11px; font-weight:700;">${idx === 0 ? "IF" : "AND"}</span>
+          <select class="select" onchange="updateRule(${r.id}, 'cond', this.value)">
+            <option value=">=" ${r.cond === ">=" ? "selected" : ""}>&gt;=</option>
+            <option value="<=" ${r.cond === "<=" ? "selected" : ""}>&lt;=</option>
+            <option value="between" ${r.cond === "between" ? "selected" : ""}>Between</option>
+          </select>
+          <input class="input mono rule-num" type="number" value="${r.val}" step="1" oninput="updateRule(${r.id}, 'val', this.value)" />
+          <span class="text-muted" style="font-size:12px;">%</span>
+          ${r.cond === "between" ? `
+            <span class="text-muted" style="font-size:11px;">to</span>
+            <input class="input mono rule-num" type="number" value="${r.maxVal}" step="1" oninput="updateRule(${r.id}, 'maxVal', this.value)" />
+            <span class="text-muted" style="font-size:12px;">%</span>
+          ` : ""}
+          <span class="text-muted" style="font-size:12px;">in</span>
+          <input class="input mono rule-num" type="number" min="1" value="${r.period}" oninput="updateRule(${r.id}, 'period', this.value)" />
+          <select class="select" onchange="updateRule(${r.id}, 'unit', this.value)">
+            <option value="days" ${r.unit === "days" ? "selected" : ""}>Trading Days</option>
+            <option value="weeks" ${r.unit === "weeks" ? "selected" : ""}>Weeks</option>
+            <option value="months" ${r.unit === "months" ? "selected" : ""}>Months</option>
+            <option value="years" ${r.unit === "years" ? "selected" : ""}>Years</option>
+          </select>
+          ${returnRules.length > 1 ? `<button class="rule-rm" onclick="removeReturnRule(${r.id})">✕</button>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function resetAndRenderReturns() {
+      const primary = returnRules[0];
+      retPrimaryDays = unitToDays(primary.period, primary.unit);
+      retPrimaryLbl = `${primary.period}${shortUnit(primary.unit)}`;
+      const q = document.getElementById("ret-search").value.trim().toUpperCase();
+
+      retFiltered = [];
+      for (const s of stocks) {
+        if (watchlistOnly && !isStockWatchlisted(s)) continue;
+        if (q && !s.symbol.includes(q) && !s.name.toUpperCase().includes(q)) continue;
+        let ok = true;
+        for (const r of returnRules) {
+          const days = unitToDays(r.period, r.unit);
+          const ret = calcPeriodReturn(s.bars, days);
+          if (r.cond === ">=" && ret < r.val) ok = false;
+          if (r.cond === "<=" && ret > r.val) ok = false;
+          if (r.cond === "between" && (ret < Math.min(r.val, r.maxVal) || ret > Math.max(r.val, r.maxVal))) ok = false;
+        }
+        if (ok) retFiltered.push({ stock: s, customRet: calcPeriodReturn(s.bars, retPrimaryDays) });
+      }
+
+      const sort = document.getElementById("ret-sort").value;
+      retFiltered.sort((a, b) => {
+        if (sort === "ret_asc") return a.customRet - b.customRet;
+        if (sort === "rvol") return b.stock.rvol - a.stock.rvol;
+        if (sort === "chg") return b.stock.chgPct - a.stock.chgPct;
+        if (sort === "sym") return a.stock.symbol.localeCompare(b.stock.symbol);
+        return b.customRet - a.customRet;
+      });
+
+      document.getElementById("ret-match-count").textContent = `${retFiltered.length} match${retFiltered.length === 1 ? "" : "es"}`;
+      document.getElementById("ret-col-custom").textContent = `${retPrimaryLbl} %`;
+
+      const feedEl = document.getElementById("ret-feed");
+      const sentinel = document.getElementById("ret-sentinel");
+      const tblWrap = document.getElementById("ret-table-wrap");
+
+      if (returnsViewMode === "charts") {
+        feedEl.classList.remove("hidden");
+        tblWrap.classList.add("hidden");
+        retRendered = 0;
+        feedEl.innerHTML = "";
+        initCanvasObserver();
+
+        if (!retFiltered.length) {
+          feedEl.innerHTML = `<div class="chart-card text-muted" style="grid-column:1/-1; text-align:center; padding:32px;">No stocks match your return rules.</div>`;
+          sentinel.classList.add("hidden");
+          return;
+        }
+        appendReturnChunk();
+      } else {
+        feedEl.classList.add("hidden");
+        sentinel.classList.add("hidden");
+        tblWrap.classList.remove("hidden");
+        const tbody = document.getElementById("ret-table-body");
+        if (!retFiltered.length) {
+          tbody.innerHTML = `<tr><td colspan="9" class="text-muted" style="text-align:center; padding:24px;">No matches found.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = retFiltered.slice(0, 200).map(({ stock: s, customRet }) => {
+          const st = isStockWatchlisted(s);
+          return `
+            <tr onclick="openInspectModal('${s.symbol}', ${retPrimaryDays})">
+              <td><button class="star-btn ${st ? 'starred' : ''}" data-sym="${s.symbol}" onclick="toggleStockStar('${s.symbol}', event)">${st ? '★' : '☆'}</button></td>
+              <td><strong>${s.symbol}</strong></td>
+              <td>${fmtINR(s.close)}</td>
+              <td class="${customRet >= 0 ? 'text-emerald' : 'text-rose'}" style="font-weight:700;">${customRet >= 0 ? '+' : ''}${customRet.toFixed(1)}%</td>
+              <td class="${s.ret1M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1M >= 0 ? '+' : ''}${s.ret1M.toFixed(1)}%</td>
+              <td class="${s.ret3M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret3M >= 0 ? '+' : ''}${s.ret3M.toFixed(1)}%</td>
+              <td class="${s.ret6M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret6M >= 0 ? '+' : ''}${s.ret6M.toFixed(1)}%</td>
+              <td>${s.rvol}x</td>
+              <td>${s.patterns.map(p => `<span class="badge ${badgeClass(p)}" style="margin-right:4px;">${p}</span>`).join("") || '<span class="text-dim">—</span>'}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function appendReturnChunk() {
+      const feed = document.getElementById("ret-feed");
+      const sentinel = document.getElementById("ret-sentinel");
+      const next = retFiltered.slice(retRendered, retRendered + CHUNK_SIZE);
+      if (!next.length) { sentinel.classList.add("hidden"); return; }
+
+      const frag = document.createElement("div");
+      frag.innerHTML = next.map(({ stock, customRet }) => {
+        const badge = `<span class="badge mono ${customRet >= 0 ? 'b-pos' : 'b-neg'}">${customRet >= 0 ? '+' : ''}${customRet.toFixed(1)}% (${retPrimaryLbl})</span>`;
+        return buildCardHTML(stock, badge, retPrimaryDays, true);
+      }).join("");
+
+      while (frag.firstElementChild) {
+        const card = frag.firstElementChild;
+        const c = card.querySelector(".lazy-chart");
+        if (c) canvasObserver.observe(c);
+        feed.appendChild(card);
+      }
+
+      retRendered += next.length;
+      if (retRendered < retFiltered.length) {
+        sentinel.textContent = `Showing ${retRendered} of ${retFiltered.length} — scroll for more`;
+        sentinel.classList.remove("hidden");
+      } else {
+        sentinel.classList.add("hidden");
+      }
+    }
+
+    function initInfiniteSentinels() {
+      patSentinelObs = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && currentTab === "patterns") appendPatternChunk();
+      }, { rootMargin: "200px" });
+      patSentinelObs.observe(document.getElementById("pat-sentinel"));
+
+      retSentinelObs = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && currentTab === "returns" && returnsViewMode === "charts") appendReturnChunk();
+      }, { rootMargin: "200px" });
+      retSentinelObs.observe(document.getElementById("ret-sentinel"));
+    }
+
+    // =========================================================================
+    // 9. FULLSCREEN INSPECT MODAL WITH CROSSHAIR
+    // =========================================================================
+    function openInspectModal(sym, highlightDays = null) {
+      const s = stocks.find(x => x.symbol === sym);
+      if (!s) return;
+      inspectState = { stock: s, hoverIdx: s.bars.length - 1, highlightDays };
+
+      const st = isStockWatchlisted(s);
+      const starBtn = document.getElementById("ins-star");
+      starBtn.textContent = st ? "★" : "☆";
+      starBtn.classList.toggle("starred", st);
+
+      document.getElementById("ins-sym").textContent = s.symbol;
+      document.getElementById("ins-name").textContent = s.name;
+      document.getElementById("ins-price").textContent = fmtINR(s.close);
+      const chg = document.getElementById("ins-chg");
+      chg.textContent = `${s.chgPct >= 0 ? "+" : ""}${s.chgPct.toFixed(2)}%`;
+      chg.className = `mono ${s.chgPct >= 0 ? "text-emerald" : "text-rose"}`;
+      document.getElementById("ins-stage").textContent = `Stage 2: ${s.stage2}/5`;
+      document.getElementById("ins-atr").textContent = `ATR ${s.atrPct}%`;
+      document.getElementById("ins-tags").innerHTML = s.tagLabels.map(t => `<span class="badge ${badgeClass(t.type)}">${t.text}</span>`).join("");
+
+      const bd = s.breakdown.length ? s.breakdown : [{ title: "Base Building", detail: `Watching ₹${s.pivot} pivot resistance.` }];
+      document.getElementById("ins-breakdown").innerHTML = bd.map(item => `
+        <div class="breakdown-item">
+          <strong style="color:var(--text);">${item.title}</strong>
+          <div class="text-muted" style="margin-top:2px;">${item.detail}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("inspect-modal").classList.remove("hidden");
+      setTimeout(() => { updateInspectHUD(s.bars.length - 1); drawInspect(); }, 25);
+    }
+
+    function closeInspectModal() {
+      document.getElementById("inspect-modal").classList.add("hidden");
+    }
+
+    function updateInspectHUD(idx) {
+      const s = inspectState.stock;
+      if (!s || !s.bars[idx]) return;
+      const b = s.bars[idx];
+      const rv = (b.v / Math.max(1, s.volAvg50[idx])).toFixed(2);
+      document.getElementById("ins-hud").innerHTML =
+        `${b.d} &nbsp; O:<strong>${b.o.toFixed(1)}</strong> H:<strong class="text-emerald">${b.h.toFixed(1)}</strong> L:<strong class="text-rose">${b.l.toFixed(1)}</strong> C:<strong>${b.c.toFixed(1)}</strong> V:<strong class="text-cyan">${fmtVol(b.v)}</strong> (${rv}x) &nbsp; 10E:<span class="text-cyan">${s.ema10[idx]}</span> 20E:<span class="text-gold">${s.ema20[idx]}</span> 50E:<span class="text-indigo">${s.ema50[idx]}</span>`;
+    }
+
+    function drawInspect() {
+      if (!inspectState.stock) return;
+      drawStockCanvas(document.getElementById("ins-canvas"), inspectState.stock, {
+        hoverIdx: inspectState.hoverIdx,
+        highlightDays: inspectState.highlightDays
+      });
+    }
+
+    function initInspectCrosshair() {
+      const c = document.getElementById("ins-canvas");
+      const handle = (clientX) => {
+        const s = inspectState.stock;
+        if (!s) return;
+        const r = c.getBoundingClientRect();
+        const n = s.bars.length;
+        const desiredLB = inspectState.highlightDays ? Math.max(chartPrefs.lookback, inspectState.highlightDays + 15) : chartPrefs.lookback;
+        const viewN = Math.min(desiredLB, n);
+        const off = n - viewN;
+        const li = Math.max(0, Math.min(viewN - 1, Math.floor(((clientX - r.left - 6) / (r.width - 58)) * viewN)));
+        inspectState.hoverIdx = off + li;
+        updateInspectHUD(inspectState.hoverIdx);
+        drawInspect();
+      };
+      c.addEventListener("mousemove", e => handle(e.clientX));
+      c.addEventListener("touchmove", e => { if (e.touches[0]) handle(e.touches[0].clientX); }, { passive: true });
+    }
+
+    // =========================================================================
+    // 10. TAB SWITCHING & BOOTSTRAP
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById("tab-patterns").classList.toggle("hidden", tab !== "patterns");
+      document.getElementById("tab-returns").classList.toggle("hidden", tab !== "returns");
+      document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      if (tab === "patterns") resetAndRenderPatterns();
+      else resetAndRenderReturns();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    window.addEventListener("resize", () => {
+      if (!document.getElementById("inspect-modal").classList.contains("hidden")) drawInspect();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initPWA();
+      initInfiniteSentinels();
+      initInspectCrosshair();
+      renderReturnRulesUI();
+      syncEOD(false);
+    });
+  </script>
+</body>
+  </html>
