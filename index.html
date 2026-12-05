@@ -234,6 +234,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 
   <!-- Setup Filter Bar (Shared across Patterns & Returns) -->
   <div id="setupBar" class="bar"></div>
+  <div id="subBar" class="bar" style="display:none"></div>
 
   <!-- Verdict Sub-Filter & Chart Toolbar -->
   <div class="toolbar">
@@ -308,6 +309,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
     </div>
     <div id="retCount" class="sec-title" style="margin:4px 0 6px"></div>
     <div id="retSetupBar" class="bar"></div>
+    <div id="retSubBar" class="bar" style="display:none"></div>
     <div id="returnsFeed" class="feed"></div>
     <div id="returnsTable" class="tbl-wrap" style="display:none"></div>
   </section>
@@ -395,7 +397,8 @@ const STATE = {
   tradingDate: '',
   tab: 'patterns',
   activeWl: 'all',
-  setup: 'all',
+  setup: 'any',
+  swingSub: {patterns:'any', returns:'any'},
   verdict: 'vw',
   tf: 'D',
   range: 260,
@@ -1568,6 +1571,7 @@ function computeRS(stocks){
   const sorted = sc.filter(x=>x!=null).sort((a,b)=>a-b);
   const m = Math.max(1, sorted.length - 1);
   stocks.forEach((s,i)=>{
+    { const b = s.bars, n = b.length; let hi = 0; for(let j = Math.max(0, n-252); j < n; j++) if(b[j][2] > hi) hi = b[j][2]; s.offHigh = hi > 0 ? (hi - s.lastClose)/hi*100 : null; }
     if(sc[i] == null){ s.rs = null; return; }
     let lo = 0, hi = sorted.length;
     while(lo < hi){ const mid = (lo+hi)>>1; if(sorted[mid] < sc[i]) lo = mid+1; else hi = mid; }
@@ -1575,29 +1579,42 @@ function computeRS(stocks){
   });
 }
 
-// Add a new numeric filter by adding one line here
+// Custom filter builder: pick field + operator + value. To add a field, add one line here.
 const CF_FIELDS = [
-  {id:'mc',   label:'Market Cap (\u20b9 Cr)',        get:s=>s.mc,   step:100},
-  {id:'rs',   label:'RS Score (1\u201399)',          get:s=>s.rs,   step:1},
-  {id:'rvol', label:'RVOL (x of 50D avg volume)', get:s=>s.rvol, step:0.1}
+  {id:'mc',      label:'Market Cap (\u20b9 Cr)',  get:s=>s.mc},
+  {id:'rs',      label:'RS Score (1\u201399)',    get:s=>s.rs},
+  {id:'rvol',    label:'RVOL (x)',               get:s=>s.rvol},
+  {id:'price',   label:'Price (\u20b9)',          get:s=>s.lastClose},
+  {id:'chg1d',   label:'1D Change %',            get:s=>s.chg1d},
+  {id:'ret1w',   label:'1W Return %',            get:s=>s.ret1w},
+  {id:'ret1m',   label:'1M Return %',            get:s=>s.ret1m},
+  {id:'ret3m',   label:'3M Return %',            get:s=>s.ret3m},
+  {id:'ret6m',   label:'6M Return %',            get:s=>s.ret6m},
+  {id:'ret1y',   label:'1Y Return %',            get:s=>s.ret1y},
+  {id:'offHigh', label:'% Below 52W High',       get:s=>s.offHigh},
+  {id:'conf',    label:'Setup Confidence (0\u201310)', get:s=>s.overallConf}
 ];
 function loadCF(){
-  try{ const r = JSON.parse(localStorage.getItem('sr_cf_v1') || 'null'); if(r && typeof r === 'object') return r; }catch(e){}
-  return {};
+  try{ const r = JSON.parse(localStorage.getItem('sr_cf_v2') || 'null'); if(Array.isArray(r)) return r; }catch(e){}
+  return [];
 }
-function saveCF(){ try{ localStorage.setItem('sr_cf_v1', JSON.stringify(STATE.cf)); }catch(e){} }
-function cfHas(v){ return v !== '' && v != null && !isNaN(+v); }
-function cfActive(f){ const c = STATE.cf[f.id] || {}; return cfHas(c.min) || cfHas(c.max); }
-function activeCfCount(){ return CF_FIELDS.filter(cfActive).length; }
+function saveCF(){ try{ localStorage.setItem('sr_cf_v2', JSON.stringify(STATE.cf)); }catch(e){} }
+function cfNum(v){ return v !== '' && v != null && !isNaN(+v); }
+function cfRuleOk(r){ return cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2)); }
+function activeCfCount(){ return STATE.cf.filter(cfRuleOk).length; }
 function passCF(s){
-  for(const f of CF_FIELDS){
-    const c = STATE.cf[f.id]; if(!c) continue;
-    const hMin = cfHas(c.min), hMax = cfHas(c.max);
-    if(!hMin && !hMax) continue;
+  for(const r of STATE.cf){
+    if(!cfRuleOk(r)) continue;
+    const f = CF_FIELDS.find(x => x.id === r.f);
+    if(!f) continue;
     const v = f.get(s);
     if(v == null || isNaN(v)) return false;
-    if(hMin && v < +c.min) return false;
-    if(hMax && v > +c.max) return false;
+    const a = +r.v;
+    if(r.op === '>'  && !(v >  a)) return false;
+    if(r.op === '>=' && !(v >= a)) return false;
+    if(r.op === '<'  && !(v <  a)) return false;
+    if(r.op === '<=' && !(v <= a)) return false;
+    if(r.op === 'between' && !(v >= a && v <= +r.v2)) return false;
   }
   return true;
 }
@@ -1605,31 +1622,40 @@ function renderCFPanel(){
   const el = document.getElementById('cfPanel');
   el.style.display = STATE.cfOpen ? 'block' : 'none';
   if(!STATE.cfOpen) return;
-  const presets = [['mc','500','5000','Small 500\u20135k'],['mc','5000','20000','Mid 5k\u201320k'],['mc','20000','','Large 20k+'],['rs','80','','RS 80+'],['rs','90','','RS 90+'],['rvol','1.5','','RVOL 1.5x+'],['rvol','2','','RVOL 2x+']];
+  const ops = [['>','&gt;'],['>=','&ge;'],['<','&lt;'],['<=','&le;'],['between','between']];
+  const presets = [
+    ['mc','>=',500,'Mcap \u2265 500 Cr'],['rs','>',70,'RS > 70'],['rs','>=',90,'RS \u2265 90'],
+    ['rvol','>=',1.5,'RVOL \u2265 1.5x'],['offHigh','<=',15,'Within 15% of 52W high'],['price','>=',50,'Price \u2265 50']
+  ];
   el.innerHTML = `
-    <div class="sec-title" style="margin:0 0 8px"><span>Custom Filters</span><button class="btn-sm" id="cfClear">Clear all</button></div>
-    <div class="preset-row">${presets.map(p=>`<button class="chip" data-pf="${p[0]}" data-min="${p[1]}" data-max="${p[2]}">${p[3]}</button>`).join('')}</div>
-    <div class="cf-grid">${CF_FIELDS.map(f=>{
-      const c = STATE.cf[f.id] || {};
-      return `<div><div class="p-k" style="margin-bottom:4px">${f.label}</div>
-        <div class="rule-row" style="margin-bottom:0">
-          <input type="number" data-cf="${f.id}" data-k="min" step="${f.step}" placeholder="Min" value="${cfHas(c.min)?c.min:''}">
-          <span style="font-size:12px;color:var(--muted)">to</span>
-          <input type="number" data-cf="${f.id}" data-k="max" step="${f.step}" placeholder="Max" value="${cfHas(c.max)?c.max:''}">
-        </div></div>`;
-    }).join('')}</div>
-    <div style="font-size:11px;color:var(--dim)">Applies to Patterns, Returns and Alerts. A stock with no value for a field you set (e.g. market cap before the next data refresh) is excluded. RS Score = percentile rank of weighted 3/6/9/12-month return across the loaded NSE universe.</div>`;
-  el.querySelectorAll('input[data-cf]').forEach(inp => inp.onchange = ()=>{
-    const id = inp.dataset.cf;
-    STATE.cf[id] = STATE.cf[id] || {};
-    STATE.cf[id][inp.dataset.k] = inp.value;
-    saveCF(); STATE.shownCount = 20; renderAll();
+    <div class="sec-title" style="margin:0 0 8px"><span>Custom Filters (all must match)</span><button class="btn-sm" id="cfClear">Clear all</button></div>
+    <div class="preset-row">${presets.map((p,i)=>`<button class="chip" data-pi="${i}">+ ${p[3]}</button>`).join('')}</div>
+    ${STATE.cf.length ? STATE.cf.map((r,i)=>`
+      <div class="rule-row" data-i="${i}">
+        <select class="cf-f">${CF_FIELDS.map(f=>`<option value="${f.id}" ${r.f===f.id?'selected':''}>${f.label}</option>`).join('')}</select>
+        <select class="cf-op">${ops.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
+        <input type="number" step="any" class="cf-v" value="${r.v ?? ''}" style="width:90px">
+        ${r.op==='between' ? `<span style="font-size:12px;color:var(--muted)">and</span><input type="number" step="any" class="cf-v2" value="${r.v2 ?? ''}" style="width:90px">` : ''}
+        <button class="btn-sm cf-del">\u2715</button>
+      </div>`).join('') : `<div style="font-size:12px;color:var(--dim);margin-bottom:8px">No filters yet \u2014 tap a preset or add your own.</div>`}
+    <button class="btn-sm" id="cfAdd">+ Add filter</button>
+    <div style="font-size:11px;color:var(--dim);margin-top:8px">Applies to Patterns, Returns and Alerts. Stocks with no value for a field you filter on (e.g. market cap before the next data refresh) are excluded. RS Score = 1\u201399 percentile of weighted 3/6/9/12-month return across the loaded NSE stocks.</div>`;
+  const done = ()=>{ saveCF(); STATE.shownCount = 20; renderAll(); };
+  el.querySelectorAll('.rule-row').forEach(row => {
+    const i = +row.dataset.i, r = STATE.cf[i];
+    row.querySelector('.cf-f').onchange = e => { r.f = e.target.value; saveCF(); renderCFPanel(); renderAll(); };
+    row.querySelector('.cf-op').onchange = e => { r.op = e.target.value; saveCF(); renderCFPanel(); renderAll(); };
+    row.querySelector('.cf-v').onchange = e => { r.v = e.target.value; done(); };
+    const v2 = row.querySelector('.cf-v2'); if(v2) v2.onchange = e => { r.v2 = e.target.value; done(); };
+    row.querySelector('.cf-del').onclick = ()=>{ STATE.cf.splice(i,1); saveCF(); renderCFPanel(); renderAll(); };
   });
-  el.querySelectorAll('[data-pf]').forEach(b => b.onclick = ()=>{
-    STATE.cf[b.dataset.pf] = {min:b.dataset.min, max:b.dataset.max};
-    saveCF(); STATE.shownCount = 20; renderCFPanel(); renderAll();
+  el.querySelectorAll('[data-pi]').forEach(b => b.onclick = ()=>{
+    const p = presets[+b.dataset.pi];
+    STATE.cf.push({f:p[0], op:p[1], v:p[2], v2:''});
+    saveCF(); renderCFPanel(); renderAll();
   });
-  document.getElementById('cfClear').onclick = ()=>{ STATE.cf = {}; saveCF(); STATE.shownCount = 20; renderCFPanel(); renderAll(); };
+  document.getElementById('cfAdd').onclick = ()=>{ STATE.cf.push({f:'rs', op:'>=', v:'', v2:''}); saveCF(); renderCFPanel(); };
+  document.getElementById('cfClear').onclick = ()=>{ STATE.cf = []; saveCF(); renderCFPanel(); renderAll(); };
 }
 
 // ---- Alerts: new "Valid" setups since the previous trading day's data (checked whenever the app loads / refreshes) ----
@@ -1728,7 +1754,7 @@ function returnStage(arr){
   }));
 }
 // Stage 2: setup + verdict
-function setupFilter(arr, setup){
+function setupFilter(arr, setup, sub='any'){
   if(setup === 'any') return arr;
   if(setup === 'insidebar') return arr.filter(s => s.setups.swing.insideBar.pass);
   if(setup === 'doji') return arr.filter(s => s.setups.swing.doji.pass);
@@ -1742,6 +1768,8 @@ function setupFilter(arr, setup){
   return arr.filter(s => {
     const st = s.setups[setup];
     if(!st) return false;
+    if(setup === 'swing' && sub === 'ib' && !st.insideBar.pass) return false;
+    if(setup === 'swing' && sub === 'doji' && !st.doji.pass) return false;
     if(v === 'valid') return st.verdict === 'Valid';
     if(v === 'watch') return st.verdict === 'Watchlist';
     if(v === 'vw') return st.verdict === 'Valid' || st.verdict === 'Watchlist';
@@ -1752,7 +1780,7 @@ function getFilteredStocks(forReturns=false){
   let arr = baseStocks();
   if(forReturns) arr = returnStage(arr);          // Returns tab: returns first...
   const setup = forReturns ? STATE.retSetup : STATE.setup;
-  arr = [...setupFilter(arr, setup)];              // ...then setup
+  arr = [...setupFilter(arr, setup, STATE.swingSub[forReturns ? 'returns' : 'patterns'])];              // ...then setup
   arr.sort((a,b)=>{
     if(STATE.sort === 'sym') return a.symbol.localeCompare(b.symbol);
     if(STATE.sort === 'chg') return b.chg1d - a.chg1d;
@@ -1961,29 +1989,37 @@ function renderWatchlistBar(){
 
 function renderSetupBar(){
   const patterns = STATE.tab === 'patterns';
+  const tabKey = patterns ? 'patterns' : 'returns';
   document.getElementById('setupBar').style.display = patterns ? 'flex' : 'none';
+  document.getElementById('subBar').style.display = 'none';
+  document.getElementById('retSubBar').style.display = 'none';
   const bar = document.getElementById(patterns ? 'setupBar' : 'retSetupBar');
+  const subEl = document.getElementById(patterns ? 'subBar' : 'retSubBar');
   const key = patterns ? 'setup' : 'retSetup';
   // Returns tab: counts are computed AFTER the return filter
   const base = patterns ? baseStocks() : returnStage(baseStocks());
-  const defs = [
-    ['all', patterns ? 'All Setups' : 'Any Setup'],
-    ['vcp','VCP'],['mybo','Multi-Year BO'],['ipo','IPO Base'],['coil','Coiling'],
-    ['swing','Swing Pullback'],['insidebar','Inside Bar'],['doji','Doji']
-  ];
-  if(!patterns) defs.unshift(['any','Any Stock']);
+  const defs = [['any','All Stocks'],['all','Any Setup'],['vcp','VCP'],['mybo','Multi-Year BO'],['ipo','IPO Base'],['coil','Coiling'],['swing','Swing Pullback']];
   bar.innerHTML = defs.map(([id,label])=>{
     let cnt = 0;
     if(id==='any') cnt = base.length;
     else if(id==='all') cnt = base.filter(s=>!!s.best).length;
-    else if(id==='insidebar') cnt = base.filter(s=>s.setups.swing.insideBar.pass).length;
-    else if(id==='doji') cnt = base.filter(s=>s.setups.swing.doji.pass).length;
     else cnt = base.filter(s=>s.setups[id].verdict==='Valid'||s.setups[id].verdict==='Watchlist').length;
     return `<button class="chip ${STATE[key]===id?'active':''}" data-setup="${id}">${label} <span class="cnt">${cnt}</span></button>`;
   }).join('');
   bar.querySelectorAll('[data-setup]').forEach(b => b.onclick = ()=>{
     STATE[key] = b.dataset.setup; STATE.shownCount = 20; renderAll();
   });
+  // Swing sub-filters: Inside Bar / Doji
+  if(STATE[key] === 'swing'){
+    const sw = setupFilter(base, 'swing', 'any');
+    const subs = [['any','All Swing',sw.length],['ib','Inside Bar',sw.filter(s=>s.setups.swing.insideBar.pass).length],['doji','Doji',sw.filter(s=>s.setups.swing.doji.pass).length]];
+    subEl.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">Swing filter:</span>' + subs.map(([id,label,cnt])=>
+      `<button class="chip ${STATE.swingSub[tabKey]===id?'active':''}" data-sub="${id}">${label} <span class="cnt">${cnt}</span></button>`).join('');
+    subEl.style.display = 'flex';
+    subEl.querySelectorAll('[data-sub]').forEach(b => b.onclick = ()=>{
+      STATE.swingSub[tabKey] = b.dataset.sub; STATE.shownCount = 20; renderAll();
+    });
+  }
 }
 
 function renderLegend(){
