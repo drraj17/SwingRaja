@@ -145,6 +145,31 @@ def fetch_nifty_index():
         return None
 
 
+SECTOR_URLS = [
+    "https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv",
+    "https://nsearchives.nseindia.com/content/indices/ind_niftymicrocap250_list.csv",
+]
+
+
+def get_sector_map():
+    """SYMBOL -> NSE industry/sector, from the official Nifty 500 + Microcap 250 constituent lists."""
+    out = {}
+    for url in SECTOR_URLS:
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=25)
+            resp.raise_for_status()
+            df = pd.read_csv(io.StringIO(resp.text))
+            df.columns = [c.strip().upper() for c in df.columns]
+            if "SYMBOL" in df.columns and "INDUSTRY" in df.columns:
+                for sym, ind in zip(df["SYMBOL"], df["INDUSTRY"]):
+                    if pd.notna(sym) and pd.notna(ind):
+                        out.setdefault(str(sym).strip().upper(), str(ind).strip())
+            print(f"Sector map: {len(out)} symbols after {url}")
+        except Exception as e:
+            print(f"Sector list failed {url}: {e}")
+    return out
+
+
 def fetch_mcap_cr(sym):
     """Market cap in INR crore (1 Cr = 1e7) via yfinance fast_info; None if unavailable."""
     try:
@@ -162,6 +187,7 @@ def fetch_all_eod():
         if s not in symbol_meta:
             symbol_meta[s] = {"name": s, "listingDate": ""}
 
+    sector_map = get_sector_map()
     market_info = fetch_nifty_index()
     all_symbols = sorted(symbol_meta.keys())
     stocks_out = []
@@ -212,6 +238,7 @@ def fetch_all_eod():
                     "n": meta.get("name", sym),
                     "ld": meta.get("listingDate", ""),
                     "w": 1 if sym in custom_set else 0,
+                    "sec": sector_map.get(sym, ""),
                     "b": bars
                 })
             except Exception:
