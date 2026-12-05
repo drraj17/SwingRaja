@@ -230,6 +230,17 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 .sec-ret small{display:block;font-size:9px;font-weight:600;opacity:.7}
 .sec-rs{flex-basis:100%;font-size:11px;color:var(--muted)}
 .sec-body{border-top:1px solid var(--border);overflow-x:auto}
+.copy-btn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--border);vertical-align:middle;flex-shrink:0}
+.copy-btn:active{transform:scale(.9);color:#fff;border-color:var(--accent)}
+.mark-cb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border2);background:rgba(255,255,255,.04);cursor:pointer;display:inline-grid;place-items:center;vertical-align:middle;flex-shrink:0;margin:0 0 0 2px}
+.mark-cb:checked{background:var(--grad);border-color:transparent}
+.mark-cb:checked::after{content:"";width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.hv-tag{font-size:9px;padding:1px 5px;letter-spacing:.05em;border:1px solid}
+.hv-HVQ{color:#22d3ee;background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.5)}
+.hv-HVY{color:#fb923c;background:rgba(251,146,60,.12);border-color:rgba(251,146,60,.5)}
+.hv-HVE{color:#fff;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.6)}
+.ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.ex-grid .btn-sm{padding:10px 8px;text-align:center}
 </style>
 </head>
 <body>
@@ -295,8 +306,8 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       </div>
       <div class="seg" id="rangeSeg">
         <button data-r="65">3M</button>
-        <button data-r="130">6M</button>
-        <button data-r="260" class="active">1Y</button>
+        <button data-r="130" class="active">6M</button>
+        <button data-r="260">1Y</button>
         <button data-r="780">3Y</button>
         <button data-r="1300">5Y</button>
       </div>
@@ -405,6 +416,28 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   </div>
 </div>
 
+<!-- COPY / EXPORT MODAL -->
+<div id="exportModal" class="modal-bg">
+  <div class="modal wl-modal">
+    <div class="modal-head"><strong>Copy / Export symbols</strong><button id="closeExportBtn" class="close-btn">✕</button></div>
+    <div class="modal-body">
+      <div id="exInfo" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
+      <select id="exFmt" class="sel" style="width:100%;margin-bottom:10px">
+        <option value="tv">Copy format: TradingView (NSE:SYM, comma)</option>
+        <option value="line">Copy format: one per line</option>
+        <option value="comma">Copy format: comma separated</option>
+      </select>
+      <div class="ex-grid">
+        <button class="btn-sm primary" id="exCopyAll">Copy all (view)</button>
+        <button class="btn-sm primary" id="exCopyMarked">Copy marked</button>
+        <button class="btn-sm" id="exCsvAll">Export all (CSV)</button>
+        <button class="btn-sm" id="exCsvMarked">Export marked (CSV)</button>
+      </div>
+      <button class="btn-sm" id="exClear" style="width:100%">Clear all marks</button>
+    </div>
+  </div>
+</div>
+
 <!-- ALERTS MODAL -->
 <div id="alertModal" class="modal-bg">
   <div class="modal wl-modal">
@@ -450,10 +483,10 @@ const STATE = {
   activeWl: 'all',
   setup: 'any',
   swingSub: {patterns:'any', returns:'any'},
-  secQuad: 'all', secSort: 'r3m', openSecs: new Set(), sectors: [], secBench: null, secUnclassified: 0, cfAvail: {}, loadToken: 0, sig: '',
+  secQuad: 'all', secSort: 'r3m', openSecs: new Set(), sectors: [], secBench: null, secUnclassified: 0, cfAvail: {}, loadToken: 0, sig: '', marked: loadMarked(), exFmt: (function(){ try{ return localStorage.getItem('sr_exfmt') || 'tv'; }catch(e){ return 'tv'; } })(),
   verdict: 'vw',
   tf: 'D',
-  range: 260,
+  range: 130,
   ha: false,
   showEma: true,
   showLvl: true,
@@ -1527,7 +1560,9 @@ function computeRS(stocks){
       s.offHigh = hi > 0 ? (hi - s.lastClose)/hi*100 : null;
       s.baseWeeks = (n-1-hiI)/5;
       s.baseDepth = hi > 0 ? (hi - lo)/hi*100 : null;
-      s.retPrev = (n > 85 && b[n-85][4] > 0) ? (b[n-22][4]/b[n-85][4] - 1)*100 : NaN; }
+      s.retPrev = (n > 85 && b[n-85][4] > 0) ? (b[n-22][4]/b[n-85][4] - 1)*100 : NaN;
+      s.hv = null;
+      for(let k = 0; k < 5 && n-1-k >= 20; k++){ const t = hvTier(b, n-1-k, 63, 252); if(t){ s.hv = {tag:t, ago:k}; break; } } }
     if(sc[i] == null){ s.rs = null; return; }
     let lo = 0, hi = sorted.length;
     while(lo < hi){ const mid = (lo+hi)>>1; if(sorted[mid] < sc[i]) lo = mid+1; else hi = mid; }
@@ -1781,6 +1816,110 @@ function toHeikinAshi(bars){
   return out;
 }
 
+// ================= EMA COLOURS, HV VOLUME TAGS, COPY / MARK / EXPORT =================
+const EMA_COL = {e10:'#c4b5fd', e20:'#3b82f6', e50:'#ff2bd6', e200:'#ffe600'};   // light purple, blue, neon pink, bright yellow
+const HV_COL = {HVQ:'#22d3ee', HVY:'#fb923c', HVE:'#ffffff'};
+const HV_TIP = {HVQ:'Highest volume in a quarter (63 days)', HVY:'Highest volume in a year (252 days)', HVE:'Highest volume ever (in loaded history / since listing)'};
+// HVQ = highest volume of the last quarter, HVY = of the last year, HVE = of all loaded history. Returns the highest tier the bar earns.
+function hvTier(bars, gi, wq, wy){
+  const v = bars[gi][5];
+  if(!(v > 0) || gi < 20) return '';
+  let me = 0, my = 0, mq = 0;
+  for(let j = gi-1; j >= 0; j--){
+    const x = bars[j][5], d = gi - j;
+    if(x > me) me = x;
+    if(d <= wy && x > my) my = x;
+    if(d <= wq && x > mq) mq = x;
+  }
+  if(v >= me) return 'HVE';
+  if(gi >= wy && v >= my) return 'HVY';
+  if(gi >= wq && v >= mq) return 'HVQ';
+  return '';
+}
+function hvChip(s){
+  return s.hv ? `<span class="badge hv-tag hv-${s.hv.tag}" title="${HV_TIP[s.hv.tag]}${s.hv.ago ? ' \u00b7 ' + s.hv.ago + ' day(s) ago' : ' \u00b7 latest bar'}">${s.hv.tag}${s.hv.ago ? ' ' + s.hv.ago + 'd' : ''}</span>` : '';
+}
+function loadMarked(){ try{ return new Set(JSON.parse(localStorage.getItem('sr_marked_v1') || '[]')); }catch(e){ return new Set(); } }
+function saveMarked(){ try{ localStorage.setItem('sr_marked_v1', JSON.stringify([...STATE.marked])); }catch(e){} }
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
+  try{
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  }catch(e){ return false; }
+}
+function symTools(sym){
+  return `<button class="copy-btn" data-sym="${sym}" title="Copy symbol" onclick="copySym(event,this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>`
+    + `<input type="checkbox" class="mark-cb" data-sym="${sym}" title="Mark" ${STATE.marked.has(sym) ? 'checked' : ''} onclick="toggleMark(event,this)">`;
+}
+function copySym(e, el){
+  e.stopPropagation();
+  copyText(el.dataset.sym).then(ok => toast(ok ? 'Copied ' + el.dataset.sym : 'Copy failed'));
+}
+function toggleMark(e, el){
+  e.stopPropagation();
+  const sym = el.dataset.sym;
+  if(el.checked) STATE.marked.add(sym); else STATE.marked.delete(sym);
+  saveMarked();
+  document.querySelectorAll('.mark-cb').forEach(c => { if(c.dataset.sym === sym) c.checked = el.checked; });
+  updateExportChip();
+}
+function updateExportChip(){
+  const el = document.getElementById('exportBtn');
+  if(el) el.innerHTML = '\u2b07 Export' + (STATE.marked.size ? ` <span class="cnt">${STATE.marked.size}</span>` : '');
+}
+function currentViewStocks(){
+  if(STATE.tab === 'sectors'){
+    const q = (STATE.search || '').toLowerCase(), out = [];
+    for(const sc of STATE.sectors){
+      if(STATE.secQuad !== 'all' && sc.quad !== STATE.secQuad) continue;
+      for(const s of sc.stocks){
+        if(!passCF(s)) continue;
+        if(q && !(s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q))) continue;
+        out.push(s);
+      }
+    }
+    return out;
+  }
+  return getFilteredStocks(STATE.tab === 'returns');
+}
+function markedStocks(){ return STATE.stocks.filter(s => STATE.marked.has(s.symbol)); }
+function fmtSyms(arr){
+  if(STATE.exFmt === 'tv') return arr.map(s => 'NSE:' + s).join(',');
+  if(STATE.exFmt === 'line') return arr.join('\n');
+  return arr.join(',');
+}
+function csvOf(list){
+  const esc = v => { v = (v == null || (typeof v === 'number' && isNaN(v))) ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const f = (v, d=2) => (v == null || isNaN(v)) ? '' : (+v).toFixed(d);
+  const head = ['Symbol','Name','Sector','Close','1D %','1W %','1M %','3M %','6M %','1Y %','RS Score','RVOL','Mkt Cap (Cr)','Best Setup','Verdict','Pivot','Confidence','Volume Tag','Marked'];
+  const rows = list.map(s => [s.symbol, s.name, s.sec || '', f(s.lastClose), f(s.chg1d), f(s.ret1w), f(s.ret1m), f(s.ret3m), f(s.ret6m), f(s.ret1y), s.rs, f(s.rvol), s.mc, s.best ? s.best.name : '', s.best ? s.best.verdict : '', s.best && s.best.pivot ? f(s.best.pivot) : '', s.best ? s.best.conf : s.overallConf, s.hv ? s.hv.tag : '', STATE.marked.has(s.symbol) ? 'Yes' : ''].map(esc).join(','));
+  return [head.join(','), ...rows].join('\n');
+}
+function downloadText(name, text){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + text], {type:'text/csv;charset=utf-8'}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function openExportModal(){
+  document.getElementById('exFmt').value = STATE.exFmt;
+  refreshExportInfo();
+  document.getElementById('exportModal').classList.add('open');
+}
+function refreshExportInfo(){
+  document.getElementById('exInfo').textContent = currentViewStocks().length + ' stocks in current view \u00b7 ' + STATE.marked.size + ' marked';
+}
+async function doCopy(syms, label){
+  if(!syms.length){ toast('Nothing to copy'); return; }
+  toast((await copyText(fmtSyms(syms))) ? 'Copied ' + syms.length + ' ' + label : 'Copy failed');
+}
+function doExport(list, label){
+  if(!list.length){ toast('Nothing to export'); return; }
+  downloadText('swing-raja-' + (STATE.tradingDate || 'eod') + '-' + label + '.csv', csvOf(list));
+  toast('Exported ' + list.length + ' stocks');
+}
+
 function drawChart(canvas, stock, opts={}){
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
@@ -1799,13 +1938,13 @@ function drawChart(canvas, stock, opts={}){
   const emaSets = [];
   if(STATE.showEma){
     if(tf === 'D'){
-      emaSets.push({arr:calcEMA(closesAll,10), color:'#38bdf8'});
-      emaSets.push({arr:calcEMA(closesAll,20), color:'#f59e0b'});
-      emaSets.push({arr:calcEMA(closesAll,50), color:'#a78bfa'});
-      emaSets.push({arr:calcEMA(closesAll,200), color:'#f43f5e'});
+      emaSets.push({arr:calcEMA(closesAll,10), color:EMA_COL.e10});
+      emaSets.push({arr:calcEMA(closesAll,20), color:EMA_COL.e20});
+      emaSets.push({arr:calcEMA(closesAll,50), color:EMA_COL.e50});
+      emaSets.push({arr:calcEMA(closesAll,200), color:EMA_COL.e200});
     } else if(tf === 'W'){
-      emaSets.push({arr:calcEMA(closesAll,10), color:'#38bdf8'});
-      emaSets.push({arr:calcEMA(closesAll,40), color:'#f43f5e'});
+      emaSets.push({arr:calcEMA(closesAll,10), color:EMA_COL.e10});
+      emaSets.push({arr:calcEMA(closesAll,40), color:EMA_COL.e200});
     }
   }
 
@@ -1856,12 +1995,25 @@ function drawChart(canvas, stock, opts={}){
   const cw = Math.max(1.2, (plotW / vis.length) * 0.66);
   if(STATE.showVol){
     const volBase = H - padB;
+    const [wq, wy] = tf === 'D' ? [63,252] : (tf === 'W' ? [13,52] : [3,12]);
+    let lastLbl = -99;
+    ctx.save();
+    ctx.font = 'bold 8px ui-sans-serif,system-ui,sans-serif'; ctx.textAlign = 'center';
     for(let i=0;i<vis.length;i++){
       const b = vis[i];
       const vh = (b[5]/maxV) * (volH - 4);
-      ctx.fillStyle = b[4] >= b[1] ? 'rgba(16,185,129,.35)' : 'rgba(244,63,94,.35)';
-      ctx.fillRect(xOf(i) - cw/2, volBase - vh, cw, vh);
+      const tier = hvTier(rawBars, startIdx + i, wq, wy);
+      if(tier){
+        const col = HV_COL[tier];
+        ctx.fillStyle = col;
+        ctx.fillRect(xOf(i) - cw/2 - .4, volBase - vh, cw + .8, vh);
+        if(xOf(i) - lastLbl > 20){ ctx.fillText(tier, xOf(i), volBase - vh - 2); lastLbl = xOf(i); }
+      } else {
+        ctx.fillStyle = b[4] >= b[1] ? 'rgba(16,185,129,.35)' : 'rgba(244,63,94,.35)';
+        ctx.fillRect(xOf(i) - cw/2, volBase - vh, cw, vh);
+      }
     }
+    ctx.restore();
   }
 
   // Candles
@@ -1883,7 +2035,7 @@ function drawChart(canvas, stock, opts={}){
   // EMAs
   for(const e of emaSets){
     ctx.strokeStyle = e.color;
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     let started = false;
     for(let i=0;i<vis.length;i++){
@@ -1947,6 +2099,7 @@ function renderWatchlistBar(){
     html += `<button class="chip wl ${STATE.activeWl===w.id?'active':''}" data-wl="${w.id}">★ ${w.name} <span class="cnt">${w.symbols.length}</span></button>`;
   }
   html += `<button class="chip chip-add" id="manageWlBtn">+ Watchlists</button>`;
+  html += `<button class="chip" id="exportBtn"></button>`;
   html += `<button class="chip ${activeCfCount()?'active':''}" id="cfBtn">⚙ Filters${activeCfCount()?` <span class="cnt">${activeCfCount()}</span>`:''}</button>`;
   bar.innerHTML = html;
   bar.querySelectorAll('[data-wl]').forEach(b => b.onclick = ()=>{
@@ -1954,6 +2107,8 @@ function renderWatchlistBar(){
   });
   document.getElementById('manageWlBtn').onclick = ()=> openWlModal(null);
   document.getElementById('cfBtn').onclick = ()=>{ STATE.cfOpen = !STATE.cfOpen; renderCFPanel(); };
+  document.getElementById('exportBtn').onclick = openExportModal;
+  updateExportChip();
 }
 
 function renderSetupBar(){
@@ -1993,22 +2148,16 @@ function renderSetupBar(){
 
 function renderLegend(){
   const el = document.getElementById('emaLegend');
+  const dot = (c, t) => `<span class="leg-item"><i class="leg-dot" style="background:${c}"></i>${t}</span>`;
+  const hv = STATE.showVol ? dot(HV_COL.HVQ,'HVQ') + dot(HV_COL.HVY,'HVY') + dot(HV_COL.HVE,'HVE') : '';
   if(!STATE.showEma || STATE.tf === 'M'){
-    el.innerHTML = STATE.tf==='M' ? '<span>Monthly Chart — No EMAs</span>' : '<span>EMAs Hidden</span>';
+    el.innerHTML = `<span>${STATE.tf === 'M' ? 'Monthly Chart \u2014 No EMAs' : 'EMAs Hidden'}</span>` + hv;
     return;
   }
   if(STATE.tf === 'D'){
-    el.innerHTML = `
-      <span class="leg-item"><i class="leg-dot" style="background:#38bdf8"></i>10 EMA</span>
-      <span class="leg-item"><i class="leg-dot" style="background:#f59e0b"></i>20 EMA</span>
-      <span class="leg-item"><i class="leg-dot" style="background:#a78bfa"></i>50 EMA</span>
-      <span class="leg-item"><i class="leg-dot" style="background:#f43f5e"></i>200 EMA</span>
-      <span class="leg-item"><i class="leg-dot" style="background:#f59e0b;border-top:1px dashed #f59e0b"></i>Pivot</span>`;
+    el.innerHTML = dot(EMA_COL.e10,'10 EMA') + dot(EMA_COL.e20,'20 EMA') + dot(EMA_COL.e50,'50 EMA') + dot(EMA_COL.e200,'200 EMA') + dot('#f59e0b','Pivot') + hv;
   } else {
-    el.innerHTML = `
-      <span class="leg-item"><i class="leg-dot" style="background:#38bdf8"></i>10W EMA</span>
-      <span class="leg-item"><i class="leg-dot" style="background:#f43f5e"></i>40W EMA</span>
-      <span class="leg-item"><i class="leg-dot" style="background:#f59e0b"></i>Pivot</span>`;
+    el.innerHTML = dot(EMA_COL.e10,'10W EMA') + dot(EMA_COL.e200,'40W EMA') + dot('#f59e0b','Pivot') + hv;
   }
 }
 
@@ -2023,6 +2172,7 @@ function cardHTML(s){
   if(s.setups.swing.insideBar.pass) badges.push(`<span class="badge b-cyan">IB×${s.setups.swing.insideBar.count}</span>`);
   if(s.setups.swing.doji.pass) badges.push(`<span class="badge b-purple">${s.setups.swing.doji.type} Doji</span>`);
   if(!badges.length) badges.push(`<span class="badge b-dim">No Strict Match</span>`);
+  if(s.hv) badges.push(hvChip(s));
 
   const conf = activeSetup ? activeSetup.conf : s.overallConf;
   const pivotStr = activeSetup && activeSetup.pivot ? fmtP(activeSetup.pivot) : '—';
@@ -2035,6 +2185,7 @@ function cardHTML(s){
         <div class="sym-row">
           <span class="sym">${s.symbol}</span>
           <button class="star-btn ${isStarred(s.symbol)?'starred':''}" data-star="${s.symbol}">${isStarred(s.symbol)?'★':'☆'}</button>
+          ${symTools(s.symbol)}
         </div>
         <div class="sub-name">${s.name}</div>
       </div>
@@ -2140,7 +2291,7 @@ function renderReturns(){
       <thead><tr><th>Symbol</th><th>Close</th><th>1D%</th><th>1W%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>1Y%</th><th>RS</th><th>RVOL</th><th>Mkt Cap</th><th>Best Setup</th><th>Conf</th></tr></thead>
       <tbody>${list.slice(0,100).map(s=>`
         <tr style="cursor:pointer" data-open="${s.symbol}">
-          <td><strong>${s.symbol}</strong></td>
+          <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${hvChip(s)} ${symTools(s.symbol)}</td>
           <td class="mono">${fmtP(s.lastClose)}</td>
           <td class="mono ${s.chg1d>=0?'pos':'neg'}">${fmtPct(s.chg1d)}</td>
           <td class="mono ${s.ret1w>=0?'pos':'neg'}">${fmtPct(s.ret1w)}</td>
@@ -2260,7 +2411,7 @@ function renderSectors(){
       body = `<div class="sec-body">${st.length ? `<table>
         <thead><tr><th>Stock</th><th>Close</th><th>1D</th><th>1W</th><th>1M</th><th>3M</th><th>RS</th><th>RVOL</th><th>Setup</th></tr></thead>
         <tbody>${st.map(s => `<tr data-open="${s.symbol}" style="cursor:pointer">
-          <td><strong>${s.symbol}</strong></td><td class="mono">${fmtP(s.lastClose)}</td>
+          <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${hvChip(s)} ${symTools(s.symbol)}</td><td class="mono">${fmtP(s.lastClose)}</td>
           <td class="mono" style="${heat(s.chg1d)}">${fmtPct(s.chg1d)}</td><td class="mono" style="${heat(s.ret1w)}">${fmtPct(s.ret1w)}</td>
           <td class="mono" style="${heat(s.ret1m)}">${fmtPct(s.ret1m)}</td><td class="mono" style="${heat(s.ret3m)}">${fmtPct(s.ret3m)}</td>
           <td class="mono">${s.rs != null ? s.rs : '\u2014'}</td><td class="mono">${s.rvol.toFixed(1)}x</td>
@@ -2575,6 +2726,19 @@ document.getElementById('alertScopeSel').onchange = e => {
 document.getElementById('alertPermBtn').onclick = ()=>{
   if(typeof Notification === 'undefined'){ toast('Notifications not supported here'); return; }
   Notification.requestPermission().then(p => toast(p === 'granted' ? 'Notifications enabled' : 'Notifications blocked'));
+};
+
+document.getElementById('closeExportBtn').onclick = ()=> document.getElementById('exportModal').classList.remove('open');
+document.getElementById('exportModal').onclick = e => { if(e.target.id === 'exportModal') e.target.classList.remove('open'); };
+document.getElementById('exFmt').onchange = e => { STATE.exFmt = e.target.value; try{ localStorage.setItem('sr_exfmt', STATE.exFmt); }catch(err){} };
+document.getElementById('exCopyAll').onclick = ()=> doCopy(currentViewStocks().map(s => s.symbol), 'symbols');
+document.getElementById('exCopyMarked').onclick = ()=> doCopy([...STATE.marked], 'marked symbols');
+document.getElementById('exCsvAll').onclick = ()=> doExport(currentViewStocks(), 'view');
+document.getElementById('exCsvMarked').onclick = ()=> doExport(markedStocks(), 'marked');
+document.getElementById('exClear').onclick = ()=>{
+  STATE.marked.clear(); saveMarked();
+  document.querySelectorAll('.mark-cb').forEach(c => c.checked = false);
+  updateExportChip(); refreshExportInfo();
 };
 
 initData(false);
