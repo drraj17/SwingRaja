@@ -34,7 +34,7 @@ button{cursor:pointer;border:none;background:none}
 .header-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid var(--border);background:var(--surface2);white-space:nowrap}
 .pill.live{color:var(--green);border-color:rgba(16,185,129,.35);background:var(--green-bg)}
-.pill.demo{color:var(--accent);border-color:rgba(245,158,11,.35);background:var(--accent-bg)}
+.pill.load{color:var(--accent);border-color:rgba(245,158,11,.35);background:var(--accent-bg)}
 .pill.mkt-up{color:var(--green);border-color:rgba(16,185,129,.3);background:var(--green-bg)}
 .pill.mkt-warn{color:var(--accent);border-color:rgba(245,158,11,.3);background:var(--accent-bg)}
 .pill.mkt-down{color:var(--red);border-color:rgba(244,63,94,.4);background:var(--red-bg)}
@@ -244,7 +244,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
     </div>
     <div class="header-right">
       <span id="mktPill" class="pill mkt-up">NIFTY: UPTREND</span>
-      <span id="statusPill" class="pill demo">DEMO EOD</span>
+      <span id="statusPill" class="pill load">Loading…</span>
       <button id="alertBtn" class="icon-btn" title="Alerts" style="position:relative">🔔<span id="alertCnt" class="alert-cnt" style="display:none"></span></button>
       <button id="refreshBtn" class="icon-btn" title="Refresh EOD Data">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
@@ -322,7 +322,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 
   <!-- PATTERNS TAB -->
   <section id="patternsSec">
-    <div id="patternsFeed" class="feed"></div>
+    <div id="patternsFeed" class="feed"><div class="empty" style="grid-column:1/-1">Loading market data…</div></div>
     <button id="loadMoreBtn" class="load-more" style="display:none">Load More Stocks</button>
   </section>
 
@@ -450,7 +450,7 @@ const STATE = {
   activeWl: 'all',
   setup: 'any',
   swingSub: {patterns:'any', returns:'any'},
-  secQuad: 'all', secSort: 'r3m', openSecs: new Set(), sectors: [], secBench: null, secUnclassified: 0, cfAvail: {},
+  secQuad: 'all', secSort: 'r3m', openSecs: new Set(), sectors: [], secBench: null, secUnclassified: 0, cfAvail: {}, loadToken: 0, sig: '',
   verdict: 'vw',
   tf: 'D',
   range: 260,
@@ -1369,143 +1369,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
   };
 }
 
-// ================= 5-YEAR REALISTIC DEMO UNIVERSE (TESTS ALL 5 SETUPS) =================
-const DEMO_SEC = {TRENT:'Consumer Services',BEL:'Capital Goods',DIXON:'Consumer Durables',HAL:'Capital Goods',POLYCAB:'Capital Goods',PERSISTENT:'Information Technology',KAYNES:'Capital Goods',TATAMOTORS:'Automobile and Auto Components',INDHOTEL:'Consumer Services',SUNPHARMA:'Healthcare',SWIGGY:'Consumer Services',WAAREEENER:'Capital Goods',BAJAJHFL:'Financial Services',RELIANCE:'Oil Gas & Consumable Fuels',TITAN:'Consumer Durables',BSE:'Financial Services'};
-function generateDemoPayload(){
-  const totalDays = 1280;
-  const endDt = new Date('2026-12-04T00:00:00Z');
-  const dates = [];
-  let cur = new Date(endDt);
-  while(dates.length < totalDays){
-    const wd = cur.getUTCDay();
-    if(wd !== 0 && wd !== 6) dates.push(cur.toISOString().slice(0,10));
-    cur.setUTCDate(cur.getUTCDate() - 1);
-  }
-  dates.reverse();
-
-  function mkRand(seed){
-    let s = seed;
-    return ()=>{ s = (s*1664525 + 1013904223) % 4294967296; return s/4294967296; };
-  }
-
-  // NIFTY 50 in Uptrend
-  const nRand = mkRand(42);
-  const niftyBars = [];
-  let np = 16500;
-  for(let i=0;i<totalDays;i++){
-    np *= (1 + 0.00038 + (nRand()-0.49)*0.011);
-    niftyBars.push([dates[i], +np.toFixed(2)]);
-  }
-
-  function makeStock(sym, name, profile, seed, wl=0){
-    const r = mkRand(seed);
-    const bars = [];
-    let startIdx = 0;
-    let listingDate = '2019-06-15';
-    let p = 120 + r()*400;
-
-    if(profile === 'ipo'){
-      startIdx = totalDays - 105; // ~5 months old
-      listingDate = dates[startIdx];
-      p = 280 + r()*200;
-    }
-
-    for(let i=startIdx; i<totalDays; i++){
-      const t = i - startIdx;
-      const rem = totalDays - 1 - i;
-      let drift = 0.0004, vola = 0.022, volMult = 1;
-
-      if(profile === 'vcp'){
-        if(rem > 140) drift = 0.0004;
-        else if(rem > 45){ drift = 0.0048; vola = 0.024; } // 45%+ prior advance
-        else if(rem > 30){ drift = -0.0045; vola = 0.025; volMult = 1.1; } // T1 contraction
-        else if(rem > 22){ drift = 0.0055; vola = 0.016; volMult = 0.85; }
-        else if(rem > 14){ drift = -0.0025; vola = 0.013; volMult = 0.65; } // T2
-        else if(rem > 7){ drift = 0.0025; vola = 0.009; volMult = 0.55; }
-        else if(rem > 1){ drift = -0.0008; vola = 0.006; volMult = 0.42; } // T3 dry-up
-        else { drift = 0.032; vola = 0.010; volMult = 2.1; } // Breakout
-      } else if(profile === 'mybo'){
-        // Peak 3.2 years ago, tested 2 years ago, then big multi-year base, now breaking out
-        if(rem > 820){ drift = 0.0012; }
-        else if(rem === 820){ drift = 0.04; }
-        else if(rem > 520){ drift = -0.0005; }
-        else if(rem > 480){ drift = 0.0025; }
-        else if(rem > 260){ drift = -0.0008; }
-        else if(rem > 6){ drift = 0.0014; vola = 0.016; }
-        else { drift = 0.018; vola = 0.012; volMult = 2.3; }
-      } else if(profile === 'ipo'){
-        if(t < 25){ drift = 0.009; vola = 0.028; volMult = 1.6; }
-        else if(t < 65){ drift = -0.003; vola = 0.022; volMult = 0.9; }
-        else if(t < 103){ drift = 0.0025; vola = 0.011; volMult = 0.55; }
-        else { drift = 0.035; vola = 0.012; volMult = 2.0; }
-      } else if(profile === 'coil'){
-        if(rem > 65) drift = 0.0003;
-        else if(rem > 15){ drift = 0.0065; vola = 0.022; volMult = 1.3; }
-        else if(rem > 10){ drift = 0.0002; vola = 0.018; volMult = 0.8; }
-        else if(rem > 5){ drift = 0.0001; vola = 0.011; volMult = 0.65; }
-        else { drift = 0.0003; vola = 0.005; volMult = 0.45; }
-      } else if(profile === 'swing_ib' || profile === 'swing_doji'){
-        if(rem > 60) drift = 0.0004;
-        else if(rem > 8){ drift = 0.0075; vola = 0.020; volMult = 1.3; } // Strong 35%+ leg
-        else if(rem > 1){ drift = -0.011; vola = 0.014; volMult = 0.68; } // Orderly pullback to 10/20 EMA
-        else { drift = 0.0005; vola = 0.008; volMult = 0.55; }
-      }
-
-      const open = p;
-      let close = open * (1 + drift + (r()-0.5)*vola);
-      let high = Math.max(open, close) * (1 + r()*vola*0.6);
-      let low = Math.min(open, close) * (1 - r()*vola*0.6);
-      let vol = Math.round((350000 + r()*250000) * volMult);
-
-      // Force crisp Inside Bar or Doji on final bar for demo verification
-      if(rem === 0 && bars.length > 0){
-        const pb = bars[bars.length-1];
-        if(profile === 'swing_ib'){
-          high = +(pb[2] - (pb[2]-pb[3])*0.22).toFixed(2);
-          low = +(pb[3] + (pb[2]-pb[3])*0.22).toFixed(2);
-          close = +((high+low)/2).toFixed(2);
-          vol = Math.round(pb[5]*0.65);
-        } else if(profile === 'swing_doji'){
-          const mid = (open + close)/2;
-          high = +(mid * 1.014).toFixed(2);
-          low = +(mid * 0.986).toFixed(2);
-          close = +(open * 1.0008).toFixed(2);
-          vol = Math.round(pb[5]*0.7);
-        }
-      }
-      bars.push([dates[i], +open.toFixed(2), +high.toFixed(2), +low.toFixed(2), +close.toFixed(2), vol]);
-      p = close;
-    }
-    return {symbol:sym, name, listingDate, watchlist:!!wl, mc:Math.round(1500 + r()*180000), sec:DEMO_SEC[sym]||'', bars};
-  }
-
-  const demoList = [
-    ['TRENT','Trent Ltd','vcp',101,1],
-    ['BEL','Bharat Electronics','vcp',102,1],
-    ['DIXON','Dixon Technologies','vcp',103,1],
-    ['HAL','Hindustan Aeronautics','coil',104,1],
-    ['POLYCAB','Polycab India','coil',105,1],
-    ['PERSISTENT','Persistent Systems','swing_ib',106,1],
-    ['KAYNES','Kaynes Technology','swing_doji',107,1],
-    ['TATAMOTORS','Tata Motors','mybo',108,0],
-    ['INDHOTEL','Indian Hotels Co','mybo',109,0],
-    ['SUNPHARMA','Sun Pharma','mybo',110,0],
-    ['SWIGGY','Swiggy Ltd','ipo',111,1],
-    ['WAAREEENER','Waaree Energies','ipo',112,0],
-    ['BAJAJHFL','Bajaj Housing Finance','ipo',113,0],
-    ['RELIANCE','Reliance Industries','normal',114,0],
-    ['TITAN','Titan Company','swing_ib',115,0],
-    ['BSE','BSE Ltd','swing_doji',116,1]
-  ];
-  return {
-    v: 3,
-    tradingDate: dates[dates.length-1],
-    market: {symbol:'NIFTY 50', regime:'UPTREND', close:niftyBars[niftyBars.length-1][1], bars:niftyBars},
-    stocks: demoList.map(x => makeStock(x[0],x[1],x[2],x[3],x[4]))
-  };
-}
-
-// ================= DATA LOADING (.json.gz -> .json -> IndexedDB -> Demo) =================
+// ================= DATA LOADING (IndexedDB cache + HTTP revalidation, chunked evaluation) =================
 function normalizePayload(raw){
   const list = (raw.stocks || []).map(item => {
     const sym = item.s || item.symbol;
@@ -1525,32 +1389,43 @@ function normalizePayload(raw){
   };
 }
 
-async function fetchLiveEOD(){
-  const bust = '?t=' + Date.now();
-  // Try gzipped v3 first
+async function fetchLiveEOD(force){
+  // No cache-busting query: lets the browser revalidate with ETag (304 = instant) instead of re-downloading every open
+  const opts = {cache: force ? 'reload' : 'no-cache'};
   try{
-    const r = await fetch('./data/eod_data.json.gz' + bust, {cache:'no-store'});
+    const r = await fetch('./data/eod_data.json.gz', opts);
     if(r.ok){
-      if(typeof DecompressionStream !== 'undefined'){
-        const ds = new DecompressionStream('gzip');
-        const txt = await new Response(r.body.pipeThrough(ds)).text();
-        return JSON.parse(txt);
+      const buf = await r.arrayBuffer();
+      const u = new Uint8Array(buf);
+      let txt;
+      if(u[0] === 0x1f && u[1] === 0x8b){
+        if(typeof DecompressionStream === 'undefined') throw new Error('no gzip support');
+        txt = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      } else {
+        txt = new TextDecoder().decode(buf);
       }
+      return JSON.parse(txt);
     }
   }catch(e){}
-  // Fallback to uncompressed json
-  const r2 = await fetch('./data/eod_data.json' + bust, {cache:'no-store'});
-  if(!r2.ok) throw new Error('No live EOD file');
+  const r2 = await fetch('./data/eod_data.json', opts);
+  if(!r2.ok) throw new Error('No EOD data file found (data/eod_data.json.gz)');
   return await r2.json();
 }
 
-function ingestData(raw, isLive){
+function setStatus(text, cls){
+  const sp = document.getElementById('statusPill');
+  sp.className = 'pill ' + cls; sp.textContent = text;
+}
+const tick = ()=> new Promise(r => setTimeout(r, 0));
+
+// Evaluates stocks in small batches so the page never freezes; first batch is rendered immediately on a cold start
+async function ingestData(raw){
+  const token = ++STATE.loadToken;
   const norm = normalizePayload(raw);
-  STATE.isLive = isLive;
+  STATE.isLive = true;
   STATE.tradingDate = norm.tradingDate;
   STATE.market = norm.market;
 
-  // Sync default watchlist symbols from JSON into Core Watchlist if empty
   const core = STATE.watchlists[0];
   if(core && core.symbols.length === 0){
     const fromJson = norm.stocks.filter(s=>s.watchlist).map(s=>s.symbol);
@@ -1559,53 +1434,72 @@ function ingestData(raw, isLive){
 
   const regime = norm.market?.regime || 'UPTREND';
   const niftyMap = buildNiftyMap(norm.market);
-  STATE.stocks = norm.stocks.map(s => evaluateStock(s, niftyMap, regime));
+  const total = norm.stocks.length, CH = 80, out = [];
+  const hadData = STATE.stocks.length > 0;
+  for(let i = 0; i < total; i += CH){
+    for(let j = i; j < Math.min(total, i + CH); j++) out.push(evaluateStock(norm.stocks[j], niftyMap, regime));
+    if(token !== STATE.loadToken) return;
+    if(i + CH < total){
+      setStatus('Loading ' + Math.round((i + CH)/total*100) + '%', 'load');
+      if(i === 0 && !hadData){ STATE.stocks = out.slice(); renderAll(); }
+      await tick();
+    }
+  }
+  STATE.stocks = out;
   computeRS(STATE.stocks);
   computeSectors();
   computeCfAvail();
-  if(isLive) computeAlerts(); else STATE.alertFresh = [];
-
-  // Header status pills
-  const sp = document.getElementById('statusPill');
-  sp.className = 'pill ' + (isLive ? 'live' : 'demo');
-  sp.textContent = (isLive ? 'LIVE EOD • ' : 'DEMO EOD • ') + STATE.tradingDate;
+  computeAlerts();
+  setStatus('LIVE EOD \u2022 ' + STATE.tradingDate, 'live');
 
   const mp = document.getElementById('mktPill');
   const mb = document.getElementById('mktBanner');
   if(regime === 'CONFIRMED DOWNTREND'){
-    mp.className = 'pill mkt-down'; mp.textContent = 'NIFTY: DOWNTREND';
-    mb.classList.add('show');
+    mp.className = 'pill mkt-down'; mp.textContent = 'NIFTY: DOWNTREND'; mb.classList.add('show');
   } else if(regime === 'NEUTRAL / CHOPPY'){
-    mp.className = 'pill mkt-warn'; mp.textContent = 'NIFTY: NEUTRAL';
-    mb.classList.remove('show');
+    mp.className = 'pill mkt-warn'; mp.textContent = 'NIFTY: NEUTRAL'; mb.classList.remove('show');
   } else {
-    mp.className = 'pill mkt-up'; mp.textContent = 'NIFTY: UPTREND';
-    mb.classList.remove('show');
+    mp.className = 'pill mkt-up'; mp.textContent = 'NIFTY: UPTREND'; mb.classList.remove('show');
   }
-
   renderAll();
+}
+
+function showLoadError(err){
+  setStatus('No data', 'mkt-down');
+  document.getElementById('patternsFeed').innerHTML = `<div class="empty" style="grid-column:1/-1">Couldn\u2019t load EOD data (${(err && err.message) || 'network error'}).<br>Check that <strong>data/eod_data.json.gz</strong> exists in your repo, then <button class="btn-sm" id="retryLoad">Retry</button></div>`;
+  document.getElementById('retryLoad').onclick = ()=> initData(true);
 }
 
 async function initData(forceNetwork=false){
   const btn = document.getElementById('refreshBtn');
   btn.classList.add('spinning');
   try{
+    // Start the network request immediately, in parallel with reading the local cache
+    const netP = fetchLiveEOD(forceNetwork).then(raw => ({raw}), err => ({err}));
     if(!forceNetwork){
       const cached = await idbGet('live_payload');
       if(cached && cached.stocks && cached.stocks.length){
-        ingestData(cached, true);
+        STATE.sig = cached.updatedAt || cached.tradingDate || '';
+        await ingestData(cached);
       }
     }
-    const fresh = await fetchLiveEOD();
-    await idbSet('live_payload', fresh);
-    ingestData(fresh, true);
-    if(forceNetwork) toast('Synced live NSE EOD data');
-  }catch(e){
-    if(!STATE.stocks.length){
-      ingestData(generateDemoPayload(), false);
-    } else if(forceNetwork){
-      toast('Live EOD not found — using current data');
+    const res = await netP;
+    if(res.err){
+      if(!STATE.stocks.length) showLoadError(res.err);
+      else if(forceNetwork) toast('Couldn\u2019t reach EOD file \u2014 using current data');
+      return;
     }
+    const fresh = res.raw, sig = fresh.updatedAt || fresh.tradingDate || '';
+    if(STATE.stocks.length && sig && sig === STATE.sig){      // unchanged: skip the expensive re-evaluation
+      if(forceNetwork) toast('Already up to date');
+      return;
+    }
+    STATE.sig = sig;
+    await ingestData(fresh);
+    if(forceNetwork) toast('Synced latest NSE EOD data');
+    setTimeout(()=> idbSet('live_payload', fresh), 800);     // cache after the UI is ready
+  }catch(e){
+    if(!STATE.stocks.length) showLoadError(e);
   }finally{
     btn.classList.remove('spinning');
   }
