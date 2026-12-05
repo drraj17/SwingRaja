@@ -3,6 +3,7 @@ import io
 import json
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import pandas as pd
 import requests
@@ -22,10 +23,11 @@ CUSTOM_WATCHLIST = [
 # 2. UNIVERSE & HISTORY SETTINGS (5-YEAR EOD)
 # ==========================================
 MIN_PRICE = 20           # Minimum closing price (INR)
-MIN_TURNOVER_CR = 0.5    # Minimum 20-day avg daily turnover in ₹ Cr (0.5 Cr keeps mobile fast)
-HISTORY_PERIOD = "5y"    # Full 5-year history for Multi-Year Breakout (104/156/260 weeks)
-MAX_BARS = 1300          # ~5.2 years of daily trading sessions
-BATCH_SIZE = 80          # Symbols per yfinance batch
+MIN_TURNOVER_CR = 0.5    # Minimum 20-day avg daily turnover in ₹ Cr
+HISTORY_PERIOD = "5y"    # Full 5-year history (covers 19M Early Uptrend + 2-5Y MYBO)
+MAX_BARS = 1300
+BATCH_SIZE = 80
+FETCH_MCAP = True        # Fetch Market Cap (₹ Cr) via fast_info in parallel
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -105,8 +107,18 @@ def extract_bars(sub_df):
     return bars
 
 
+def fetch_mcap_one(sym):
+    try:
+        fi = yf.Ticker(f"{sym}.NS").fast_info
+        mc = fi.get("marketCap", None) if hasattr(fi, "get") else getattr(fi, "market_cap", None)
+        if mc and mc > 0:
+            return sym, round(float(mc) / 1e7, 1)  # Convert INR to ₹ Crores
+    except Exception:
+        pass
+    return sym, None
+
+
 def fetch_nifty_index():
-    """Fetch 5-year NIFTY 50 (^NSEI) data for global market regime & RS line calculation."""
     try:
         df = yf.download("^NSEI", period=HISTORY_PERIOD, interval="1d", auto_adjust=True, progress=False)
         if df.empty:
@@ -115,7 +127,6 @@ def fetch_nifty_index():
         if not bars:
             return None
         closes = [b[4] for b in bars]
-        # Compute 50 EMA & 200 SMA for regime summary
         ema50 = closes[0]
         k50 = 2 / 51.0
         for c in closes[1:]:
@@ -137,7 +148,7 @@ def fetch_nifty_index():
             "close": round(last_c, 2),
             "ema50": round(ema50, 2),
             "sma200": round(sma200, 2),
-            "bars": [[b[0], b[4]] for b in bars]  # Compact [date, close] for RS line
+            "bars": [[b[0], b[4]] for b in bars]
         }
     except Exception as e:
         print(f"NIFTY fetch error: {e}")
@@ -201,17 +212,33 @@ def fetch_all_eod():
                     "s": sym,
                     "n": meta.get("name", sym),
                     "ld": meta.get("listingDate", ""),
+                    "mc": None,
                     "w": 1 if sym in custom_set else 0,
                     "b": bars
                 })
             except Exception:
                 continue
 
-        time.sleep(1.2)
+        time.sleep(1.0)
+
+    # Fetch Market Cap (₹ Cr) in parallel for surviving liquid stocks
+    if FETCH_MCAP and stocks_out:
+        print(f"Fetching Market Cap for {len(stocks_out)} liquid stocks...")
+        mcap_map = {}
+        with ThreadPoolExecutor(max_workers=12) as ex:
+            futs = [ex.submit(fetch_mcap_one, s["s"]) for s in stocks_out]
+            for fut in as_completed(futs):
+                sym, mc = fut.result()
+                if mc is not None:
+                    mcap_map[sym] = mc
+        for s in stocks_out:
+            if s["s"] in mcap_map:
+                s["mc"] = mcap_map[s["s"]]
+        print(f"Populated Market Cap for {len(mcap_map)}/{len(stocks_out)} stocks.")
 
     os.makedirs("data", exist_ok=True)
     payload = {
-        "v": 3,
+        "v": 4,
         "tradingDate": latest_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "updatedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "count": len(stocks_out),
