@@ -800,8 +800,8 @@ function evaluateStock(stock, rsRating, F, niftyMap, marketRegime){
     const crit = [
       {name:'1. 2+ Year Level (Excl. 4–8W)', req:'≥ 104 weeks old', actual:`${fmtP(hiVal)} on ${wk[hiIdx][0]} (${ageYrs.toFixed(1)} yrs)`, status: isMultiYr?'Pass':'Fail'},
       {name:'2. Tested 2+ Times (≥6M Span)', req:'≥2 tests, ≥6M', actual:`${tests.length} tests, ${(spanWks/4.33).toFixed(1)}m span`, status: testPass?'Pass':'Fail'},
-      {name:'3. Weekly Close & Upper Candle', req:'+2%+ & upper 40%', actual:`${fmtPct(nowVsPivot)}, close at ${(wPos*100).toFixed(0)}% of bar`, status: boPass?'Pass':(nearPass?'Unclear':'Fail'},
-      {name:'4. Weekly Volume', req:'≥ 1.5x 50W avg', actual:`${wRvol.toFixed(2)}x 50W avg`, status: volPass?'Pass':(nearPass?'Unclear':'Fail'},
+      {name:'3. Weekly Close & Upper Candle', req:'+2%+ & upper 40%', actual:`${fmtPct(nowVsPivot)}, close at ${(wPos*100).toFixed(0)}% of bar`, status: boPass?'Pass':(nearPass?'Unclear':'Fail')},
+      {name:'4. Weekly Volume', req:'≥ 1.5x 50W avg', actual:`${wRvol.toFixed(2)}x 50W avg`, status: volPass?'Pass':(nearPass?'Unclear':'Fail')},
       {name:'5. Rising 40W EMA', req:'> rising 40W EMA', actual:`${fmtP(lw[4])} vs ${fmtP(wEma40[wn-1])} (${ma40Rising?'rising':'down'})`, status: above40&&ma40Rising?'Pass':'Fail'}
     ];
 
@@ -1824,4 +1824,4 @@ document.getElementById('createWlBtn').onclick = ()=>{
 initData(false);
 </script>
 </body>
-</html>
+  </html>
