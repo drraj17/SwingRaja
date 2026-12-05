@@ -260,8 +260,28 @@
       cursor: pointer;
       transition: all 0.15s;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
     .toggle-btn.on { border-color: var(--gold-bright); color: var(--gold-bright); background: var(--gold-bg); }
+    .edit-screen-btn {
+      height: 31px;
+      padding: 0 11px;
+      border-radius: 10px;
+      background: var(--indigo-bg);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      color: #c7d2fe;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .edit-screen-btn:hover { background: rgba(129, 140, 248, 0.28); border-color: var(--indigo); color: #fff; }
 
     /* Filter Chips */
     .chips {
@@ -349,6 +369,8 @@
     }
     .b-vcp { background: var(--gold-bg); color: var(--gold-bright); border-color: rgba(250, 204, 21, 0.35); }
     .b-breakout { background: var(--emerald-bg); color: var(--emerald-bright); border-color: rgba(52, 211, 153, 0.35); }
+    .b-climbing { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; border-color: rgba(110, 231, 183, 0.45); }
+    .b-atpivot { background: var(--orange-bg); color: var(--orange); border-color: rgba(251, 146, 60, 0.4); }
     .b-pocket { background: var(--indigo-bg); color: var(--indigo); border-color: rgba(129, 140, 248, 0.35); }
     .b-vdu { background: var(--cyan-bg); color: var(--cyan); border-color: rgba(34, 211, 238, 0.35); }
     .b-flag { background: var(--orange-bg); color: var(--orange); border-color: rgba(251, 146, 60, 0.35); }
@@ -388,22 +410,23 @@
     }
     .card-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .card-sym { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
-    .card-name { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
-    .card-price-row { display: flex; align-items: baseline; gap: 6px; }
+    .card-name { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
     .card-price { font-size: 15px; font-weight: 700; }
     .card-pills { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .card-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 
-    .ret-strip {
+    .metrics-strip {
       display: flex;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
       font-size: 10px;
-      padding: 5px 8px;
+      padding: 5px 9px;
       background: var(--card-alt);
       border: 1px solid var(--border);
       border-radius: 8px;
+      align-items: center;
     }
+    .m-item { display: inline-flex; gap: 3px; align-items: baseline; }
 
     .canvas-container {
       position: relative;
@@ -545,7 +568,7 @@
     }
     .bottom-nav button.active { color: var(--gold-bright); background: var(--gold-bg); }
 
-    /* ==================== FULLSCREEN INSPECT MODAL ==================== */
+    /* ==================== MODALS (INSPECT & EDIT SCREEN) ==================== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -563,15 +586,17 @@
       border-radius: 16px;
       width: 100%;
       max-width: 1060px;
-      height: 90vh;
-      max-height: 90vh;
+      max-height: 92vh;
       overflow-y: auto;
-      padding: 15px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 12px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
+    .modal-panel.inspect-panel { height: 92vh; }
+    .modal-panel.dial-panel { max-width: 580px; }
+
     .modal-head {
       display: flex;
       justify-content: space-between;
@@ -595,7 +620,7 @@
 
     .inspect-canvas-wrap {
       flex: 1;
-      min-height: 280px;
+      min-height: 270px;
       background: #070b13;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -606,7 +631,7 @@
 
     .breakdown-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 8px;
     }
     .breakdown-item {
@@ -615,7 +640,72 @@
       border-radius: 10px;
       padding: 9px 11px;
       font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
+    .bd-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .bd-pass { color: var(--emerald-bright); font-weight: 700; font-family: var(--font-mono); font-size: 10px; }
+    .bd-fail { color: var(--rose); font-weight: 700; font-family: var(--font-mono); font-size: 10px; }
+    .bd-skip { color: var(--dim); font-weight: 700; font-family: var(--font-mono); font-size: 10px; }
+
+    /* Edit Screen Dials */
+    .pillar-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pillar-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .dial-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 500px) {
+      .dial-grid { grid-template-columns: 1fr; }
+    }
+    .dial-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .dial-field label {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .dial-field input[type="number"] {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 7px 10px;
+      outline: none;
+    }
+    .dial-field input[type="number"]:focus { border-color: var(--gold-bright); }
+    .dial-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      grid-column: 1 / -1;
+    }
+    .dial-check input { width: 16px; height: 16px; accent-color: var(--gold-bright); cursor: pointer; }
 
     /* Toast */
     .toast {
@@ -684,10 +774,15 @@
     <section id="tab-patterns">
       <div class="sticky-bar">
         <div class="bar-row">
-          <input id="pat-search" class="input" type="text" placeholder="Search symbol or company..." style="flex:1; min-width:150px; max-width:260px;" oninput="resetAndRenderPatterns()" />
+          <input id="pat-search" class="input" type="text" placeholder="Search symbol or company..." style="flex:1; min-width:140px; max-width:250px;" oninput="resetAndRenderPatterns()" />
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button class="edit-screen-btn" onclick="openEditScreenModal()" title="Tune VCP Filter Dials">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span>Edit Screen</span>
+            </button>
             <select id="pat-sort" class="select" style="padding:6px 9px; font-size:12px;" onchange="resetAndRenderPatterns()">
               <option value="score">Score</option>
+              <option value="rs">RS Rating</option>
               <option value="chg">Change %</option>
               <option value="rvol">RVOL</option>
               <option value="sym">Symbol A-Z</option>
@@ -697,7 +792,7 @@
               <button id="tog-ha" class="seg-btn" onclick="setCandleMode(true)">Heikin Ashi</button>
             </div>
             <button id="tog-mas" class="toggle-btn on" onclick="toggleMAs()">MAs</button>
-            <button id="tog-zones" class="toggle-btn on" onclick="toggleZones()">Pivot/VCP</button>
+            <button id="tog-zones" class="toggle-btn on" onclick="toggleZones()">Pivot/Base</button>
           </div>
         </div>
         <div id="pat-chips" class="chips no-scrollbar"></div>
@@ -710,7 +805,6 @@
     <!-- ==================== TAB 2: RETURNS ==================== -->
     <section id="tab-returns" class="hidden">
       <div class="builder-card">
-        <!-- Quick Presets + Watchlist Chip -->
         <div class="chips no-scrollbar">
           <button id="ret-wl-chip" class="chip chip-wl" onclick="toggleWatchlistOnly()">★ Watchlist <span id="ret-wl-cnt" class="chip-cnt">0</span></button>
           <button class="chip" onclick="applyPreset(10, 1, 'weeks')">10%+ in 1W</button>
@@ -720,10 +814,8 @@
           <button class="chip" onclick="applyPreset(100, 1, 'years')">100%+ in 1Y</button>
         </div>
 
-        <!-- Multi-Rule Builder -->
         <div id="ret-rules" style="display:flex; flex-direction:column; gap:8px;"></div>
 
-        <!-- Builder Footer -->
         <div class="bar-row">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-gold" onclick="addReturnRule()">+ Add Rule</button>
@@ -735,6 +827,7 @@
             <select id="ret-sort" class="select" style="padding:6px 10px; font-size:12px;" onchange="resetAndRenderReturns()">
               <option value="ret_desc">Return % (High)</option>
               <option value="ret_asc">Return % (Low)</option>
+              <option value="rs">RS Rating</option>
               <option value="rvol">RVOL (High)</option>
               <option value="chg">Day Chg %</option>
               <option value="sym">Symbol (A-Z)</option>
@@ -747,17 +840,16 @@
         </div>
       </div>
 
-      <!-- Charts Feed -->
       <div id="ret-feed" class="chart-feed"></div>
       <div id="ret-sentinel" class="sentinel hidden">Loading more charts...</div>
 
-      <!-- Compact Sortable Table -->
       <div id="ret-table-wrap" class="table-wrap hidden">
         <table>
           <thead>
             <tr>
               <th>★</th>
               <th>Symbol</th>
+              <th>RS</th>
               <th>Close (₹)</th>
               <th id="ret-col-custom">Return %</th>
               <th>1M %</th>
@@ -786,18 +878,100 @@
     </button>
   </nav>
 
-  <!-- ==================== FULLSCREEN INSPECT MODAL ==================== -->
-  <div id="inspect-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeInspectModal()">
-    <div class="modal-panel">
+  <!-- ==================== MODAL: EDIT VCP SCREEN DIALS ==================== -->
+  <div id="edit-screen-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditScreenModal()">
+    <div class="modal-panel dial-panel">
       <div class="modal-head">
         <div>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:16px;">Edit VCP Screen Dials</strong>
+          <div class="text-muted" style="font-size:11px; margin-top:2px;">Changes re-scan the entire NSE universe immediately</div>
+        </div>
+        <button class="close-btn" onclick="closeEditScreenModal()" aria-label="Close">✕</button>
+      </div>
+
+      <!-- Pillar 1 -->
+      <div class="pillar-box">
+        <div class="pillar-title">1 · The Liquidity Floor</div>
+        <div class="dial-grid">
+          <div class="dial-field">
+            <label><span>Min Daily Turnover (₹ Cr)</span></label>
+            <input id="dial-turnover" type="number" min="0" step="0.5" />
+          </div>
+          <div class="dial-field">
+            <label><span>Min Market Cap (₹ Cr)</span><span class="text-dim">if in JSON</span></label>
+            <input id="dial-mcap" type="number" min="0" step="50" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Pillar 2 -->
+      <div class="pillar-box">
+        <div class="pillar-title">2 · A Leader in an Uptrend</div>
+        <div class="dial-grid">
+          <div class="dial-field">
+            <label><span>Min RS Rating (0–99)</span></label>
+            <input id="dial-rs" type="number" min="0" max="99" step="1" />
+          </div>
+          <div class="dial-field">
+            <label><span>Max % Below 52W High</span></label>
+            <input id="dial-highdist" type="number" min="5" max="80" step="1" />
+          </div>
+          <label class="dial-check">
+            <input id="dial-above-mas" type="checkbox" />
+            <span>Require Close &gt; 50 SMA and Close &gt; 200 SMA</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Pillar 3 -->
+      <div class="pillar-box">
+        <div class="pillar-title">3 · A Real Base</div>
+        <div class="dial-grid">
+          <div class="dial-field">
+            <label><span>Min Base Age (Weeks)</span></label>
+            <input id="dial-basewks" type="number" min="2" max="12" step="1" />
+          </div>
+          <div class="dial-field">
+            <label><span>Max Base Depth (%)</span></label>
+            <input id="dial-maxdepth" type="number" min="10" max="60" step="1" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Pillar 4 -->
+      <div class="pillar-box">
+        <div class="pillar-title">4 · Coiling Quietly</div>
+        <div class="dial-grid">
+          <div class="dial-field">
+            <label><span>Max 2nd-Half ATR% Ratio</span></label>
+            <input id="dial-atrratio" type="number" min="0.3" max="1.5" step="0.05" />
+          </div>
+          <div class="dial-field">
+            <label><span>Max 2nd-Half Vol Ratio</span></label>
+            <input id="dial-volratio" type="number" min="0.3" max="1.5" step="0.05" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bar-row" style="padding-top:4px;">
+        <button class="btn" onclick="resetVcpDials()">Reset Defaults</button>
+        <button class="btn btn-gold" onclick="applyVcpDials()">Apply &amp; Re-Scan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN INSPECT MODAL ==================== -->
+  <div id="inspect-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeInspectModal()">
+    <div class="modal-panel inspect-panel">
+      <div class="modal-head">
+        <div>
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
             <button id="ins-star" class="star-btn" onclick="toggleStarFromModal()" title="Toggle Watchlist">☆</button>
             <strong id="ins-sym" style="font-size:18px;">TRENT</strong>
             <span id="ins-price" class="mono" style="font-size:15px; font-weight:700;">₹0.00</span>
             <span id="ins-chg" class="mono" style="font-size:13px; font-weight:700;">+0.00%</span>
-            <span id="ins-stage" class="badge b-vcp mono">Stage 2: 5/5</span>
-            <span id="ins-atr" class="badge b-muted mono">ATR 0%</span>
+            <span id="ins-rs" class="badge b-vcp mono">RS 90</span>
+            <span id="ins-vcp-stage" class="badge b-breakout">Coiling</span>
           </div>
           <div id="ins-name" class="text-dim" style="font-size:11px; margin-top:2px;">Company Name</div>
           <div id="ins-hud" class="mono text-muted" style="font-size:11px; margin-top:4px;">Touch or hover chart for OHLCV &amp; EMAs</div>
@@ -811,6 +985,7 @@
         <canvas id="ins-canvas"></canvas>
       </div>
 
+      <!-- 4-Pillar VCP Checklist Breakdown -->
       <div id="ins-breakdown" class="breakdown-grid"></div>
     </div>
   </div>
@@ -821,7 +996,7 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     // =========================================================================
-    // 1. PWA MANIFEST & ZERO-DEPENDENCY INDEXEDDB CACHE (10MB+ READY)
+    // 1. PWA MANIFEST & ZERO-DEPENDENCY INDEXEDDB CACHE
     // =========================================================================
     function initPWA() {
       const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23facc15'/%3E%3Cpath d='M32 138h128v16H32zM38 124L30 62l34 26 32-42 32 42 34-26-8 62z' fill='%23090d16'/%3E%3C/svg%3E";
@@ -883,35 +1058,52 @@
     };
 
     // =========================================================================
-    // 2. STATE, WATCHLIST OVERRIDES & HELPERS
+    // 2. STATE, VCP DIALS (localStorage) & WATCHLIST
     // =========================================================================
     const WL_ADD_KEY = "swingraja_wl_add";
     const WL_REM_KEY = "swingraja_wl_rem";
+    const VCP_DIALS_KEY = "swingraja_vcp_dials_v1";
 
+    const DEFAULT_VCP_DIALS = {
+      minTurnoverCr: 1.0,
+      minMcapCr: 300,
+      minRS: 70,
+      requireAboveMAs: true,
+      maxOffHighPct: 30,
+      minBaseWeeks: 3,
+      maxBaseDepthPct: 35,
+      maxAtrRatio: 0.9,
+      maxVolRatio: 0.9
+    };
+
+    function loadVcpDials() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(VCP_DIALS_KEY) || "null");
+        if (saved) return { ...DEFAULT_VCP_DIALS, ...saved };
+      } catch {}
+      return { ...DEFAULT_VCP_DIALS };
+    }
+
+    let vcpDials = loadVcpDials();
     let wlAdd = new Set(JSON.parse(localStorage.getItem(WL_ADD_KEY) || "[]"));
     let wlRem = new Set(JSON.parse(localStorage.getItem(WL_REM_KEY) || "[]"));
 
+    let rawUniverse = [];
     let stocks = [];
     let currentTab = "patterns";
     let watchlistOnly = false;
-    let activePattern = "All";
-    let chartPrefs = { heikinAshi: false, showMAs: true, showZones: true, lookback: 90 };
+    let activePattern = "VCP";
+    let chartPrefs = { heikinAshi: false, showMAs: true, showZones: true, lookback: 95 };
     let returnsViewMode = "charts";
     let returnRules = [{ id: 1, cond: ">=", val: 30, maxVal: 60, period: 3, unit: "months" }];
     let inspectState = { stock: null, hoverIdx: -1, highlightDays: null };
 
-    // Chunked infinite scroll state (20 cards per batch for 60fps on 2,000+ stocks)
     const CHUNK_SIZE = 20;
-    let patFiltered = [];
-    let patRendered = 0;
-    let retFiltered = [];
-    let retRendered = 0;
-    let retPrimaryLbl = "3M";
-    let retPrimaryDays = 63;
+    let patFiltered = [], patRendered = 0;
+    let retFiltered = [], retRendered = 0;
+    let retPrimaryLbl = "3M", retPrimaryDays = 63;
 
-    let canvasObserver = null;
-    let patSentinelObs = null;
-    let retSentinelObs = null;
+    let canvasObserver = null, patSentinelObs = null, retSentinelObs = null;
 
     const fmtINR = (n) => "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const fmtVol = (v) => v >= 1e7 ? (v / 1e7).toFixed(2) + "Cr" : v >= 1e5 ? (v / 1e5).toFixed(2) + "L" : (v / 1e3).toFixed(1) + "K";
@@ -929,18 +1121,12 @@
       return s.baseWatchlist;
     }
 
-    function persistWatchlistOverrides() {
-      localStorage.setItem(WL_ADD_KEY, JSON.stringify([...wlAdd]));
-      localStorage.setItem(WL_REM_KEY, JSON.stringify([...wlRem]));
-    }
-
     function toggleStockStar(sym, event) {
       if (event) event.stopPropagation();
       const s = stocks.find(x => x.symbol === sym);
       if (!s) return;
-
-      const currentlyStarred = isStockWatchlisted(s);
-      if (currentlyStarred) {
+      const cur = isStockWatchlisted(s);
+      if (cur) {
         wlAdd.delete(sym);
         if (s.baseWatchlist) wlRem.add(sym);
         showToast(`Removed ${sym} from Watchlist`);
@@ -949,10 +1135,10 @@
         if (!s.baseWatchlist) wlAdd.add(sym);
         showToast(`Added ${sym} to Watchlist`);
       }
-      persistWatchlistOverrides();
+      localStorage.setItem(WL_ADD_KEY, JSON.stringify([...wlAdd]));
+      localStorage.setItem(WL_REM_KEY, JSON.stringify([...wlRem]));
       updateWatchlistCounts();
 
-      // Update visible star buttons without forcing full scroll reset unless watchlistOnly is active
       if (watchlistOnly) {
         if (currentTab === "patterns") resetAndRenderPatterns();
         else resetAndRenderReturns();
@@ -965,7 +1151,6 @@
           if (card) card.classList.toggle("is-wl", now);
         });
       }
-
       if (inspectState.stock && inspectState.stock.symbol === sym) {
         const btn = document.getElementById("ins-star");
         const now = isStockWatchlisted(s);
@@ -974,9 +1159,7 @@
       }
     }
 
-    function toggleStarFromModal() {
-      if (inspectState.stock) toggleStockStar(inspectState.stock.symbol);
-    }
+    function toggleStarFromModal() { if (inspectState.stock) toggleStockStar(inspectState.stock.symbol); }
 
     function toggleWatchlistOnly() {
       watchlistOnly = !watchlistOnly;
@@ -995,27 +1178,27 @@
     }
 
     // =========================================================================
-    // 3. BUILT-IN 260-DAY REALISTIC 18-STOCK NSE DEMO DATASET
+    // 3. BUILT-IN 260-DAY 18-STOCK NSE DEMO DATASET
     // =========================================================================
     const DEMO_UNIVERSE = [
-      { sym: "TRENT",      name: "Trent Ltd",                  wl: true,  base: 3100, vol: 1200000,  shape: "vcp",      drift: 0.0038 },
-      { sym: "BEL",        name: "Bharat Electronics Ltd",     wl: true,  base: 165,  vol: 19500000, shape: "breakout", drift: 0.0033 },
-      { sym: "HAL",        name: "Hindustan Aeronautics Ltd",  wl: true,  base: 2450, vol: 2700000,  shape: "vcp",      drift: 0.0030 },
-      { sym: "DIXON",      name: "Dixon Technologies Ltd",     wl: true,  base: 6400, vol: 610000,   shape: "breakout", drift: 0.0042 },
-      { sym: "TITAN",      name: "Titan Company Ltd",          wl: true,  base: 3100, vol: 1550000,  shape: "pocket",   drift: 0.0014 },
-      { sym: "RELIANCE",   name: "Reliance Industries Ltd",    wl: true,  base: 2550, vol: 7400000,  shape: "vdu",      drift: 0.0013 },
-      { sym: "TATAMOTORS", name: "Tata Motors Ltd",            wl: true,  base: 720,  vol: 13000000, shape: "flag",     drift: 0.0022 },
-      { sym: "PERSISTENT", name: "Persistent Systems Ltd",     wl: true,  base: 3150, vol: 910000,   shape: "pocket",   drift: 0.0028 },
-      { sym: "POLYCAB",    name: "Polycab India Ltd",          wl: true,  base: 4600, vol: 800000,   shape: "vdu",      drift: 0.0021 },
-      { sym: "SUZLON",     name: "Suzlon Energy Ltd",          wl: true,  base: 36,   vol: 54000000, shape: "flag",     drift: 0.0036 },
-      { sym: "CHOLAFIN",   name: "Cholamandalam Inv & Fin",    wl: false, base: 1050, vol: 2300000,  shape: "pocket",   drift: 0.0019 },
-      { sym: "CUMMINSIND", name: "Cummins India Ltd",          wl: false, base: 2150, vol: 760000,   shape: "breakout", drift: 0.0031 },
-      { sym: "INDHOTEL",   name: "Indian Hotels Company Ltd",  wl: false, base: 460,  vol: 3300000,  shape: "vcp",      drift: 0.0027 },
-      { sym: "SUNPHARMA",  name: "Sun Pharmaceutical Ind.",    wl: false, base: 1280, vol: 2100000,  shape: "vdu",      drift: 0.0023 },
-      { sym: "BAJFINANCE", name: "Bajaj Finance Ltd",          wl: false, base: 6500, vol: 1450000,  shape: "vdu",      drift: 0.0013 },
-      { sym: "ZOMATO",     name: "Zomato Ltd",                 wl: false, base: 125,  vol: 47000000, shape: "flag",     drift: 0.0039 },
-      { sym: "MAZDOCK",    name: "Mazagon Dock Shipbuilders",  wl: false, base: 1950, vol: 1900000,  shape: "breakout", drift: 0.0044 },
-      { sym: "COCHINSHIP", name: "Cochin Shipyard Ltd",        wl: false, base: 1120, vol: 2600000,  shape: "vcp",      drift: 0.0041 }
+      { sym: "TRENT",      name: "Trent Ltd",                  wl: true,  mcap: 215000, base: 3100, vol: 1200000,  shape: "vcp_coil",     drift: 0.0044 },
+      { sym: "BEL",        name: "Bharat Electronics Ltd",     wl: true,  mcap: 210000, base: 165,  vol: 19500000, shape: "vcp_breakout", drift: 0.0041 },
+      { sym: "HAL",        name: "Hindustan Aeronautics Ltd",  wl: true,  mcap: 285000, base: 2450, vol: 2700000,  shape: "vcp_pivot",    drift: 0.0038 },
+      { sym: "DIXON",      name: "Dixon Technologies Ltd",     wl: true,  mcap: 82000,  base: 6400, vol: 610000,   shape: "vcp_climbing", drift: 0.0048 },
+      { sym: "MAZDOCK",    name: "Mazagon Dock Shipbuilders",  wl: false, mcap: 89000,  base: 1950, vol: 1900000,  shape: "vcp_breakout", drift: 0.0046 },
+      { sym: "COCHINSHIP", name: "Cochin Shipyard Ltd",        wl: false, mcap: 42000,  base: 1120, vol: 2600000,  shape: "vcp_coil",     drift: 0.0043 },
+      { sym: "CUMMINSIND", name: "Cummins India Ltd",          wl: false, mcap: 96000,  base: 2150, vol: 760000,   shape: "vcp_pivot",    drift: 0.0037 },
+      { sym: "PERSISTENT", name: "Persistent Systems Ltd",     wl: true,  mcap: 78000,  base: 3150, vol: 910000,   shape: "pocket",       drift: 0.0032 },
+      { sym: "INDHOTEL",   name: "Indian Hotels Company Ltd",  wl: false, mcap: 92000,  base: 460,  vol: 3300000,  shape: "vcp_coil",     drift: 0.0035 },
+      { sym: "SUZLON",     name: "Suzlon Energy Ltd",          wl: true,  mcap: 85000,  base: 36,   vol: 54000000, shape: "flag",         drift: 0.0039 },
+      { sym: "ZOMATO",     name: "Zomato Ltd",                 wl: false, mcap: 220000, base: 125,  vol: 47000000, shape: "flag",         drift: 0.0040 },
+      { sym: "POLYCAB",    name: "Polycab India Ltd",          wl: true,  mcap: 98000,  base: 4600, vol: 800000,   shape: "vdu",          drift: 0.0024 },
+      { sym: "SUNPHARMA",  name: "Sun Pharmaceutical Ind.",    wl: false, mcap: 410000, base: 1280, vol: 2100000,  shape: "vdu",          drift: 0.0022 },
+      { sym: "CHOLAFIN",   name: "Cholamandalam Inv & Fin",    wl: false, mcap: 112000, base: 1050, vol: 2300000,  shape: "pocket",       drift: 0.0020 },
+      { sym: "TATAMOTORS", name: "Tata Motors Ltd",            wl: true,  mcap: 320000, base: 720,  vol: 13000000, shape: "flag",         drift: 0.0016 },
+      { sym: "TITAN",      name: "Titan Company Ltd",          wl: true,  mcap: 310000, base: 3100, vol: 1550000,  shape: "pocket",       drift: 0.0012 },
+      { sym: "RELIANCE",   name: "Reliance Industries Ltd",    wl: true,  mcap: 1850000,base: 2550, vol: 7400000,  shape: "vdu",          drift: 0.0010 },
+      { sym: "BAJFINANCE", name: "Bajaj Finance Ltd",          wl: false, mcap: 440000, base: 6500, vol: 1450000,  shape: "vdu",          drift: 0.0008 }
     ];
 
     function seeded(seed) {
@@ -1035,64 +1218,64 @@
     function buildDemoDataset() {
       const dates = genDates(260);
       return DEMO_UNIVERSE.map((cfg, idx) => {
-        const rand = seeded((idx + 9) * 8191);
+        const rand = seeded((idx + 17) * 8191);
         const bars = [];
         let p = cfg.base, piv = p;
 
         for (let i = 0; i < 260; i++) {
-          let o = p, c = p, h = p, l = p, v = cfg.vol * (0.8 + rand() * 0.45);
-          if (i < 200) {
-            const wave = Math.sin(i / 18) * 0.0024;
-            const dr = cfg.drift + wave + (rand() - 0.48) * 0.015;
+          let o = p, c = p, h = p, l = p, v = cfg.vol * (0.8 + rand() * 0.4);
+          if (i < 220) {
+            const wave = Math.sin(i / 19) * 0.002;
+            const dr = cfg.drift + wave + (rand() - 0.48) * 0.014;
             c = Math.max(5, o * (1 + dr));
             h = Math.max(o, c) * (1 + rand() * 0.01);
             l = Math.min(o, c) * (1 - rand() * 0.01);
           } else {
-            const t = i - 200;
-            if (t === 0) piv = p * 1.02;
-            if (cfg.shape === "vcp") {
-              let m = 1;
-              if (t < 14) m = 1 - (t / 14) * 0.16;
-              else if (t < 28) m = 0.84 + ((t - 14) / 14) * 0.155;
-              else if (t < 37) m = 0.995 - ((t - 28) / 9) * 0.08;
-              else if (t < 47) m = 0.915 + ((t - 37) / 10) * 0.08;
-              else if (t < 54) m = 0.995 - ((t - 47) / 7) * 0.032;
-              else m = 0.963 + ((t - 54) / 5) * 0.03;
-              c = piv * m * (1 + (rand() - 0.5) * 0.004);
-              const sp = t >= 47 ? 0.004 : t >= 28 ? 0.008 : 0.012;
-              h = Math.max(o, c) * (1 + rand() * sp);
-              l = Math.min(o, c) * (1 - rand() * sp);
-              v = cfg.vol * (t >= 50 ? 0.4 + rand() * 0.16 : t >= 28 ? 0.72 + rand() * 0.2 : 1.05 + rand() * 0.3);
-            } else if (cfg.shape === "breakout") {
-              if (t < 59) {
-                c = piv * (0.94 + Math.sin(t / 7) * 0.035 + (rand() - 0.5) * 0.006);
-                h = Math.min(piv * 0.996, Math.max(o, c) * (1 + rand() * 0.006));
-                l = Math.min(o, c) * (1 - rand() * 0.006);
-                v = cfg.vol * (0.72 + rand() * 0.26);
+            // Last 40 days (~8 weeks) base formation
+            const t = i - 220; // 0..39
+            if (t === 0) piv = p * 1.015;
+            if (cfg.shape.startsWith("vcp_")) {
+              const firstHalf = t < 20;
+              if (firstHalf) {
+                const m = t < 10 ? 1 - (t / 10) * 0.16 : 0.84 + ((t - 10) / 10) * 0.145;
+                c = piv * m * (1 + (rand() - 0.5) * 0.008);
+                h = Math.min(piv, Math.max(o, c) * (1 + 0.016 + rand() * 0.01));
+                l = Math.min(o, c) * (1 - 0.016 - rand() * 0.01);
+                v = cfg.vol * (1.25 + rand() * 0.35);
               } else {
-                o = piv * 0.995; l = piv * 0.991; c = piv * 1.052; h = piv * 1.058;
-                v = cfg.vol * (2.2 + rand() * 0.6);
+                // 2nd half: much tighter swings & dry volume
+                let m = t < 30 ? 0.985 - ((t - 20) / 10) * 0.055 : 0.93 + ((t - 30) / 9) * 0.062;
+                if (cfg.shape === "vcp_pivot" && t >= 37) m = 0.988 + (t - 37) * 0.003;
+                if (cfg.shape === "vcp_breakout" && t === 39) m = 1.028;
+                if (cfg.shape === "vcp_climbing" && t >= 36) m = 1.01 + (t - 36) * 0.018;
+                c = piv * m * (1 + (rand() - 0.5) * 0.003);
+                const sp = 0.004 + rand() * 0.004;
+                h = Math.max(o, c) * (1 + sp);
+                l = Math.min(o, c) * (1 - sp);
+                v = cfg.vol * (0.48 + rand() * 0.18);
+                if (cfg.shape === "vcp_breakout" && t === 39) v = cfg.vol * 2.1;
               }
             } else if (cfg.shape === "pocket") {
-              const dr = t < 50 ? 0.0022 : t < 59 ? -0.0038 : 0.028;
+              const dr = t < 30 ? 0.0018 : t < 39 ? -0.0035 : 0.028;
               c = o * (1 + dr + (rand() - 0.5) * 0.004);
-              h = Math.max(o, c) * (1 + rand() * 0.005);
-              l = Math.min(o, c) * (1 - rand() * 0.005);
-              if (t >= 49 && t < 59) v = cfg.vol * (c < o ? 0.5 + rand() * 0.2 : 0.68 + rand() * 0.2);
-              else if (t === 59) { l = o * 0.994; c = o * 1.029; h = c * 1.004; v = cfg.vol * 1.78; }
+              h = Math.max(o, c) * (1 + rand() * 0.006);
+              l = Math.min(o, c) * (1 - rand() * 0.006);
+              if (t >= 29 && t < 39) v = cfg.vol * (c < o ? 0.52 + rand() * 0.18 : 0.68 + rand() * 0.2);
+              else if (t === 39) { l = o * 0.994; c = o * 1.028; h = c * 1.004; v = cfg.vol * 1.8; }
             } else if (cfg.shape === "vdu") {
-              if (t < 55) {
-                c = o * (1 + 0.0022 + (rand() - 0.48) * 0.01);
+              if (t < 35) {
+                c = o * (1 + 0.0018 + (rand() - 0.48) * 0.01);
                 h = Math.max(o, c) * 1.007; l = Math.min(o, c) * 0.993;
               } else {
                 c = o * (1 + (rand() - 0.5) * 0.003);
                 h = Math.max(o, c) * 1.003; l = Math.min(o, c) * 0.997;
-                v = cfg.vol * (0.42 + rand() * 0.16);
+                v = cfg.vol * (0.42 + rand() * 0.15);
               }
             } else {
-              if (t < 38) { c = o * (1 + 0.001 + (rand() - 0.5) * 0.009); h = Math.max(o, c) * 1.006; l = Math.min(o, c) * 0.994; }
-              else if (t < 53) { c = o * (1 + 0.013); h = c * 1.004; l = o * 0.996; v = cfg.vol * 1.55; }
-              else { c = o * (1 - 0.0042); h = Math.max(o, c) * 1.003; l = Math.min(o, c) * 0.997; v = cfg.vol * 0.55; }
+              // bull flag
+              if (t < 18) { c = o * (1 + 0.001 + (rand() - 0.5) * 0.008); h = Math.max(o, c) * 1.006; l = Math.min(o, c) * 0.994; }
+              else if (t < 33) { c = o * (1 + 0.013); h = c * 1.004; l = o * 0.996; v = cfg.vol * 1.5; }
+              else { c = o * (1 - 0.004); h = Math.max(o, c) * 1.003; l = Math.min(o, c) * 0.997; v = cfg.vol * 0.55; }
             }
           }
           bars.push({
@@ -1105,12 +1288,12 @@
           });
           p = c;
         }
-        return { symbol: cfg.sym, name: cfg.name, sector: cfg.wl ? "Watchlist" : "NSE", watchlist: cfg.wl, data: bars };
+        return { symbol: cfg.sym, name: cfg.name, mcap_cr: cfg.mcap, watchlist: cfg.wl, data: bars };
       });
     }
 
     // =========================================================================
-    // 4. AUTOMATIC EOD DATA FETCHER & INDEXEDDB OFFLINE CACHE
+    // 4. AUTOMATIC EOD FETCHER & INDEXEDDB OFFLINE CACHE
     // =========================================================================
     function normalizeBar(b) {
       if (Array.isArray(b)) return { d: String(b[0]), o: +b[1], h: +b[2], l: +b[3], c: +b[4], v: +b[5] };
@@ -1135,7 +1318,7 @@
         normalized.push({
           symbol: String(s.symbol || "NSE").trim().toUpperCase(),
           name: String(s.name || s.symbol || "NSE").trim(),
-          sector: String(s.sector || "NSE").trim(),
+          mcap_cr: s.mcap_cr !== undefined && s.mcap_cr !== null ? Number(s.mcap_cr) : null,
           baseWatchlist: s.watchlist === true || String(s.sector || "").toLowerCase() === "watchlist",
           bars
         });
@@ -1147,7 +1330,6 @@
     async function syncEOD(manual = false) {
       const svg = document.getElementById("sync-svg");
       svg.classList.add("spin");
-
       try {
         const res = await fetch(`./data/eod_data.json?t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1172,8 +1354,8 @@
       }
     }
 
-    function applyDataset(rawStocks, mode, tradingDate) {
-      stocks = rawStocks.map(analyzeStock);
+    function applyDataset(normalizedStocks, mode, tradingDate) {
+      rawUniverse = normalizedStocks;
       const pill = document.getElementById("status-pill");
       const txt = document.getElementById("status-text");
       if (mode === "live") {
@@ -1183,13 +1365,11 @@
         pill.className = "status-pill demo";
         txt.textContent = "DEMO EOD";
       }
-      updateWatchlistCounts();
-      resetAndRenderPatterns();
-      resetAndRenderReturns();
+      recomputeUniverse();
     }
 
     // =========================================================================
-    // 5. ALGORITHMIC EOD PATTERN ENGINE
+    // 5. IBD RS (0–99) + EXACT 4-PILLAR VCP ENGINE
     // =========================================================================
     function calcEMA(vals, p) {
       const k = 2 / (p + 1), out = new Array(vals.length);
@@ -1209,34 +1389,54 @@
       return out;
     }
 
-    function calcATR14(bars) {
-      const n = bars.length, start = Math.max(1, n - 14);
-      let sum = 0, cnt = 0;
-      for (let i = start; i < n; i++) {
-        const b = bars[i], pc = bars[i - 1].c;
-        sum += Math.max(b.h - b.l, Math.abs(b.h - pc), Math.abs(b.l - pc));
-        cnt++;
-      }
-      return cnt ? sum / cnt : (bars[n - 1].h - bars[n - 1].l);
-    }
-
     function calcPeriodReturn(bars, tradingDays) {
       const n = bars.length;
       if (n < 2) return 0;
       const idx = Math.max(0, n - 1 - tradingDays);
-      const startC = bars[idx].c;
-      const endC = bars[n - 1].c;
-      return startC > 0 ? +(((endC - startC) / startC) * 100).toFixed(2) : 0;
+      const s = bars[idx].c, e = bars[n - 1].c;
+      return s > 0 ? +(((e - s) / s) * 100).toFixed(2) : 0;
     }
 
-    function analyzeStock(raw) {
+    function recomputeUniverse() {
+      // Pass 1: Compute weighted IBD RS raw score for every stock
+      const rawScores = rawUniverse.map(raw => {
+        const r3 = calcPeriodReturn(raw.bars, 63);
+        const r6 = calcPeriodReturn(raw.bars, 126);
+        const r9 = calcPeriodReturn(raw.bars, 189);
+        const r12 = calcPeriodReturn(raw.bars, 252);
+        return 0.40 * r3 + 0.20 * r6 + 0.20 * r9 + 0.20 * r12;
+      });
+
+      // Rank raw scores -> 1..99 percentile
+      const sortedIdx = rawScores.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+      const rsMap = new Array(rawUniverse.length);
+      const denom = Math.max(1, rawUniverse.length - 1);
+      sortedIdx.forEach((item, rank) => {
+        rsMap[item.i] = Math.min(99, Math.max(1, Math.round((rank / denom) * 98) + 1));
+      });
+
+      // Pass 2: Full technical & 4-pillar VCP evaluation
+      stocks = rawUniverse.map((raw, i) => analyzeStock(raw, rsMap[i]));
+      updateWatchlistCounts();
+      resetAndRenderPatterns();
+      resetAndRenderReturns();
+    }
+
+    function analyzeStock(raw, rsRating) {
       const bars = raw.bars, n = bars.length;
-      const closes = new Array(n), vols = new Array(n);
-      for (let i = 0; i < n; i++) { closes[i] = bars[i].c; vols[i] = bars[i].v; }
+      const closes = new Array(n), vols = new Array(n), trPct = new Array(n);
+      for (let i = 0; i < n; i++) {
+        closes[i] = bars[i].c;
+        vols[i] = bars[i].v;
+        const pc = i > 0 ? bars[i - 1].c : bars[i].o;
+        const tr = Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - pc), Math.abs(bars[i].l - pc));
+        trPct[i] = bars[i].c > 0 ? (tr / bars[i].c) * 100 : 0;
+      }
 
       const ema10 = calcEMA(closes, 10);
       const ema20 = calcEMA(closes, 20);
       const ema50 = calcEMA(closes, 50);
+      const sma50 = calcSMA(closes, Math.min(50, n));
       const sma150 = calcSMA(closes, Math.min(150, n));
       const sma200 = calcSMA(closes, Math.min(200, n));
       const volAvg50 = calcSMA(vols, Math.min(50, n));
@@ -1244,70 +1444,99 @@
       const last = bars[n - 1], prev = bars[n - 2];
       const chgPct = +(((last.c - prev.c) / prev.c) * 100).toFixed(2);
       const rvol = +(last.v / Math.max(1, volAvg50[n - 1])).toFixed(2);
-      const atr14 = calcATR14(bars);
-      const atrPct = +((atr14 / last.c) * 100).toFixed(2);
 
-      // 52W High/Low
-      let hi52 = -Infinity, lo52 = Infinity;
-      for (let i = Math.max(0, n - 252); i < n; i++) {
-        if (bars[i].h > hi52) hi52 = bars[i].h;
-        if (bars[i].l < lo52) lo52 = bars[i].l;
-      }
+      // Pillar 1: Liquidity Floor (20D avg turnover in ₹ Cr)
+      let turnSum = 0, turnCnt = 0;
+      for (let i = Math.max(0, n - 20); i < n; i++) { turnSum += bars[i].c * bars[i].v; turnCnt++; }
+      const turnoverCr = +((turnSum / Math.max(1, turnCnt)) / 1e7).toFixed(2);
+      const passTurnover = turnoverCr >= vcpDials.minTurnoverCr;
+      const hasMcap = raw.mcap_cr !== null && !isNaN(raw.mcap_cr);
+      const passMcap = !hasMcap || raw.mcap_cr >= vcpDials.minMcapCr;
+      const pillar1Pass = passTurnover && passMcap;
 
-      // Stage 2 Trend Template (0/5 to 5/5)
+      // Pillar 2: Leader in an Uptrend
+      let hi52 = -Infinity;
+      for (let i = Math.max(0, n - 252); i < n; i++) if (bars[i].h > hi52) hi52 = bars[i].h;
+      const offHighPct = +(((hi52 - last.c) / hi52) * 100).toFixed(1);
+      const passRS = rsRating >= vcpDials.minRS;
+      const aboveMAs = last.c > sma50[n - 1] && last.c > sma200[n - 1];
+      const passMAs = !vcpDials.requireAboveMAs || aboveMAs;
+      const passOffHigh = offHighPct <= vcpDials.maxOffHighPct;
+      const pillar2Pass = passRS && passMAs && passOffHigh;
+
+      // Stage 2 Trend Template (0/5..5/5)
       let stage2 = 0;
-      if (last.c > ema50[n - 1]) stage2++;
-      if (ema50[n - 1] > sma150[n - 1]) stage2++;
+      if (last.c > sma50[n - 1]) stage2++;
+      if (sma50[n - 1] > sma150[n - 1]) stage2++;
       if (sma150[n - 1] > sma200[n - 1]) stage2++;
       if (sma200[n - 1] > sma200[Math.max(0, n - 21)]) stage2++;
-      if (last.c >= hi52 * 0.75) stage2++;
+      if (offHighPct <= 25) stage2++;
 
-      let priorHigh = 0;
-      for (let i = Math.max(0, n - 26); i < n - 1; i++) if (bars[i].h > priorHigh) priorHigh = bars[i].h;
-      let pivot = +priorHigh.toFixed(2);
+      // Pillar 3 & 4: Auto-detect best base window (minBaseWeeks*5 .. 65 trading days)
+      const minDays = Math.max(15, Math.round(vcpDials.minBaseWeeks * 5));
+      const maxDays = Math.min(65, n - 5);
+      const candidates = [minDays, 20, 25, 30, 35, 40, 50, 60, maxDays].filter((d, idx, arr) => d >= minDays && d <= maxDays && arr.indexOf(d) === idx);
+      if (!candidates.length) candidates.push(Math.min(15, n - 2));
 
-      const patterns = [];
-      const tagLabels = [];
-      const breakdown = [];
-      let vcp = null;
+      let bestBase = null;
+      for (const win of candidates) {
+        const start = n - win;
+        const mid = start + Math.floor(win / 2);
+        let baseHi = -Infinity, baseLo = Infinity;
+        for (let i = start; i < n; i++) {
+          if (bars[i].h > baseHi) baseHi = bars[i].h;
+          if (bars[i].l < baseLo) baseLo = bars[i].l;
+        }
+        // Pivot ceiling excluding latest breakout bar(s) so breakout/climbing can clear it
+        let pivotHi = -Infinity;
+        for (let i = start; i < n - 3; i++) if (bars[i].h > pivotHi) pivotHi = bars[i].h;
+        if (pivotHi === -Infinity) pivotHi = baseHi;
 
-      // 1. VCP (T1 > T2 > T3 progressively tighter pullbacks)
-      if (n >= 60 && last.c > ema50[n - 1]) {
-        const pull = (s, e) => {
-          let hi = -Infinity, lo = Infinity;
-          for (let i = s; i < e; i++) { if (bars[i].h > hi) hi = bars[i].h; if (bars[i].l < lo) lo = bars[i].l; }
-          return { hi, lo, pct: Math.round(((hi - lo) / hi) * 100) };
-        };
-        const t1 = pull(n - 60, n - 30);
-        const t2 = pull(n - 30, n - 10);
-        const t3 = pull(n - 10, n);
-        const vcpPiv = Math.max(t1.hi, t2.hi, t3.hi);
-        const nearPiv = ((vcpPiv - last.c) / vcpPiv) * 100 <= 6.5;
-        if (t1.pct > t2.pct && t2.pct > t3.pct && t3.pct <= 9 && nearPiv) {
-          const tightness = Math.min(99, Math.max(50, 100 - t3.pct * 4));
-          patterns.push("VCP");
-          pivot = +vcpPiv.toFixed(2);
-          vcp = {
-            pivot, tightness,
-            zones: [
-              { lbl: "T1", s: n - 60, e: n - 31, pct: t1.pct, hi: t1.hi, lo: t1.lo },
-              { lbl: "T2", s: n - 30, e: n - 11, pct: t2.pct, hi: t2.hi, lo: t2.lo },
-              { lbl: "T3", s: n - 10, e: n - 1,  pct: t3.pct, hi: t3.hi, lo: t3.lo }
-            ]
+        const depthPct = +(((baseHi - baseLo) / baseHi) * 100).toFixed(1);
+
+        let atr1 = 0, atr2 = 0, vol1 = 0, vol2 = 0;
+        const c1 = mid - start, c2 = n - mid;
+        for (let i = start; i < mid; i++) { atr1 += trPct[i]; vol1 += vols[i]; }
+        for (let i = mid; i < n; i++) { atr2 += trPct[i]; vol2 += vols[i]; }
+        const atrRatio = +((atr2 / Math.max(1, c2)) / Math.max(0.01, atr1 / Math.max(1, c1))).toFixed(2);
+        const volRatio = +((vol2 / Math.max(1, c2)) / Math.max(1, vol1 / Math.max(1, c1))).toFixed(2);
+
+        const passDepth = depthPct <= vcpDials.maxBaseDepthPct;
+        const passAtr = atrRatio <= vcpDials.maxAtrRatio;
+        const passVol = volRatio <= vcpDials.maxVolRatio;
+        const rankScore = (passDepth ? 10 : 0) + (passAtr ? 10 : 0) + (passVol ? 10 : 0) - atrRatio - volRatio;
+
+        if (!bestBase || rankScore > bestBase.rankScore) {
+          bestBase = {
+            start, mid, end: n - 1, days: win, weeks: +(win / 5).toFixed(1),
+            baseHi, baseLo, pivot: +pivotHi.toFixed(2), depthPct, atrRatio, volRatio,
+            passDepth, passAtr, passVol, rankScore
           };
-          tagLabels.push({ type: "VCP", text: `VCP ${t1.pct}%→${t2.pct}%→${t3.pct}%` });
-          breakdown.push({ title: `VCP Contraction (Tightness ${tightness}/100)`, detail: `T1 -${t1.pct}% → T2 -${t2.pct}% → T3 -${t3.pct}% coiling under ₹${pivot} pivot.` });
         }
       }
 
-      // 2. Breakout (20-50D high + RVOL >= 1.5x)
-      if (last.c > priorHigh && rvol >= 1.5) {
-        patterns.push("Breakout");
-        tagLabels.push({ type: "Breakout", text: `Breakout (${rvol}x)` });
-        breakdown.push({ title: "High-Volume Breakout", detail: `Closed at ₹${last.c} above pivot ₹${priorHigh.toFixed(1)} on ${rvol}x RVOL.` });
+      const pillar3Pass = bestBase.days >= minDays && bestBase.passDepth;
+      const pillar4Pass = bestBase.passAtr && bestBase.passVol;
+      const isVCP = pillar1Pass && pillar2Pass && pillar3Pass && pillar4Pass;
+
+      // VCP Stage Tagging
+      let vcpStage = null;
+      if (isVCP) {
+        const distPct = ((last.c - bestBase.pivot) / bestBase.pivot) * 100;
+        if (distPct > 3.0) vcpStage = "Climbing";
+        else if (last.c > bestBase.pivot) vcpStage = "Breakout";
+        else if (distPct >= -2.0) vcpStage = "At Pivot";
+        else vcpStage = "Coiling";
       }
 
-      // 3. Pocket Pivot
+      // Secondary Patterns (Breakout, Pocket Pivot, Tight/VDU, Bull Flag)
+      const patterns = [];
+      if (isVCP) patterns.push("VCP");
+
+      let prior20High = 0;
+      for (let i = Math.max(0, n - 21); i < n - 1; i++) if (bars[i].h > prior20High) prior20High = bars[i].h;
+      if ((last.c > prior20High && rvol >= 1.5) || vcpStage === "Breakout") patterns.push("Breakout");
+
       let maxDownVol = 0;
       for (let i = Math.max(1, n - 11); i < n - 1; i++) {
         if (bars[i].c < bars[i - 1].c || bars[i].c < bars[i].o) {
@@ -1315,42 +1544,56 @@
         }
       }
       const nearMA = [ema10[n - 1], ema20[n - 1], ema50[n - 1]].some(m => Math.abs(last.l - m) / m <= 0.025 || Math.abs(last.c - m) / m <= 0.025);
-      if (last.c > prev.c && maxDownVol > 0 && last.v > maxDownVol && nearMA) {
-        patterns.push("Pocket Pivot");
-        tagLabels.push({ type: "Pocket Pivot", text: "Pocket Pivot" });
-        breakdown.push({ title: "Pocket Pivot", detail: `Up-day volume (${fmtVol(last.v)}) exceeded highest 10D down-volume (${fmtVol(maxDownVol)}) near 10/20/50 EMA.` });
-      }
+      if (last.c > prev.c && maxDownVol > 0 && last.v > maxDownVol && nearMA) patterns.push("Pocket Pivot");
 
-      // 4. Tight / VDU
       let cHi = -Infinity, cLo = Infinity;
       for (let i = Math.max(0, n - 4); i < n; i++) { if (bars[i].c > cHi) cHi = bars[i].c; if (bars[i].c < cLo) cLo = bars[i].c; }
-      const tightPct = ((cHi - cLo) / cLo) * 100;
-      if (tightPct < 3.5 && rvol < 0.75) {
-        patterns.push("Tight/VDU");
-        tagLabels.push({ type: "Tight/VDU", text: `VDU (${rvol}x)` });
-        breakdown.push({ title: "Tight / Volume Dry-Up", detail: `4-day close spread is ${tightPct.toFixed(1)}% with dry volume (${rvol}x 50D avg).` });
-      }
+      if (((cHi - cLo) / cLo) * 100 < 3.5 && rvol < 0.75) patterns.push("Tight / VDU");
 
-      // 5. Bull Flag
       if (n >= 25) {
         let poleLo = Infinity, poleHi = -Infinity, flagLo = Infinity;
         for (let i = n - 22; i < n - 7; i++) { if (bars[i].l < poleLo) poleLo = bars[i].l; if (bars[i].h > poleHi) poleHi = bars[i].h; }
         for (let i = n - 7; i < n; i++) { if (bars[i].l < flagLo) flagLo = bars[i].l; }
         const imp = ((poleHi - poleLo) / poleLo) * 100;
         const drop = ((poleHi - flagLo) / poleHi) * 100;
-        if (imp >= 12 && drop > 0.3 && drop <= 8.5) {
-          patterns.push("Bull Flag");
-          tagLabels.push({ type: "Bull Flag", text: `Bull Flag (+${Math.round(imp)}%)` });
-          breakdown.push({ title: "Bull Flag", detail: `Strong +${imp.toFixed(1)}% prior impulse followed by orderly -${drop.toFixed(1)}% flag.` });
-        }
+        if (imp >= 12 && drop > 0.3 && drop <= 8.5) patterns.push("Bull Flag");
       }
 
-      const score = patterns.length * 30 + stage2 * 10 + (rvol >= 1.5 ? 10 : 0);
+      const checklist = [
+        {
+          title: "1 · Liquidity Floor",
+          pass: pillar1Pass,
+          detail: `Turnover ₹${turnoverCr} Cr (min ₹${vcpDials.minTurnoverCr} Cr) • MCap ${hasMcap ? `₹${Math.round(raw.mcap_cr).toLocaleString("en-IN")} Cr` : "N/A (skipped)"}`
+        },
+        {
+          title: "2 · Leader in an Uptrend",
+          pass: pillar2Pass,
+          detail: `RS ${rsRating} (min ${vcpDials.minRS}) • ${aboveMAs ? "Above" : "Below"} 50/200 SMA • -${offHighPct}% off 52W High`
+        },
+        {
+          title: "3 · A Real Base",
+          pass: pillar3Pass,
+          detail: `${bestBase.weeks} wks (${bestBase.days}D, min ${vcpDials.minBaseWeeks}w) • Depth -${bestBase.depthPct}% (max ${vcpDials.maxBaseDepthPct}%)`
+        },
+        {
+          title: "4 · Coiling Quietly",
+          pass: pillar4Pass,
+          detail: `ATR Ratio ${bestBase.atrRatio}x (≤${vcpDials.maxAtrRatio}x) • Vol Ratio ${bestBase.volRatio}x (≤${vcpDials.maxVolRatio}x)`
+        },
+        {
+          title: "5 · Pivot & Stage",
+          pass: isVCP,
+          detail: `Base Pivot ₹${bestBase.pivot} • Stage: ${vcpStage || "Not VCP"}`
+        }
+      ];
+
+      const score = (isVCP ? 120 : 0) + patterns.length * 20 + rsRating + stage2 * 6;
 
       return {
-        symbol: raw.symbol, name: raw.name, sector: raw.sector, baseWatchlist: raw.baseWatchlist,
-        bars, ema10, ema20, ema50, sma200, volAvg50,
-        close: last.c, chgPct, rvol, atrPct, stage2, pivot, patterns, tagLabels, breakdown, vcp, score,
+        symbol: raw.symbol, name: raw.name, mcap_cr: raw.mcap_cr, baseWatchlist: raw.baseWatchlist,
+        bars, ema10, ema20, ema50, sma50, sma200, volAvg50,
+        close: last.c, chgPct, rvol, rsRating, stage2, turnoverCr, offHighPct,
+        base: bestBase, isVCP, vcpStage, patterns, checklist, score,
         ret1W: calcPeriodReturn(bars, 5),
         ret1M: calcPeriodReturn(bars, 21),
         ret3M: calcPeriodReturn(bars, 63),
@@ -1360,7 +1603,54 @@
     }
 
     // =========================================================================
-    // 6. HIGH-DPI HTML5 CANVAS RENDERER (LAZY RENDERED)
+    // 6. EDIT SCREEN DIALS MODAL
+    // =========================================================================
+    function openEditScreenModal() {
+      document.getElementById("dial-turnover").value = vcpDials.minTurnoverCr;
+      document.getElementById("dial-mcap").value = vcpDials.minMcapCr;
+      document.getElementById("dial-rs").value = vcpDials.minRS;
+      document.getElementById("dial-highdist").value = vcpDials.maxOffHighPct;
+      document.getElementById("dial-above-mas").checked = vcpDials.requireAboveMAs;
+      document.getElementById("dial-basewks").value = vcpDials.minBaseWeeks;
+      document.getElementById("dial-maxdepth").value = vcpDials.maxBaseDepthPct;
+      document.getElementById("dial-atrratio").value = vcpDials.maxAtrRatio;
+      document.getElementById("dial-volratio").value = vcpDials.maxVolRatio;
+      document.getElementById("edit-screen-modal").classList.remove("hidden");
+    }
+
+    function closeEditScreenModal() {
+      document.getElementById("edit-screen-modal").classList.add("hidden");
+    }
+
+    function applyVcpDials() {
+      vcpDials = {
+        minTurnoverCr: Math.max(0, parseFloat(document.getElementById("dial-turnover").value) || 0),
+        minMcapCr: Math.max(0, parseFloat(document.getElementById("dial-mcap").value) || 0),
+        minRS: Math.min(99, Math.max(0, parseInt(document.getElementById("dial-rs").value, 10) || 0)),
+        maxOffHighPct: Math.max(5, parseFloat(document.getElementById("dial-highdist").value) || 30),
+        requireAboveMAs: document.getElementById("dial-above-mas").checked,
+        minBaseWeeks: Math.max(2, parseInt(document.getElementById("dial-basewks").value, 10) || 3),
+        maxBaseDepthPct: Math.max(5, parseFloat(document.getElementById("dial-maxdepth").value) || 35),
+        maxAtrRatio: Math.max(0.2, parseFloat(document.getElementById("dial-atrratio").value) || 0.9),
+        maxVolRatio: Math.max(0.2, parseFloat(document.getElementById("dial-volratio").value) || 0.9)
+      };
+      localStorage.setItem(VCP_DIALS_KEY, JSON.stringify(vcpDials));
+      closeEditScreenModal();
+      recomputeUniverse();
+      const vcpCount = stocks.filter(s => s.isVCP).length;
+      showToast(`Re-scanned: ${vcpCount} VCP setups found`);
+    }
+
+    function resetVcpDials() {
+      vcpDials = { ...DEFAULT_VCP_DIALS };
+      localStorage.setItem(VCP_DIALS_KEY, JSON.stringify(vcpDials));
+      openEditScreenModal();
+      recomputeUniverse();
+      showToast("VCP dials reset to defaults");
+    }
+
+    // =========================================================================
+    // 7. HIGH-DPI HTML5 CANVAS RENDERER (LAZY RENDERED)
     // =========================================================================
     function toHeikinAshi(bars) {
       const ha = new Array(bars.length);
@@ -1412,8 +1702,8 @@
         }
         if (b.v > maxV) maxV = b.v;
       }
-      if (chartPrefs.showZones && (stock.patterns.includes("VCP") || stock.patterns.includes("Breakout"))) {
-        if (stock.pivot > maxP) maxP = stock.pivot;
+      if (chartPrefs.showZones && stock.base) {
+        if (stock.base.pivot > maxP) maxP = stock.base.pivot;
       }
       const rng = (maxP - minP) || 1;
       minP -= rng * 0.06;
@@ -1434,7 +1724,7 @@
         ctx.fillText(pv.toFixed(0), w - pad.r + 5, y + 3);
       }
 
-      // Highlight Return Lookback Window (Returns Tab)
+      // Highlight Return Window (Returns Tab)
       if (opts.highlightDays) {
         const startGlobal = Math.max(0, n - 1 - opts.highlightDays);
         const startLocal = Math.max(0, startGlobal - off);
@@ -1446,18 +1736,19 @@
         ctx.restore();
       }
 
-      // VCP Contraction Zones
-      if (chartPrefs.showZones && stock.vcp) {
-        stock.vcp.zones.forEach(z => {
-          const si = Math.max(0, z.s - off), ei = Math.min(viewN - 1, z.e - off);
-          if (ei > si) {
-            const x1 = xFor(si), x2 = xFor(ei), y1 = yFor(z.hi), y2 = yFor(z.lo);
-            ctx.fillStyle = "rgba(250, 204, 21, 0.08)";
-            ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
-            ctx.strokeStyle = "rgba(250, 204, 21, 0.42)";
-            ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-          }
-        });
+      // Shaded Base / Contraction Zone (1st Half vs 2nd Half)
+      if (chartPrefs.showZones && stock.base) {
+        const b = stock.base;
+        const s1 = Math.max(0, b.start - off), m1 = Math.max(0, b.mid - off), e1 = Math.min(viewN - 1, b.end - off);
+        if (e1 > s1) {
+          const yTop = yFor(b.baseHi), yBot = yFor(b.baseLo);
+          ctx.fillStyle = "rgba(250, 204, 21, 0.05)";
+          ctx.fillRect(xFor(s1), yTop, xFor(m1) - xFor(s1), yBot - yTop);
+          ctx.fillStyle = "rgba(52, 211, 153, 0.08)";
+          ctx.fillRect(xFor(m1), yTop, xFor(e1) - xFor(m1), yBot - yTop);
+          ctx.strokeStyle = "rgba(250, 204, 21, 0.3)";
+          ctx.strokeRect(xFor(s1), yTop, xFor(e1) - xFor(s1), yBot - yTop);
+        }
       }
 
       // Candles
@@ -1486,12 +1777,12 @@
         drawLine(stock.sma200, "#64748b", 1.2, [4, 3]);
       }
 
-      // Pivot Resistance Line
-      if (chartPrefs.showZones && (stock.patterns.includes("VCP") || stock.patterns.includes("Breakout"))) {
-        const py = yFor(stock.pivot);
+      // Dashed Pivot Ceiling Line
+      if (chartPrefs.showZones && stock.base) {
+        const py = yFor(stock.base.pivot);
         ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "#34d399"; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(w - pad.r, py); ctx.stroke();
-        ctx.fillStyle = "#34d399"; ctx.fillText(`PIVOT ₹${stock.pivot.toFixed(0)}`, pad.l + 4, py - 4);
+        ctx.fillStyle = "#34d399"; ctx.fillText(`PIVOT ₹${stock.base.pivot.toFixed(0)}`, pad.l + 4, py - 4);
         ctx.restore();
       }
 
@@ -1542,25 +1833,40 @@
       }, { rootMargin: "150px" });
     }
 
+    function stageBadgeClass(st) {
+      if (st === "Breakout") return "b-breakout";
+      if (st === "Climbing") return "b-climbing";
+      if (st === "At Pivot") return "b-atpivot";
+      return "b-vcp";
+    }
+
     function badgeClass(type) {
-      const m = { "VCP": "b-vcp", "Breakout": "b-breakout", "Pocket Pivot": "b-pocket", "Tight/VDU": "b-vdu", "Bull Flag": "b-flag" };
+      const m = { "VCP": "b-vcp", "Breakout": "b-breakout", "Pocket Pivot": "b-pocket", "Tight / VDU": "b-vdu", "Bull Flag": "b-flag" };
       return m[type] || "b-muted";
     }
 
     function buildCardHTML(s, extraBadgeHTML = "", highlightDays = null, showRetStrip = false) {
       const pos = s.chgPct >= 0;
       const starred = isStockWatchlisted(s);
-      const tagsHTML = s.tagLabels.length
-        ? s.tagLabels.map(t => `<span class="badge ${badgeClass(t.type)}">${t.text}</span>`).join("")
-        : `<span class="badge b-muted">Base Building</span>`;
+      const stageBadge = s.vcpStage ? `<span class="badge ${stageBadgeClass(s.vcpStage)}">${s.vcpStage}</span>` : "";
+      const otherTags = s.patterns.filter(p => p !== "VCP").map(p => `<span class="badge ${badgeClass(p)}">${p}</span>`).join("");
 
-      const retStripHTML = showRetStrip ? `
-        <div class="ret-strip mono">
-          <span class="text-dim">1W:</span><strong class="${s.ret1W >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1W >= 0 ? '+' : ''}${s.ret1W.toFixed(1)}%</strong>
-          <span class="text-dim">1M:</span><strong class="${s.ret1M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1M >= 0 ? '+' : ''}${s.ret1M.toFixed(1)}%</strong>
-          <span class="text-dim">3M:</span><strong class="${s.ret3M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret3M >= 0 ? '+' : ''}${s.ret3M.toFixed(1)}%</strong>
-          <span class="text-dim">6M:</span><strong class="${s.ret6M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret6M >= 0 ? '+' : ''}${s.ret6M.toFixed(1)}%</strong>
-          <span class="text-dim">1Y:</span><strong class="${s.ret1Y >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1Y >= 0 ? '+' : ''}${s.ret1Y.toFixed(1)}%</strong>
+      const vcpStrip = `
+        <div class="metrics-strip mono">
+          <span class="m-item"><span class="text-dim">Base</span><strong>${s.base.weeks}w</strong></span>
+          <span class="m-item"><span class="text-dim">Depth</span><strong class="${s.base.passDepth ? 'text-emerald' : 'text-rose'}">-${s.base.depthPct}%</strong></span>
+          <span class="m-item"><span class="text-dim">ATR</span><strong class="${s.base.passAtr ? 'text-emerald' : 'text-muted'}">${s.base.atrRatio}x</strong></span>
+          <span class="m-item"><span class="text-dim">Vol</span><strong class="${s.base.passVol ? 'text-emerald' : 'text-muted'}">${s.base.volRatio}x</strong></span>
+          <span class="m-item"><span class="text-dim">Turn</span><strong>₹${s.turnoverCr}Cr</strong></span>
+        </div>`;
+
+      const retStrip = showRetStrip ? `
+        <div class="metrics-strip mono">
+          <span class="m-item"><span class="text-dim">1W</span><strong class="${s.ret1W >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1W >= 0 ? '+' : ''}${s.ret1W.toFixed(1)}%</strong></span>
+          <span class="m-item"><span class="text-dim">1M</span><strong class="${s.ret1M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1M >= 0 ? '+' : ''}${s.ret1M.toFixed(1)}%</strong></span>
+          <span class="m-item"><span class="text-dim">3M</span><strong class="${s.ret3M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret3M >= 0 ? '+' : ''}${s.ret3M.toFixed(1)}%</strong></span>
+          <span class="m-item"><span class="text-dim">6M</span><strong class="${s.ret6M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret6M >= 0 ? '+' : ''}${s.ret6M.toFixed(1)}%</strong></span>
+          <span class="m-item"><span class="text-dim">1Y</span><strong class="${s.ret1Y >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1Y >= 0 ? '+' : ''}${s.ret1Y.toFixed(1)}%</strong></span>
         </div>` : "";
 
       return `
@@ -1577,12 +1883,12 @@
             </div>
             <div class="card-pills">
               ${extraBadgeHTML}
-              <span class="badge mono ${s.rvol >= 1.5 ? 'b-breakout' : 'b-muted'}">RVOL ${s.rvol}x</span>
-              <span class="badge mono ${s.stage2 >= 4 ? 'b-vcp' : 'b-muted'}">S2 ${s.stage2}/5</span>
+              <span class="badge mono ${s.rsRating >= vcpDials.minRS ? 'b-vcp' : 'b-muted'}">RS ${s.rsRating}</span>
+              ${stageBadge}
             </div>
           </div>
-          <div class="card-tags">${tagsHTML}</div>
-          ${retStripHTML}
+          ${otherTags ? `<div class="card-tags">${otherTags}</div>` : ""}
+          ${showRetStrip ? retStrip : vcpStrip}
           <div class="canvas-container" onclick="openInspectModal('${s.symbol}', ${highlightDays || 'null'})">
             <canvas class="lazy-chart" data-sym="${s.symbol}" ${highlightDays ? `data-hdays="${highlightDays}"` : ""}></canvas>
           </div>
@@ -1591,29 +1897,26 @@
     }
 
     // =========================================================================
-    // 7. TAB 1: PATTERNS (ONE-TAP WATCHLIST + CHUNKED INFINITE SCROLL)
+    // 8. TAB 1: PATTERNS
     // =========================================================================
-    const PATTERN_LIST = ["All", "VCP", "Breakout", "Pocket Pivot", "Tight/VDU", "Bull Flag", "Stage 2 (4+)"];
+    const PATTERN_LIST = ["VCP", "Breakout", "Pocket Pivot", "Tight / VDU", "Bull Flag", "Stage 2", "All"];
 
     function setPatternFilter(p) { activePattern = p; resetAndRenderPatterns(); }
     function setCandleMode(ha) {
       chartPrefs.heikinAshi = ha;
       document.getElementById("tog-std").classList.toggle("active", !ha);
       document.getElementById("tog-ha").classList.toggle("active", ha);
-      if (currentTab === "patterns") resetAndRenderPatterns();
-      else resetAndRenderReturns();
+      if (currentTab === "patterns") resetAndRenderPatterns(); else resetAndRenderReturns();
     }
     function toggleMAs() {
       chartPrefs.showMAs = !chartPrefs.showMAs;
       document.getElementById("tog-mas").classList.toggle("on", chartPrefs.showMAs);
-      if (currentTab === "patterns") resetAndRenderPatterns();
-      else resetAndRenderReturns();
+      if (currentTab === "patterns") resetAndRenderPatterns(); else resetAndRenderReturns();
     }
     function toggleZones() {
       chartPrefs.showZones = !chartPrefs.showZones;
       document.getElementById("tog-zones").classList.toggle("on", chartPrefs.showZones);
-      if (currentTab === "patterns") resetAndRenderPatterns();
-      else resetAndRenderReturns();
+      if (currentTab === "patterns") resetAndRenderPatterns(); else resetAndRenderReturns();
     }
 
     function renderPatternChips() {
@@ -1622,7 +1925,7 @@
       const wlChip = `<button class="chip chip-wl ${watchlistOnly ? 'active' : ''}" onclick="toggleWatchlistOnly()">★ Watchlist<span class="chip-cnt">${wlCount}</span></button>`;
 
       const patChips = PATTERN_LIST.map(f => {
-        const cnt = basePool.filter(s => f === "All" ? true : f === "Stage 2 (4+)" ? s.stage2 >= 4 : s.patterns.includes(f)).length;
+        const cnt = basePool.filter(s => f === "All" ? true : f === "Stage 2" ? s.stage2 >= 4 : s.patterns.includes(f)).length;
         return `<button class="chip ${activePattern === f ? 'active' : ''}" onclick="setPatternFilter('${f}')">${f}<span class="chip-cnt">${cnt}</span></button>`;
       }).join("");
 
@@ -1638,11 +1941,12 @@
         if (watchlistOnly && !isStockWatchlisted(s)) return false;
         if (q && !s.symbol.includes(q) && !s.name.toUpperCase().includes(q)) return false;
         if (activePattern === "All") return true;
-        if (activePattern === "Stage 2 (4+)") return s.stage2 >= 4;
+        if (activePattern === "Stage 2") return s.stage2 >= 4;
         return s.patterns.includes(activePattern);
       });
 
       patFiltered.sort((a, b) => {
+        if (sort === "rs") return b.rsRating - a.rsRating;
         if (sort === "chg") return b.chgPct - a.chgPct;
         if (sort === "rvol") return b.rvol - a.rvol;
         if (sort === "sym") return a.symbol.localeCompare(b.symbol);
@@ -1655,7 +1959,7 @@
       initCanvasObserver();
 
       if (!patFiltered.length) {
-        feed.innerHTML = `<div class="chart-card text-muted" style="grid-column:1/-1; text-align:center; padding:32px;">No stocks match ${watchlistOnly ? '★ Watchlist + ' : ''}"${activePattern}".</div>`;
+        feed.innerHTML = `<div class="chart-card text-muted" style="grid-column:1/-1; text-align:center; padding:32px;">No stocks match ${watchlistOnly ? '★ Watchlist + ' : ''}"${activePattern}". Try adjusting dials in Edit Screen.</div>`;
         document.getElementById("pat-sentinel").classList.add("hidden");
         return;
       }
@@ -1687,15 +1991,13 @@
     }
 
     // =========================================================================
-    // 8. TAB 2: RETURNS (CUSTOMIZABLE PERIOD & RETURN FILTER + WATCHLIST)
+    // 9. TAB 2: RETURNS
     // =========================================================================
     function unitToDays(val, unit) {
       const v = Math.max(1, Number(val) || 1);
       return unit === "weeks" ? v * 5 : unit === "months" ? v * 21 : unit === "years" ? v * 252 : v;
     }
-    function shortUnit(unit) {
-      return unit === "weeks" ? "W" : unit === "months" ? "M" : unit === "years" ? "Y" : "D";
-    }
+    function shortUnit(unit) { return unit === "weeks" ? "W" : unit === "months" ? "M" : unit === "years" ? "Y" : "D"; }
 
     function applyPreset(val, period, unit) {
       returnRules = [{ id: Date.now(), cond: ">=", val, maxVal: val + 30, period, unit }];
@@ -1780,6 +2082,7 @@
       const sort = document.getElementById("ret-sort").value;
       retFiltered.sort((a, b) => {
         if (sort === "ret_asc") return a.customRet - b.customRet;
+        if (sort === "rs") return b.stock.rsRating - a.stock.rsRating;
         if (sort === "rvol") return b.stock.rvol - a.stock.rvol;
         if (sort === "chg") return b.stock.chgPct - a.stock.chgPct;
         if (sort === "sym") return a.stock.symbol.localeCompare(b.stock.symbol);
@@ -1812,7 +2115,7 @@
         tblWrap.classList.remove("hidden");
         const tbody = document.getElementById("ret-table-body");
         if (!retFiltered.length) {
-          tbody.innerHTML = `<tr><td colspan="9" class="text-muted" style="text-align:center; padding:24px;">No matches found.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="10" class="text-muted" style="text-align:center; padding:24px;">No matches found.</td></tr>`;
           return;
         }
         tbody.innerHTML = retFiltered.slice(0, 200).map(({ stock: s, customRet }) => {
@@ -1821,13 +2124,14 @@
             <tr onclick="openInspectModal('${s.symbol}', ${retPrimaryDays})">
               <td><button class="star-btn ${st ? 'starred' : ''}" data-sym="${s.symbol}" onclick="toggleStockStar('${s.symbol}', event)">${st ? '★' : '☆'}</button></td>
               <td><strong>${s.symbol}</strong></td>
+              <td><span class="badge ${s.rsRating >= vcpDials.minRS ? 'b-vcp' : 'b-muted'}">${s.rsRating}</span></td>
               <td>${fmtINR(s.close)}</td>
               <td class="${customRet >= 0 ? 'text-emerald' : 'text-rose'}" style="font-weight:700;">${customRet >= 0 ? '+' : ''}${customRet.toFixed(1)}%</td>
               <td class="${s.ret1M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret1M >= 0 ? '+' : ''}${s.ret1M.toFixed(1)}%</td>
               <td class="${s.ret3M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret3M >= 0 ? '+' : ''}${s.ret3M.toFixed(1)}%</td>
               <td class="${s.ret6M >= 0 ? 'text-emerald' : 'text-rose'}">${s.ret6M >= 0 ? '+' : ''}${s.ret6M.toFixed(1)}%</td>
               <td>${s.rvol}x</td>
-              <td>${s.patterns.map(p => `<span class="badge ${badgeClass(p)}" style="margin-right:4px;">${p}</span>`).join("") || '<span class="text-dim">—</span>'}</td>
+              <td>${s.vcpStage ? `<span class="badge ${stageBadgeClass(s.vcpStage)}" style="margin-right:4px;">${s.vcpStage}</span>` : ""}${s.patterns.filter(p => p !== "VCP").map(p => `<span class="badge ${badgeClass(p)}" style="margin-right:4px;">${p}</span>`).join("") || (!s.vcpStage ? '<span class="text-dim">—</span>' : '')}</td>
             </tr>
           `;
         }).join("");
@@ -1875,7 +2179,7 @@
     }
 
     // =========================================================================
-    // 9. FULLSCREEN INSPECT MODAL WITH CROSSHAIR
+    // 10. FULLSCREEN INSPECT MODAL (4-PILLAR VCP CHECKLIST + CROSSHAIR)
     // =========================================================================
     function openInspectModal(sym, highlightDays = null) {
       const s = stocks.find(x => x.symbol === sym);
@@ -1893,15 +2197,26 @@
       const chg = document.getElementById("ins-chg");
       chg.textContent = `${s.chgPct >= 0 ? "+" : ""}${s.chgPct.toFixed(2)}%`;
       chg.className = `mono ${s.chgPct >= 0 ? "text-emerald" : "text-rose"}`;
-      document.getElementById("ins-stage").textContent = `Stage 2: ${s.stage2}/5`;
-      document.getElementById("ins-atr").textContent = `ATR ${s.atrPct}%`;
-      document.getElementById("ins-tags").innerHTML = s.tagLabels.map(t => `<span class="badge ${badgeClass(t.type)}">${t.text}</span>`).join("");
+      document.getElementById("ins-rs").textContent = `RS ${s.rsRating}`;
 
-      const bd = s.breakdown.length ? s.breakdown : [{ title: "Base Building", detail: `Watching ₹${s.pivot} pivot resistance.` }];
-      document.getElementById("ins-breakdown").innerHTML = bd.map(item => `
+      const vcpBadge = document.getElementById("ins-vcp-stage");
+      if (s.vcpStage) {
+        vcpBadge.textContent = s.vcpStage;
+        vcpBadge.className = `badge ${stageBadgeClass(s.vcpStage)}`;
+        vcpBadge.classList.remove("hidden");
+      } else {
+        vcpBadge.classList.add("hidden");
+      }
+
+      document.getElementById("ins-tags").innerHTML = s.patterns.map(p => `<span class="badge ${badgeClass(p)}">${p}</span>`).join("");
+
+      document.getElementById("ins-breakdown").innerHTML = s.checklist.map(item => `
         <div class="breakdown-item">
-          <strong style="color:var(--text);">${item.title}</strong>
-          <div class="text-muted" style="margin-top:2px;">${item.detail}</div>
+          <div class="bd-head">
+            <strong style="color:var(--text);">${item.title}</strong>
+            <span class="${item.pass ? 'bd-pass' : 'bd-fail'}">${item.pass ? 'PASS' : 'FAIL'}</span>
+          </div>
+          <div class="text-muted">${item.detail}</div>
         </div>
       `).join("");
 
@@ -1909,9 +2224,7 @@
       setTimeout(() => { updateInspectHUD(s.bars.length - 1); drawInspect(); }, 25);
     }
 
-    function closeInspectModal() {
-      document.getElementById("inspect-modal").classList.add("hidden");
-    }
+    function closeInspectModal() { document.getElementById("inspect-modal").classList.add("hidden"); }
 
     function updateInspectHUD(idx) {
       const s = inspectState.stock;
@@ -1950,7 +2263,7 @@
     }
 
     // =========================================================================
-    // 10. TAB SWITCHING & BOOTSTRAP
+    // 11. TAB SWITCHING & BOOTSTRAP
     // =========================================================================
     function switchTab(tab) {
       currentTab = tab;
@@ -1975,4 +2288,4 @@
     });
   </script>
 </body>
-  </html>
+</html>
