@@ -188,6 +188,48 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .cf-grid input{width:92px!important}
 .alert-cnt{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:999px;background:var(--red);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px}
 .al-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;margin-bottom:7px;cursor:pointer}
+
+/* ===== Modern colourful theme ===== */
+:root{--bg:#070b14;--surface:#0f1626;--surface2:#151e33;--surface3:#1d2944;--border:#22304d;--border2:#34466b;--accent:#a78bfa;--accent-bg:rgba(167,139,250,.16);--grad:linear-gradient(135deg,#8b5cf6 0%,#ec4899 55%,#f59e0b 100%)}
+body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),transparent 60%),radial-gradient(800px 400px at 100% 0,rgba(34,211,238,.14),transparent 60%),radial-gradient(700px 400px at 50% 110%,rgba(236,72,153,.10),transparent 60%),var(--bg);background-attachment:fixed}
+.header{background:rgba(7,11,20,.82);border-bottom:2px solid transparent;border-image:linear-gradient(90deg,#8b5cf6,#ec4899,#f59e0b,#22d3ee) 1}
+.brand span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-icon{background:var(--grad);color:#fff;box-shadow:0 4px 14px rgba(139,92,246,.5)}
+.tabs{background:rgba(15,22,38,.85);border-color:var(--border2)}
+.tab.active{background:var(--grad);color:#fff;box-shadow:0 4px 14px rgba(139,92,246,.4)}
+.chip{background:rgba(21,30,51,.85)}
+.chip.active{background:var(--accent-bg);border-color:var(--accent);color:#ddd6fe}
+.chip[data-setup]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#64748b);flex-shrink:0}
+.chip[data-setup="vcp"]{--c:#a78bfa;--cb:rgba(167,139,250,.16)}.chip[data-setup="mybo"]{--c:#34d399;--cb:rgba(52,211,153,.16)}
+.chip[data-setup="ipo"]{--c:#22d3ee;--cb:rgba(34,211,238,.16)}.chip[data-setup="coil"]{--c:#fbbf24;--cb:rgba(251,191,36,.16)}
+.chip[data-setup="swing"]{--c:#f472b6;--cb:rgba(244,114,182,.16)}.chip[data-setup="any"]{--c:#94a3b8;--cb:rgba(148,163,184,.16)}.chip[data-setup="all"]{--c:#60a5fa;--cb:rgba(96,165,250,.16)}
+.chip[data-setup].active{border-color:var(--c);color:var(--c);background:var(--cb)}
+.chip[data-sub="ib"]{--c:#22d3ee}.chip[data-sub="doji"]{--c:#f472b6}
+.chip[data-sub].active{border-color:var(--c,#a78bfa);color:var(--c,#ddd6fe)}
+.card{border-radius:16px;background:linear-gradient(180deg,rgba(29,41,68,.55),rgba(15,22,38,.96));box-shadow:0 6px 24px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s,border-color .15s}
+.card::before{content:"";height:3px;flex-shrink:0;background:linear-gradient(90deg,#334155,#475569)}
+.card.v-valid::before{background:linear-gradient(90deg,#10b981,#22d3ee)}.card.v-watch::before{background:linear-gradient(90deg,#f59e0b,#ec4899)}
+.card.v-valid{border-color:rgba(16,185,129,.45)}.card.v-watch{border-color:rgba(245,158,11,.4)}
+.card:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 10px 30px rgba(139,92,246,.22)}
+.m-cell:nth-child(5) .m-val{color:#c4b5fd}.m-cell:nth-child(6) .m-val{color:#67e8f9}
+.report-btn,.btn-sm.primary{background:var(--grad);color:#fff;border:none}
+.report-btn:hover{filter:brightness(1.15);background:var(--grad);color:#fff}
+.ret-panel,.tbl-wrap{background:linear-gradient(180deg,rgba(21,30,51,.7),rgba(15,22,38,.92));border-radius:14px}
+.sec-title{color:#c4b5fd}
+.quad-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.quad{border-radius:14px;padding:10px;border:1px solid var(--qc);background:var(--qbg)}
+.quad h4{font-size:13px;color:var(--qc);display:flex;justify-content:space-between;margin-bottom:1px}
+.quad small{display:block;font-size:10.5px;color:var(--muted);margin-bottom:6px}
+.q-chip{display:inline-block;margin:2px 3px 2px 0;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);cursor:pointer}
+.sec-card{background:linear-gradient(180deg,rgba(21,30,51,.8),rgba(15,22,38,.95));border:1px solid var(--border);border-left:4px solid var(--qc,#475569);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.sec-head{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;text-align:left;color:var(--text)}
+.sec-name{flex:1 1 170px;font-weight:800;font-size:14px}.sec-name small{color:var(--dim);font-weight:600;font-size:11px;margin-left:4px}
+.sec-caret{display:inline-block;transition:transform .15s;color:var(--qc)}.sec-card.open .sec-caret{transform:rotate(90deg)}
+.sec-rets{display:flex;gap:5px}
+.sec-ret{min-width:64px;text-align:center;border-radius:9px;padding:4px 6px;font-size:12px;font-weight:800;font-family:var(--mono);background:rgba(255,255,255,.04)}
+.sec-ret small{display:block;font-size:9px;font-weight:600;opacity:.7}
+.sec-rs{flex-basis:100%;font-size:11px;color:var(--muted)}
+.sec-body{border-top:1px solid var(--border);overflow-x:auto}
 </style>
 </head>
 <body>
@@ -218,6 +260,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
   <div class="tabs">
     <button class="tab active" data-tab="patterns">Patterns</button>
     <button class="tab" data-tab="returns">Returns</button>
+    <button class="tab" data-tab="sectors">Sectors</button>
   </div>
   <div class="search-box">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -313,6 +356,14 @@ tr:hover td{background:rgba(255,255,255,.02)}
     <div id="returnsFeed" class="feed"></div>
     <div id="returnsTable" class="tbl-wrap" style="display:none"></div>
   </section>
+
+  <!-- SECTORS TAB -->
+  <section id="sectorsSec" style="display:none">
+    <div id="secBench" class="legend" style="justify-content:space-between"></div>
+    <div id="secQuad" class="quad-grid"></div>
+    <div id="secBar" class="bar"></div>
+    <div id="secList"></div>
+  </section>
 </main>
 
 <!-- ANALYST REPORT & INSPECT MODAL -->
@@ -399,6 +450,7 @@ const STATE = {
   activeWl: 'all',
   setup: 'any',
   swingSub: {patterns:'any', returns:'any'},
+  secQuad: 'all', secSort: 'r3m', openSecs: new Set(), sectors: [], secBench: null, secUnclassified: 0, cfAvail: {},
   verdict: 'vw',
   tf: 'D',
   range: 260,
@@ -1318,6 +1370,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
 }
 
 // ================= 5-YEAR REALISTIC DEMO UNIVERSE (TESTS ALL 5 SETUPS) =================
+const DEMO_SEC = {TRENT:'Consumer Services',BEL:'Capital Goods',DIXON:'Consumer Durables',HAL:'Capital Goods',POLYCAB:'Capital Goods',PERSISTENT:'Information Technology',KAYNES:'Capital Goods',TATAMOTORS:'Automobile and Auto Components',INDHOTEL:'Consumer Services',SUNPHARMA:'Healthcare',SWIGGY:'Consumer Services',WAAREEENER:'Capital Goods',BAJAJHFL:'Financial Services',RELIANCE:'Oil Gas & Consumable Fuels',TITAN:'Consumer Durables',BSE:'Financial Services'};
 function generateDemoPayload(){
   const totalDays = 1280;
   const endDt = new Date('2026-12-04T00:00:00Z');
@@ -1423,7 +1476,7 @@ function generateDemoPayload(){
       bars.push([dates[i], +open.toFixed(2), +high.toFixed(2), +low.toFixed(2), +close.toFixed(2), vol]);
       p = close;
     }
-    return {symbol:sym, name, listingDate, watchlist:!!wl, mc:Math.round(1500 + r()*180000), bars};
+    return {symbol:sym, name, listingDate, watchlist:!!wl, mc:Math.round(1500 + r()*180000), sec:DEMO_SEC[sym]||'', bars};
   }
 
   const demoList = [
@@ -1463,7 +1516,7 @@ function normalizePayload(raw){
     if(!bars.length && Array.isArray(item.data)){
       bars = item.data.map(x => [x.d, x.o, x.h, x.l, x.c, x.v]);
     }
-    return {symbol:sym, name, listingDate:ld, ipoPrice:item.ipoPrice||null, watchlist:wl, mc:(item.mc!=null?item.mc:null), bars};
+    return {symbol:sym, name, listingDate:ld, ipoPrice:item.ipoPrice||null, watchlist:wl, mc:(item.mc!=null?item.mc:null), sec:(item.sec||''), bars};
   }).filter(s => s.bars && s.bars.length >= 15);
   return {
     tradingDate: raw.tradingDate || raw.updated_at || (list[0]?.bars[list[0].bars.length-1][0] || ''),
@@ -1508,6 +1561,8 @@ function ingestData(raw, isLive){
   const niftyMap = buildNiftyMap(norm.market);
   STATE.stocks = norm.stocks.map(s => evaluateStock(s, niftyMap, regime));
   computeRS(STATE.stocks);
+  computeSectors();
+  computeCfAvail();
   if(isLive) computeAlerts(); else STATE.alertFresh = [];
 
   // Header status pills
@@ -1571,7 +1626,14 @@ function computeRS(stocks){
   const sorted = sc.filter(x=>x!=null).sort((a,b)=>a-b);
   const m = Math.max(1, sorted.length - 1);
   stocks.forEach((s,i)=>{
-    { const b = s.bars, n = b.length; let hi = 0; for(let j = Math.max(0, n-252); j < n; j++) if(b[j][2] > hi) hi = b[j][2]; s.offHigh = hi > 0 ? (hi - s.lastClose)/hi*100 : null; }
+    { const b = s.bars, n = b.length, st = Math.max(0, n-260);
+      let hi = 0, hiI = st;
+      for(let j = st; j < n; j++) if(b[j][2] > hi){ hi = b[j][2]; hiI = j; }
+      let lo = Infinity; for(let j = hiI; j < n; j++) if(b[j][3] < lo) lo = b[j][3];
+      s.offHigh = hi > 0 ? (hi - s.lastClose)/hi*100 : null;
+      s.baseWeeks = (n-1-hiI)/5;
+      s.baseDepth = hi > 0 ? (hi - lo)/hi*100 : null;
+      s.retPrev = (n > 85 && b[n-85][4] > 0) ? (b[n-22][4]/b[n-85][4] - 1)*100 : NaN; }
     if(sc[i] == null){ s.rs = null; return; }
     let lo = 0, hi = sorted.length;
     while(lo < hi){ const mid = (lo+hi)>>1; if(sorted[mid] < sc[i]) lo = mid+1; else hi = mid; }
@@ -1592,6 +1654,8 @@ const CF_FIELDS = [
   {id:'ret6m',   label:'6M Return %',            get:s=>s.ret6m},
   {id:'ret1y',   label:'1Y Return %',            get:s=>s.ret1y},
   {id:'offHigh', label:'% Below 52W High',       get:s=>s.offHigh},
+  {id:'baseWeeks', label:'Base Duration (weeks)', get:s=>s.baseWeeks},
+  {id:'baseDepth', label:'Base Depth %', get:s=>s.baseDepth},
   {id:'conf',    label:'Setup Confidence (0\u201310)', get:s=>s.overallConf}
 ];
 function loadCF(){
@@ -1599,6 +1663,15 @@ function loadCF(){
   return [];
 }
 function saveCF(){ try{ localStorage.setItem('sr_cf_v2', JSON.stringify(STATE.cf)); }catch(e){} }
+function computeCfAvail(){
+  STATE.cfAvail = {};
+  for(const f of CF_FIELDS) STATE.cfAvail[f.id] = STATE.stocks.some(s => { const v = f.get(s); return v != null && !isNaN(v); });
+}
+function cfNotes(){
+  const miss = CF_FIELDS.filter(f => STATE.cfAvail[f.id] === false && STATE.cf.some(r => r.f === f.id && cfRuleOk(r)));
+  return (miss.length ? `<div class="r-unclear" style="margin-bottom:8px">\u26a0 No data yet for ${miss.map(f=>f.label).join(', ')} \u2014 that rule is ignored until your data file has it (run the updated fetch script once).</div>` : '')
+    + `<div style="font-size:11px;color:var(--dim);margin-top:8px">Base = starts at the highest high of the last 12 months; Depth = drop from that high to the lowest low since; Duration in weeks (1 week = 5 trading days). Stock at its high = 0 weeks.</div>`;
+}
 function cfNum(v){ return v !== '' && v != null && !isNaN(+v); }
 function cfRuleOk(r){ return cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2)); }
 function activeCfCount(){ return STATE.cf.filter(cfRuleOk).length; }
@@ -1607,6 +1680,7 @@ function passCF(s){
     if(!cfRuleOk(r)) continue;
     const f = CF_FIELDS.find(x => x.id === r.f);
     if(!f) continue;
+    if(STATE.cfAvail[f.id] === false) continue;
     const v = f.get(s);
     if(v == null || isNaN(v)) return false;
     const a = +r.v;
@@ -1624,8 +1698,9 @@ function renderCFPanel(){
   if(!STATE.cfOpen) return;
   const ops = [['>','&gt;'],['>=','&ge;'],['<','&lt;'],['<=','&le;'],['between','between']];
   const presets = [
-    ['mc','>=',500,'Mcap \u2265 500 Cr'],['rs','>',70,'RS > 70'],['rs','>=',90,'RS \u2265 90'],
-    ['rvol','>=',1.5,'RVOL \u2265 1.5x'],['offHigh','<=',15,'Within 15% of 52W high'],['price','>=',50,'Price \u2265 50']
+    ['mc','>=',500,'Mcap \u2265 500 Cr'],['rs','>',70,'RS > 70'],['rs','>=',90,'RS \u2265 90'],['rvol','>=',1.5,'RVOL \u2265 1.5x'],
+    ['baseWeeks','>=',1,'Base \u2265 1w'],['baseWeeks','>=',2,'Base \u2265 2w'],['baseWeeks','>=',4,'Base \u2265 4w'],['baseWeeks','>=',8,'Base \u2265 8w'],
+    ['baseDepth','<=',15,'Depth \u2264 15%'],['baseDepth','<=',25,'Depth \u2264 25%'],['offHigh','<=',15,'Within 15% of high'],['price','>=',50,'Price \u2265 50']
   ];
   el.innerHTML = `
     <div class="sec-title" style="margin:0 0 8px"><span>Custom Filters (all must match)</span><button class="btn-sm" id="cfClear">Clear all</button></div>
@@ -1639,7 +1714,7 @@ function renderCFPanel(){
         <button class="btn-sm cf-del">\u2715</button>
       </div>`).join('') : `<div style="font-size:12px;color:var(--dim);margin-bottom:8px">No filters yet \u2014 tap a preset or add your own.</div>`}
     <button class="btn-sm" id="cfAdd">+ Add filter</button>
-    <div style="font-size:11px;color:var(--dim);margin-top:8px">Applies to Patterns, Returns and Alerts. Stocks with no value for a field you filter on (e.g. market cap before the next data refresh) are excluded. RS Score = 1\u201399 percentile of weighted 3/6/9/12-month return across the loaded NSE stocks.</div>`;
+    ${cfNotes()}<div style="font-size:11px;color:var(--dim);margin-top:8px">Applies to Patterns, Returns and Alerts. Stocks with no value for a field you filter on (e.g. market cap before the next data refresh) are excluded. RS Score = 1\u201399 percentile of weighted 3/6/9/12-month return across the loaded NSE stocks.</div>`;
   const done = ()=>{ saveCF(); STATE.shownCount = 20; renderAll(); };
   el.querySelectorAll('.rule-row').forEach(row => {
     const i = +row.dataset.i, r = STATE.cf[i];
@@ -2060,7 +2135,7 @@ function cardHTML(s){
   const reason = activeSetup ? activeSetup.keyReason : s.overallReason;
 
   return `
-  <article class="card">
+  <article class="card ${activeSetup && activeSetup.verdict==='Valid' ? 'v-valid' : (activeSetup && activeSetup.verdict==='Watchlist' ? 'v-watch' : '')}">
     <div class="card-head">
       <div>
         <div class="sym-row">
@@ -2109,7 +2184,7 @@ function renderPatterns(){
   const feed = document.getElementById('patternsFeed');
   const moreBtn = document.getElementById('loadMoreBtn');
   if(!list.length){
-    feed.innerHTML = `<div class="empty" style="grid-column:1/-1">No stocks match the current strict filter. Try switching to <strong>All</strong> or relaxing the watchlist filter.</div>`;
+    feed.innerHTML = `<div class="empty" style="grid-column:1/-1">No stocks match. ${activeCfCount() ? 'Custom filters are on (' + activeCfCount() + ') — loosen or clear them, or pick <strong>All Stocks</strong>.' : 'Try <strong>All Stocks</strong> or another watchlist.'}</div>`;
     moreBtn.style.display = 'none';
     return;
   }
@@ -2196,8 +2271,135 @@ function renderAll(){
   renderSetupBar();
   renderLegend();
   renderAlertBtn();
+  const isSec = STATE.tab === 'sectors';
+  document.querySelector('.toolbar').style.display = isSec ? 'none' : '';
+  document.getElementById('emaLegend').style.display = isSec ? 'none' : '';
   if(STATE.tab === 'patterns') renderPatterns();
+  else if(isSec) renderSectors();
   else { renderReturnsRules(); renderReturns(); }
+}
+
+// ================= SECTORS & ROTATION =================
+const QUAD = {
+  Leading:   {c:'#10b981', bg:'rgba(16,185,129,.12)'},
+  Improving: {c:'#38bdf8', bg:'rgba(56,189,248,.12)'},
+  Weakening: {c:'#f59e0b', bg:'rgba(245,158,11,.12)'},
+  Lagging:   {c:'#f43f5e', bg:'rgba(244,63,94,.12)'}
+};
+function avgOf(a){ const x = a.filter(v => v != null && !isNaN(v)); return x.length ? x.reduce((p,q)=>p+q,0)/x.length : null; }
+function nz(v){ return (v == null || isNaN(v)) ? -1e9 : v; }
+function niftyRet(h, off=0){
+  const b = STATE.market && STATE.market.bars;
+  if(!b || b.length < h + off + 2) return null;
+  const end = b[b.length-1-off][1], st = b[b.length-1-off-h][1];
+  return st > 0 ? (end/st - 1)*100 : null;
+}
+function shortSec(n){
+  return n.replace('Fast Moving Consumer Goods','FMCG').replace('Information Technology','IT').replace('Automobile and Auto Components','Auto')
+    .replace('Oil Gas & Consumable Fuels','Oil & Gas').replace('Media Entertainment & Publication','Media').replace('Construction Materials','Cons. Materials')
+    .replace('Telecommunication','Telecom').replace('Consumer Durables','Cons. Durables').replace('Consumer Services','Cons. Services');
+}
+// Rotation (RRG-style): RS = sector 3M return vs benchmark 3M return; Momentum = RS now vs RS one month ago
+function computeSectors(){
+  const groups = new Map(); let unclassified = 0;
+  for(const s of STATE.stocks){
+    if(!s.sec){ unclassified++; continue; }
+    if(!groups.has(s.sec)) groups.set(s.sec, []);
+    groups.get(s.sec).push(s);
+  }
+  const all = STATE.stocks;
+  let bench = {r1w:niftyRet(5), r1m:niftyRet(21), r3m:niftyRet(63), prev:niftyRet(63,21)};
+  if(bench.r3m == null) bench = {r1w:avgOf(all.map(s=>s.ret1w)), r1m:avgOf(all.map(s=>s.ret1m)), r3m:avgOf(all.map(s=>s.ret3m)), prev:avgOf(all.map(s=>s.retPrev))};
+  const out = [];
+  for(const [name, list] of groups){
+    const r1w = avgOf(list.map(s=>s.ret1w)), r1m = avgOf(list.map(s=>s.ret1m)), r3m = avgOf(list.map(s=>s.ret3m)), prev = avgOf(list.map(s=>s.retPrev));
+    const rs = (r3m != null && bench.r3m != null) ? (1 + r3m/100)/(1 + bench.r3m/100)*100 : null;
+    const rsPrev = (prev != null && bench.prev != null) ? (1 + prev/100)/(1 + bench.prev/100)*100 : null;
+    const mom = (rs != null && rsPrev) ? rs/rsPrev*100 : null;
+    const quad = (rs != null && mom != null) ? (rs >= 100 ? (mom >= 100 ? 'Leading' : 'Weakening') : (mom >= 100 ? 'Improving' : 'Lagging')) : null;
+    out.push({name, count:list.length, r1w, r1m, r3m, rs, mom, quad, stocks:list});
+  }
+  out.sort((a,b) => nz(b.r3m) - nz(a.r3m));
+  out.forEach((s,i) => s.idx = i);
+  STATE.sectors = out; STATE.secBench = bench; STATE.secUnclassified = unclassified;
+}
+function heat(v){
+  if(v == null || isNaN(v)) return '';
+  const a = Math.min(.5, Math.abs(v)/30*.5 + .08);
+  return `background:${v >= 0 ? `rgba(16,185,129,${a})` : `rgba(244,63,94,${a})`}`;
+}
+function renderSectors(){
+  const secs = STATE.sectors || [];
+  const list = document.getElementById('secList');
+  if(!secs.length){
+    ['secBench','secQuad','secBar'].forEach(id => document.getElementById(id).innerHTML = '');
+    list.innerHTML = `<div class="empty">No sector data in your EOD file yet. Run the updated <strong>fetch_nse_eod.py</strong> (GitHub Action) once \u2014 it now saves each stock\u2019s sector.</div>`;
+    return;
+  }
+  const b = STATE.secBench || {};
+  document.getElementById('secBench').innerHTML = `<span><strong>${STATE.market ? 'NIFTY 50' : 'Universe avg'}</strong> \u2014 1W ${fmtPct(b.r1w)} \u00b7 1M ${fmtPct(b.r1m)} \u00b7 3M ${fmtPct(b.r3m)}</span><span>${secs.length} sectors${STATE.secUnclassified ? ` \u00b7 ${STATE.secUnclassified} unclassified skipped` : ''}</span>`;
+
+  const desc = {Leading:'Beating Nifty & gaining', Improving:'Behind Nifty, turning up', Weakening:'Beating Nifty, fading', Lagging:'Behind Nifty & falling'};
+  document.getElementById('secQuad').innerHTML = ['Improving','Leading','Lagging','Weakening'].map(q => {
+    const m = secs.filter(s => s.quad === q);
+    return `<div class="quad" style="--qc:${QUAD[q].c};--qbg:${QUAD[q].bg}"><h4><span>${q}</span><span>${m.length}</span></h4><small>${desc[q]}</small>${
+      m.map(s => `<span class="q-chip" data-go="${s.idx}">${shortSec(s.name)} ${fmtPct(s.r3m,false)}</span>`).join('') || '<small>\u2014</small>'}</div>`;
+  }).join('');
+
+  const qs = ['all','Leading','Improving','Weakening','Lagging'];
+  const sorts = [['r3m','Sort: 3M Return'],['r1m','Sort: 1M Return'],['r1w','Sort: 1W Return'],['mom','Sort: Momentum'],['rs','Sort: Rel. Strength'],['count','Sort: # Stocks']];
+  const bar = document.getElementById('secBar');
+  bar.innerHTML = qs.map(q => `<button class="chip ${STATE.secQuad===q?'active':''}" data-sq="${q}">${q==='all'?'All':q} <span class="cnt">${q==='all' ? secs.length : secs.filter(s=>s.quad===q).length}</span></button>`).join('')
+    + `<select id="secSortSel" class="sel" style="margin-left:auto">${sorts.map(o=>`<option value="${o[0]}" ${STATE.secSort===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+
+  const k = STATE.secSort;
+  const rows = secs.filter(s => STATE.secQuad === 'all' || s.quad === STATE.secQuad).sort((a,b) => nz(b[k]) - nz(a[k]));
+  const q = (STATE.search || '').toLowerCase();
+  list.innerHTML = rows.map(sc => {
+    const open = STATE.openSecs.has(sc.name);
+    const qc = sc.quad ? QUAD[sc.quad] : {c:'#475569', bg:'rgba(71,85,105,.2)'};
+    let body = '';
+    if(open){
+      let st = sc.stocks.filter(passCF);
+      if(q) st = st.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+      st = [...st].sort((a,b) => nz(b.ret3m) - nz(a.ret3m));
+      body = `<div class="sec-body">${st.length ? `<table>
+        <thead><tr><th>Stock</th><th>Close</th><th>1D</th><th>1W</th><th>1M</th><th>3M</th><th>RS</th><th>RVOL</th><th>Setup</th></tr></thead>
+        <tbody>${st.map(s => `<tr data-open="${s.symbol}" style="cursor:pointer">
+          <td><strong>${s.symbol}</strong></td><td class="mono">${fmtP(s.lastClose)}</td>
+          <td class="mono" style="${heat(s.chg1d)}">${fmtPct(s.chg1d)}</td><td class="mono" style="${heat(s.ret1w)}">${fmtPct(s.ret1w)}</td>
+          <td class="mono" style="${heat(s.ret1m)}">${fmtPct(s.ret1m)}</td><td class="mono" style="${heat(s.ret3m)}">${fmtPct(s.ret3m)}</td>
+          <td class="mono">${s.rs != null ? s.rs : '\u2014'}</td><td class="mono">${s.rvol.toFixed(1)}x</td>
+          <td>${s.best ? `<span class="badge ${s.best.verdict==='Valid'?'b-valid':'b-watch'}">${s.best.name}</span>` : '\u2014'}</td></tr>`).join('')}</tbody></table>
+        ${st.length < sc.count ? `<div style="padding:6px 12px;font-size:11px;color:var(--dim)">Showing ${st.length} of ${sc.count} (filters/search on)</div>` : ''}`
+        : `<div style="padding:14px;color:var(--muted);font-size:12px">No stocks in this sector pass your filters.</div>`}</div>`;
+    }
+    return `<div class="sec-card ${open?'open':''}" id="sec-${sc.idx}" style="--qc:${qc.c}">
+      <button class="sec-head" data-si="${sc.idx}">
+        <div class="sec-name"><span class="sec-caret">\u25b8</span> ${sc.name} <small>${sc.count} stocks</small></div>
+        <span class="badge" style="background:${qc.bg};color:${qc.c};border:1px solid ${qc.c}">${sc.quad || '\u2014'}</span>
+        <div class="sec-rets">
+          <div class="sec-ret" style="${heat(sc.r1w)}"><small>1W</small>${fmtPct(sc.r1w)}</div>
+          <div class="sec-ret" style="${heat(sc.r1m)}"><small>1M</small>${fmtPct(sc.r1m)}</div>
+          <div class="sec-ret" style="${heat(sc.r3m)}"><small>3M</small>${fmtPct(sc.r3m)}</div>
+        </div>
+        <div class="sec-rs mono">RS ${sc.rs != null ? sc.rs.toFixed(1) : '\u2014'} \u00b7 Mom ${sc.mom != null ? sc.mom.toFixed(1) : '\u2014'}</div>
+      </button>${body}</div>`;
+  }).join('') || `<div class="empty">No sectors in this quadrant.</div>`;
+
+  bar.querySelectorAll('[data-sq]').forEach(c => c.onclick = ()=>{ STATE.secQuad = c.dataset.sq; renderSectors(); });
+  document.getElementById('secSortSel').onchange = e => { STATE.secSort = e.target.value; renderSectors(); };
+  list.querySelectorAll('[data-si]').forEach(h => h.onclick = ()=>{
+    const name = STATE.sectors[+h.dataset.si].name;
+    if(STATE.openSecs.has(name)) STATE.openSecs.delete(name); else STATE.openSecs.add(name);
+    renderSectors();
+  });
+  list.querySelectorAll('[data-open]').forEach(tr => tr.onclick = ()=> openReportModal(tr.dataset.open));
+  document.querySelectorAll('#secQuad [data-go]').forEach(c => c.onclick = ()=>{
+    const sc = STATE.sectors[+c.dataset.go];
+    STATE.openSecs.add(sc.name); STATE.secQuad = 'all'; renderSectors();
+    const el = document.getElementById('sec-' + sc.idx); if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  });
 }
 
 // ================= STRICT 5-SECTION ANALYST REPORT MODAL =================
@@ -2415,6 +2617,7 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = ()=>{
   STATE.tab = t.dataset.tab;
   document.getElementById('patternsSec').style.display = STATE.tab==='patterns'?'block':'none';
   document.getElementById('returnsSec').style.display = STATE.tab==='returns'?'block':'none';
+  document.getElementById('sectorsSec').style.display = STATE.tab==='sectors'?'block':'none';
   renderAll();
 });
 document.getElementById('searchInput').oninput = e => { STATE.search = e.target.value.trim(); STATE.shownCount = 20; renderAll(); };
