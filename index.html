@@ -241,6 +241,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 .hv-HVE{color:#fff;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.6)}
 .ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .ex-grid .btn-sm{padding:10px 8px;text-align:center}
+.sec-path{font-size:10.5px;color:var(--dim);font-weight:600;margin-top:2px}
 </style>
 </head>
 <body>
@@ -371,6 +372,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   <!-- SECTORS TAB -->
   <section id="sectorsSec" style="display:none">
     <div id="secBench" class="legend" style="justify-content:space-between"></div>
+    <div id="secLevelBar" class="bar" style="flex-wrap:wrap;overflow:visible"></div>
     <div id="secQuad" class="quad-grid"></div>
     <div id="secBar" class="bar"></div>
     <div id="secSortBar" class="bar"></div>
@@ -484,7 +486,7 @@ const STATE = {
   activeWl: 'all',
   setup: 'any',
   swingSub: {patterns:'any', returns:'any'},
-  secQuad: 'all', secSort: 'r3m', secStockSort: 'ret3m', openSecs: new Set(), sectors: [], secBench: null, secUnclassified: 0, cfAvail: {}, loadToken: 0, sig: '', marked: loadMarked(), exFmt: (function(){ try{ return localStorage.getItem('sr_exfmt') || 'tv'; }catch(e){ return 'tv'; } })(),
+  secQuad: 'all', secSort: 'r3m', secStockSort: 'ret3m', secLevel: 'sector', secMin: 3, secSmall: 0, openSecs: new Set(), sectors: [], secBench: null, secUnclassified: 0, cfAvail: {}, loadToken: 0, sig: '', marked: loadMarked(), exFmt: (function(){ try{ return localStorage.getItem('sr_exfmt') || 'tv'; }catch(e){ return 'tv'; } })(),
   verdict: 'vw',
   tf: 'D',
   range: 130,
@@ -1376,6 +1378,11 @@ function evaluateStock(stock, niftyMap, marketRegime){
   };
 }
 
+// ================= SECTORS: NSE Nifty Total Market industries (751 stocks) =================
+const SECTOR_LIST = {"Automobile and Auto Components":"APOLLOTYRE,ARE&M,ASAHIINDIA,ATHERENERG,BAJAJ-AUTO,BALKRISIND,BANCOINDIA,BELRISE,BHARATFORG,BOSCHLTD,CEATLTD,CIEINDIA,CRAFTSMAN,EICHERMOT,ENDURANCE,EXIDEIND,FIEMIND,FORCEMOT,GABRIEL,HEROMOTOCO,HYUNDAI,JAMNAAUTO,JBMA,JKTYRE,LUMAXIND,LUMAXTECH,M&M,MARUTI,MINDACORP,MOTHERSON,MRF,MSUMI,OLAELEC,OLECTRA,PRICOLLTD,RKFORGE,SANSERA,SCHAEFFLER,SEDEMAC,SHRIPISTON,SJS,SONACOMS,SUNDRMFAST,TENNIND,TIINDIA,TMPV,TVSMOTOR,UNOMINDA,ZFCVINDIA","Capital Goods":"ABB,ACE,AEQUS,AEROFLEX,AIAENG,APARINDS,APLAPOLLO,APOLLO,ASHOKLEY,ASTRAL,ASTRAMICRO,ATLANTAELE,AVALON,AXISCADES,AZAD,BALUFORGE,BDL,BEL,BEML,BHEL,BORORENEW,CARBORUNIV,CENTUM,CGPOWER,CMRGREEN,COCHINSHIP,CPPLUS,CUMMINSIND,DATAPATTNS,DIACABS,DYNAMATECH,ELECON,ELECTCAST,ELGIEQUIP,EMMVEE,ENRIN,EPL,ESCORTS,FINCABLES,FINPIPE,GALLANTT,GENUSPOWER,GPIL,GRAPHITE,GREAVESCOT,GRINDWELL,GRSE,GRWRHITECH,GVT&D,HAL,HAPPYFORGE,HBLENGINE,HEGAM,HONAUT,INOXINDIA,INOXWIND,JAYNECOIND,JINDALSAW,JWL,JYOTICNC,KAYNES,KEI,KIRLOSBROS,KIRLOSENG,KIRLPNU,KRN,KSB,LLOYDSENGG,MAZDOCK,MIDHANI,MTARTECH,OMNI,OSWALPUMPS,PARAS,POLYCAB,POWERICA,POWERINDIA,PRAJIND,PRECWIRE,PREMIERENE,PTCIL,QPOWER,RATNAMANI,RHIM,RRKABEL,SCHNEIDER,SHAKTIPUMP,SHILCTECH,SHYAMMETL,SIEMENS,SIGMAADV,SKIPPER,SMLMAH,SUBROS,SUNFLAG,SUPREMEIND,SURYAROSNI,SUZLON,SYRMA,TARIL,TDPOWERSYS,TEGA,TEXRAIL,THERMAX,TIMETECHNO,TIMKEN,TITAGARH,TMCV,TRANSRAILL,TRITURBINE,UNIMECH,USHAMART,UTLSOLAR,VESUVIUS,VIKRAMSOLR,VOLTAMP,WAAREEENER,WAAREERTL,WEBELSOLAR,WELCORP,ZENTEC","Chemicals":"AARTIIND,ACI,AETHER,ALKYLAMINE,ANURAS,ATUL,BALAMINES,CHAMBLFERT,CLEAN,COROMANDEL,DEEPAKFERT,DEEPAKNTR,ELLEN,FACT,FLUOROCHEM,GNFC,GSFC,GUJALKALI,HSCL,JUBLINGREA,LINDEINDIA,LXCHEM,MBAPL,NAVINFLUOR,NEOGEN,NFL,PARADEEP,PCBL,PIDILITIND,PIIND,PRIVISCL,RAIN,RALLIS,RCF,SHARDACROP,SOLARINDS,SPLPETRO,SRF,SUDARSCHEM,SUDEEPPHRM,SUMICHEM,SWANCORP,TATACHEM,UPL","Construction":"AFCONS,ASHOKA,CEIGALL,CEMPRO,DBL,DUMMYINXGN,ENGINERSIN,HCC,HGINFRA,IRB,IRCON,KEC,KNRCON,KPIL,LT,NBCC,NCC,PNCINFRA,POWERMECH,RITES,RVNL,SWSOLAR,TECHNOE,WELENT","Construction Materials":"ACC,AMBUJACEM,BIRLACORPN,DALBHARAT,GRASIM,INDIACEM,JKCEMENT,JSWCEMENT,NUVOCO,RAMCOCEM,SHREECEM,ULTRACEMCO","Consumer Durables":"AMBER,ASIANPAINT,BATAINDIA,BERGEPAINT,BLUESTARCO,BLUESTONE,CAMPUS,CELLO,CERA,CROMPTON,DIXON,GOLDIAM,HAVELLS,IFBIND,INDIGOPNTS,KAJARIACER,KALYANKJIL,KANSAINER,LGEINDIA,PCJEWELLER,PGEL,PNGJL,RELAXO,RESPONIND,SAFARI,SENCO,SFL,SHAILY,SKYGOLD,STYLAMIND,THANGAMAYL,TIMEX,TITAN,TTKPRESTIG,VAIBHAVGBL,VGUARD,VIPIND,VOLTAS,WAKEFIT,WHIRLPOOL","Consumer Services":"ABFRL,ABLBL,ARVINDFASN,AVL,BLS,CARTRADE,CHALET,DEVYANI,DMART,EIHOTEL,EMIL,ENTERO,ETERNAL,FIRSTCRY,INDHOTEL,INDIAMART,IRCTC,ITCHOTELS,IXIGO,JSLL,JUBLFOOD,JUSTDIAL,LEMONTREE,LENSKART,MANYAVAR,MEDPLUS,MEESHO,NAUKRI,NYKAA,PWL,RBA,SAMHI,SAPPHIRE,SWIGGY,TBOTEK,THELEELA,THOMASCOOK,TRENT,URBANCO,V2RETAIL,VMART,VMM,WESTLIFE","Diversified":"GODREJIND","Fast Moving Consumer Goods":"ABDL,AVANTIFEED,AWL,BAJAJCON,BALRAMCHIN,BECTORFOOD,BRITANNIA,CCL,COLPAL,CUPID,DABUR,DOMS,EIDPARRY,EMAMILTD,GAEL,GILLETTE,GODFRYPHLP,GODREJAGRO,GODREJCP,GOKULAGRO,HERITGFOOD,HINDUNILVR,HONASA,INDIAGLYCO,ITC,JYOTHYLAB,KRBL,KSCL,KWIL,LTFOODS,MANORAMA,MARICO,NESTLEIND,PATANJALI,PICCADIL,RADICO,RENUKA,TATACONSUM,TI,UBL,UNITDSPR,VBL,ZYDUSWELL","Financial Services":"360ONE,AADHARHFC,AAVAS,ABCAPITAL,ABSLAMC,AIIL,ANANDRATHI,ANGELONE,APTUS,AUBANK,AXISBANK,BAJAJFINSV,BAJAJHFL,BAJAJHLDNG,BAJFINANCE,BANDHANBNK,BANKBARODA,BANKINDIA,BSE,CAMS,CANBK,CANFINHOME,CANHLIFE,CDSL,CENTRALBK,CGCL,CHOICEIN,CHOLAFIN,CHOLAHLDNG,CRAMC,CREDITACC,CRISIL,CSBBANK,CUB,DCBBANK,EDELWEISS,EQUITASBNK,FEDERALBNK,FEDFINA,FIVESTAR,GICRE,GROWW,HDBFS,HDFCAMC,HDFCBANK,HDFCLIFE,HOMEFIRST,HUDCO,ICICIAMC,ICICIBANK,ICICIGI,ICICILIFE,IDBI,IDFCFIRSTB,IEX,IFCI,IIFL,IIFLCAPS,INDIANB,INDUSINDBK,IOB,IREDA,IRFC,J&KBANK,JIOFIN,JMFINANCIL,JSFB,KARURVYSYA,KFINTECH,KISSHT,KOTAKBANK,KTKBANK,LICHSGFIN,LICI,LTF,M&MFIN,MAHABANK,MANAPPURAM,MCX,MFSL,MOTILALOFS,MUTHOOTFIN,NAM-INDIA,NIACL,NIVABUPA,NORTHARC,NUVAMA,PAISALO,PAYTM,PFC,PINELABS,PIRAMALFIN,PNB,PNBHOUSING,POLICYBZR,POONAWALLA,RBLBANK,RECLTD,RELIGARE,SAMMAANCAP,SBFC,SBICARD,SBILIFE,SBIN,SHAREINDIA,SHRIRAMFIN,SOUTHBANK,STARHEALTH,SUNDARMFIN,TATACAP,TATAINVEST,TMB,UCOBANK,UJJIVANSFB,UNIONBANK,UTIAMC,YESBANK","Forest Materials":"JKPAPER","Healthcare":"AARTIPHARM,ABBOTINDIA,ACUTAAS,ADVENZYMES,AJANTPHARM,AKUMS,ALKEM,ANTHEM,APOLLOHOSP,ASTERDM,AUROPHARMA,BIOCON,BLUEJET,CAPLIPOINT,CIPLA,COHANCE,CONCORDBIO,DIVISLAB,DRREDDY,EMCURE,ERIS,FORTIS,GLAND,GLAXO,GLENMARK,GRANULES,HCG,INDGN,IPCALAB,JUBLPHARMA,KIMS,LALPATHLAB,LAURUSLABS,LUPIN,MANKIND,MARKSANS,MAXHEALTH,MEDANTA,METROPOLIS,NATCOPHARM,NEPHROPLUS,NEULANDLAB,NH,ONESOURCE,PARKHOSPS,PFIZER,PGHL,POLYMED,PPLPHARMA,RAINBOW,RUBICON,SAILIFE,SENORES,SHILPAMED,SPARC,STAR,SUNPHARMA,SUPRIYA,SUVEN,SYNGENE,THYROCARE,TORNTPHARM,VIJAYA,VIYASH,WOCKPHARMA,YATHARTH,ZYDUSLIFE","Information Technology":"AFFLE,AMAGI,AURIONPRO,BBOX,BSOFT,CAPILLARY,COFORGE,CYIENT,DATAMATICS,E2E,EBGNG,FRACTAL,HAPPSTMNDS,HCLTECH,HEXT,IKS,INFY,INTELLECT,KPITTECH,LATENTVIEW,LTM,LTTS,MAPMYINDIA,MASTEK,MPHASIS,NETWEB,NEWGEN,OFSS,PERSISTENT,RATEGAIN,SAGILITY,SONATSOFTW,TANLA,TATAELXSI,TATATECH,TCS,TECHM,WIPRO,ZAGGLE,ZENSARTECH","Media Entertainment & Publication":"NAZARA,NETWORK18,PFOCUS,PVRINOX,SAREGAMA,SUNTV,TIPSMUSIC,ZEEL","Metals & Mining":"ADANIENT,ASHAPURMIN,GMDCLTD,GRAVITA,HINDALCO,HINDCOPPER,HINDZINC,IMFA,JAIBALAJI,JAINREC,JINDALSTEL,JSL,JSWSTEEL,LLOYDSENT,LLOYDSME,MOIL,NATIONALUM,NMDC,NSLNISP,SAIL,SANDUMA,SARDAEN,SGMART,TATASTEEL,VAML,VEDL,VISL","Oil Gas & Consumable Fuels":"AEGISLOG,AEGISVOPAK,ATGL,BHARATCOAL,BPCL,CASTROLIND,CHENNPETRO,COALINDIA,GAIL,HINDPETRO,IGL,IOC,MGL,MRPL,OIL,ONGC,PETRONET,RELIANCE,VOGL","Power":"ACMESOLAR,ADANIENSOL,ADANIGREEN,ADANIPOWER,CESC,CLEANMAX,GMRP&UI,JPPOWER,JSWENERGY,KPIGREEN,NAVA,NHPC,NLCINDIA,NTPC,NTPCGREEN,POWERGRID,PTC,RPOWER,RTNPOWER,SJVN,TATAPOWER,TORNTPOWER,VEDPOWER","Realty":"ABREL,ANANTRAJ,BAGMANE,BIRET,BRIGADE,DBREALTY,DLF,EMBASSY,EMBDL,GODREJPROP,LODHA,LOTUSDEV,OBEROIRLTY,PHOENIXLTD,PRESTIGE,PURVA,SIGNATURE,SOBHA,SUNTECK,TARC","Services":"ADANIPORTS,BLACKBUCK,CMPDI,CMSINFO,CONCOR,DELHIVERY,ECLERX,FSL,GESHIP,GMRAIRPORT,GPPL,IGIL,INDIGO,JSWINFRA,KMEW,MMTC,MSTCLTD,QUESS,REDINGTON,SCI,SHADOWFAX,SHREEJISPG,TVSSCS,WEWORK","Telecommunication":"BHARTIARTL,BHARTIHEXA,HFCL,IDEA,INDUSTOWER,ITI,RAILTEL,ROUTE,STLTECH,TATACOMM,TEJASNET,TTML","Textiles":"ARVIND,GOKEX,ICIL,KITEX,KPRMILL,PAGEIND,PDSL,PGIL,RAYMONDLSL,TRIDENT,VTL,WELSPUNLIV","Utilities":"EIEL,IONEXCHANG,REFEX,WABAG"};
+const SECTOR_MAP = {};
+for(const [ind, syms] of Object.entries(SECTOR_LIST)) for(const sy of syms.split(',')) SECTOR_MAP[sy] = ind;
+
 // ================= DATA LOADING (IndexedDB cache + HTTP revalidation, chunked evaluation) =================
 function normalizePayload(raw){
   const list = (raw.stocks || []).map(item => {
@@ -1387,7 +1394,7 @@ function normalizePayload(raw){
     if(!bars.length && Array.isArray(item.data)){
       bars = item.data.map(x => [x.d, x.o, x.h, x.l, x.c, x.v]);
     }
-    return {symbol:sym, name, listingDate:ld, ipoPrice:item.ipoPrice||null, watchlist:wl, mc:(item.mc!=null?item.mc:null), sec:(item.sec||''), bars};
+    return {symbol:sym, name, listingDate:ld, ipoPrice:item.ipoPrice||null, watchlist:wl, mc:(item.mc!=null?item.mc:null), sec:(SECTOR_MAP[String(sym).toUpperCase()] || item.sec || ''), bars};
   }).filter(s => s.bars && s.bars.length >= 15);
   return {
     tradingDate: raw.tradingDate || raw.updated_at || (list[0]?.bars[list[0].bars.length-1][0] || ''),
@@ -1454,6 +1461,7 @@ async function ingestData(raw){
     }
   }
   STATE.stocks = out;
+  applyIndustry(STATE.stocks);
   computeSectors();
   computeCfAvail();
   computeAlerts();
@@ -1866,8 +1874,8 @@ function fmtSyms(arr){
 function csvOf(list){
   const esc = v => { v = (v == null || (typeof v === 'number' && isNaN(v))) ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const f = (v, d=2) => (v == null || isNaN(v)) ? '' : (+v).toFixed(d);
-  const head = ['Symbol','Name','Sector','Close','1D %','1W %','1M %','3M %','6M %','1Y %','RS Score','RVOL','Mkt Cap (Cr)','Best Setup','Verdict','Pivot','Confidence','Volume Tag','Marked'];
-  const rows = list.map(s => [s.symbol, s.name, s.sec || '', f(s.lastClose), f(s.chg1d), f(s.ret1w), f(s.ret1m), f(s.ret3m), f(s.ret6m), f(s.ret1y), s.rs, f(s.rvol), s.mc, s.best ? s.best.name : '', s.best ? s.best.verdict : '', s.best && s.best.pivot ? f(s.best.pivot) : '', s.best ? s.best.conf : s.overallConf, s.hv ? s.hv.tag : '', STATE.marked.has(s.symbol) ? 'Yes' : ''].map(esc).join(','));
+  const head = ['Symbol','Name','Macro Sector','Sector','Industry','Basic Industry','Close','1D %','1W %','1M %','3M %','6M %','1Y %','RS Score','RVOL','Mkt Cap (Cr)','Best Setup','Verdict','Pivot','Confidence','Volume Tag','Marked'];
+  const rows = list.map(s => [s.symbol, s.name, (s.cls && s.cls.macro) || '', (s.cls && s.cls.sector) || s.sec || '', (s.cls && s.cls.industry) || '', (s.cls && s.cls.basic) || '', f(s.lastClose), f(s.chg1d), f(s.ret1w), f(s.ret1m), f(s.ret3m), f(s.ret6m), f(s.ret1y), s.rs, f(s.rvol), s.mc, s.best ? s.best.name : '', s.best ? s.best.verdict : '', s.best && s.best.pivot ? f(s.best.pivot) : '', s.best ? s.best.conf : s.overallConf, s.hv ? s.hv.tag : '', STATE.marked.has(s.symbol) ? 'Yes' : ''].map(esc).join(','));
   return [head.join(','), ...rows].join('\n');
 }
 function downloadText(name, text){
@@ -2298,6 +2306,40 @@ function renderAll(){
   else { renderReturnsRules(); renderReturns(); }
 }
 
+// ================= 4-LEVEL NSE INDUSTRY CLASSIFICATION =================
+// Macro Sector > Sector > Industry > Basic Industry. Sector comes from the built-in Nifty Total Market list; the other levels come from data/industry.json
+let IND_MAP = null;
+const LEVELS = [['macro','Macro Sector'],['sector','Sector'],['industry','Industry'],['basic','Basic Industry']];
+function applyIndustry(stocks){
+  for(const s of stocks){
+    const m = IND_MAP && IND_MAP[s.symbol];
+    s.cls = {macro: m ? m[0] : '', sector: (m ? m[1] : '') || s.sec || '', industry: m ? m[2] : '', basic: m ? m[3] : ''};
+  }
+}
+function pathOf(s, lv){
+  const c = s.cls || {};
+  return (lv === 'industry' ? [c.macro, c.sector] : lv === 'basic' ? [c.macro, c.sector, c.industry] : lv === 'sector' ? [c.macro] : []).filter(Boolean);
+}
+async function loadIndustryMap(){
+  try{
+    const r = await fetch('./data/industry.json', {cache:'no-cache'});
+    if(!r.ok) return;
+    const j = await r.json();
+    if(!j || !j.map) return;
+    IND_MAP = j.map;
+    if(STATE.stocks.length){ applyIndustry(STATE.stocks); computeSectors(); if(STATE.tab === 'sectors') renderSectors(); }
+  }catch(e){}
+}
+function renderSecLevelBar(){
+  const el = document.getElementById('secLevelBar');
+  el.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">Group by</span>' + LEVELS.map(([id,label]) => {
+    const off = id !== 'sector' && !IND_MAP;
+    return `<button class="chip ${STATE.secLevel===id?'active':''}" data-lv="${id}" ${off ? 'style="opacity:.45" title="Needs data/industry.json"' : ''}>${label}</button>`;
+  }).join('') + `<select id="secMinSel" class="sel">${[1,3,5,10].map(n => `<option value="${n}" ${STATE.secMin===n?'selected':''}>Min ${n} stocks</option>`).join('')}</select>`;
+  el.querySelectorAll('[data-lv]').forEach(b => b.onclick = ()=>{ STATE.secLevel = b.dataset.lv; STATE.openSecs.clear(); STATE.secQuad = 'all'; computeSectors(); renderSectors(); });
+  document.getElementById('secMinSel').onchange = e => { STATE.secMin = +e.target.value; computeSectors(); renderSectors(); };
+}
+
 // ================= SECTORS & ROTATION =================
 const QUAD = {
   Leading:   {c:'#10b981', bg:'rgba(16,185,129,.12)'},
@@ -2322,25 +2364,28 @@ function shortSec(n){
 function computeSectors(){
   const groups = new Map(); let unclassified = 0;
   for(const s of STATE.stocks){
-    if(!s.sec){ unclassified++; continue; }
-    if(!groups.has(s.sec)) groups.set(s.sec, []);
-    groups.get(s.sec).push(s);
+    const k = (s.cls && s.cls[STATE.secLevel]) || '';
+    if(!k){ unclassified++; continue; }
+    if(!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(s);
   }
+  let small = 0;
   const all = STATE.stocks;
   let bench = {r1w:niftyRet(5), r1m:niftyRet(21), r3m:niftyRet(63), prev:niftyRet(63,21)};
   if(bench.r3m == null) bench = {r1w:avgOf(all.map(s=>s.ret1w)), r1m:avgOf(all.map(s=>s.ret1m)), r3m:avgOf(all.map(s=>s.ret3m)), prev:avgOf(all.map(s=>s.retPrev))};
   const out = [];
   for(const [name, list] of groups){
+    if(list.length < STATE.secMin){ small++; continue; }
     const r1w = avgOf(list.map(s=>s.ret1w)), r1m = avgOf(list.map(s=>s.ret1m)), r3m = avgOf(list.map(s=>s.ret3m)), prev = avgOf(list.map(s=>s.retPrev));
     const rs = (r3m != null && bench.r3m != null) ? (1 + r3m/100)/(1 + bench.r3m/100)*100 : null;
     const rsPrev = (prev != null && bench.prev != null) ? (1 + prev/100)/(1 + bench.prev/100)*100 : null;
     const mom = (rs != null && rsPrev) ? rs/rsPrev*100 : null;
     const quad = (rs != null && mom != null) ? (rs >= 100 ? (mom >= 100 ? 'Leading' : 'Weakening') : (mom >= 100 ? 'Improving' : 'Lagging')) : null;
-    out.push({name, count:list.length, r1w, r1m, r3m, rs, mom, quad, stocks:list});
+    out.push({name, count:list.length, r1w, r1m, r3m, rs, mom, quad, stocks:list, path: pathOf(list[0], STATE.secLevel)});
   }
   out.sort((a,b) => nz(b.r3m) - nz(a.r3m));
   out.forEach((s,i) => s.idx = i);
-  STATE.sectors = out; STATE.secBench = bench; STATE.secUnclassified = unclassified;
+  STATE.sectors = out; STATE.secBench = bench; STATE.secUnclassified = unclassified; STATE.secSmall = small;
 }
 function heat(v){
   if(v == null || isNaN(v)) return '';
@@ -2350,13 +2395,19 @@ function heat(v){
 function renderSectors(){
   const secs = STATE.sectors || [];
   const list = document.getElementById('secList');
+  renderSecLevelBar();
+  if(!secs.length && STATE.secLevel !== 'sector'){
+    ['secBench','secQuad','secBar','secSortBar'].forEach(id => document.getElementById(id).innerHTML = '');
+    list.innerHTML = `<div class="empty">${IND_MAP ? 'No groups with at least ' + STATE.secMin + ' stocks at this level \u2014 lower \u201cMin stocks\u201d.' : 'Industry-level data (<strong>data/industry.json</strong>) not found yet. Run the new <strong>fetch_industry_map.py</strong> step once (GitHub Action), then reload.'}</div>`;
+    return;
+  }
   if(!secs.length){
     ['secBench','secQuad','secBar'].forEach(id => document.getElementById(id).innerHTML = '');
     list.innerHTML = `<div class="empty">No sector data in your EOD file yet. Run the updated <strong>fetch_nse_eod.py</strong> (GitHub Action) once \u2014 it now saves each stock\u2019s sector.</div>`;
     return;
   }
   const b = STATE.secBench || {};
-  document.getElementById('secBench').innerHTML = `<span><strong>${STATE.market ? 'NIFTY 50' : 'Universe avg'}</strong> \u2014 1W ${fmtPct(b.r1w)} \u00b7 1M ${fmtPct(b.r1m)} \u00b7 3M ${fmtPct(b.r3m)}</span><span>${secs.length} sectors${STATE.secUnclassified ? ` \u00b7 ${STATE.secUnclassified} unclassified skipped` : ''}</span>`;
+  document.getElementById('secBench').innerHTML = `<span><strong>${STATE.market ? 'NIFTY 50' : 'Universe avg'}</strong> \u2014 1W ${fmtPct(b.r1w)} \u00b7 1M ${fmtPct(b.r1m)} \u00b7 3M ${fmtPct(b.r3m)}</span><span>${secs.length} groups${STATE.secUnclassified ? ` \u00b7 ${STATE.secUnclassified} unclassified skipped` : ''}${STATE.secSmall ? ` \u00b7 ${STATE.secSmall} small groups hidden` : ''}</span>`;
 
   const desc = {Leading:'Beating Nifty & gaining', Improving:'Behind Nifty, turning up', Weakening:'Beating Nifty, fading', Lagging:'Behind Nifty & falling'};
   document.getElementById('secQuad').innerHTML = ['Improving','Leading','Lagging','Weakening'].map(q => {
@@ -2398,7 +2449,7 @@ function renderSectors(){
     }
     return `<div class="sec-card ${open?'open':''}" id="sec-${sc.idx}" style="--qc:${qc.c}">
       <button class="sec-head" data-si="${sc.idx}">
-        <div class="sec-name"><span class="sec-caret">\u25b8</span> ${sc.name} <small>${sc.count} stocks</small></div>
+        <div class="sec-name"><span class="sec-caret">\u25b8</span> ${sc.name} <small>${sc.count} stocks</small>${sc.path && sc.path.length ? `<div class=\"sec-path\">${sc.path.join(' \u203a ')}</div>` : ''}</div>
         <span class="badge" style="background:${qc.bg};color:${qc.c};border:1px solid ${qc.c}">${sc.quad || '\u2014'}</span>
         <div class="sec-rets">
           <div class="sec-ret" style="${heat(sc.r1w)}"><small>1W</small>${fmtPct(sc.r1w)}</div>
@@ -2719,6 +2770,7 @@ document.getElementById('exClear').onclick = ()=>{
   updateExportChip(); refreshExportInfo();
 };
 
+loadIndustryMap();
 initData(false);
 </script>
 </body>
