@@ -1,0 +1,28 @@
+name: Fetch Financial Results & Calendar
+on:
+  schedule:
+    - cron: '30 12 * * 1-6' # 6:00 PM IST (Mon-Sat)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-results:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --upgrade pandas requests lxml html5lib
+      - name: Fetch Quarterly/Annual Results & Upcoming Calendar
+        run: python scripts/fetch_results.py
+      - name: Commit & Push Results Data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/results.json
+          git diff --staged --quiet || git commit -m "chore: update financial results data"
+          git push
