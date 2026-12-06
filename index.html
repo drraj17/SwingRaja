@@ -112,6 +112,11 @@ button{cursor:pointer;border:none;background:none}
 
 .chart-wrap{position:relative;height:210px;width:100%;cursor:pointer;background:#0d1320}
 .chart-wrap canvas{width:100%;height:100%;display:block}
+.chart-mini-bar{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 10px;background:#0b101c;border-top:1px solid rgba(36,49,71,.6);border-bottom:1px solid rgba(36,49,71,.45)}
+.mini-seg{display:inline-flex;background:rgba(255,255,255,.04);border:1px solid rgba(51,65,85,.65);border-radius:6px;padding:1.5px;gap:1px}
+.mini-seg button{padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;color:var(--muted);line-height:1.25;transition:.12s}
+.mini-seg button:hover{color:var(--text)}
+.mini-seg button.active{background:var(--accent);color:#fff}
 
 .metrics-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border)}
 .m-cell{background:var(--surface);padding:6px 8px;display:flex;flex-direction:column}
@@ -150,7 +155,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .close-btn{width:30px;height:30px;border-radius:8px;background:var(--surface3);color:var(--text);font-size:16px;display:grid;place-items:center}
 
 /* Analyst Report Sections */
-.rep-chart-box{height:300px;background:#0d1320;border:1px solid var(--border);border-radius:12px;overflow:hidden;position:relative;margin-bottom:12px}
+.rep-chart-box{height:300px;background:#0d1320;border:1px solid var(--border);border-radius:0 0 12px 12px;overflow:hidden;position:relative;margin-bottom:12px}
 .rep-chart-box canvas{width:100%;height:100%;display:block}
 .crosshair-hud{position:absolute;top:6px;left:8px;right:8px;display:flex;gap:10px;flex-wrap:wrap;font-size:11px;font-family:var(--mono);pointer-events:none;background:rgba(11,15,23,.78);padding:4px 8px;border-radius:6px;width:fit-content}
 .sec-title{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin:16px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -490,6 +495,7 @@ const STATE = {
   verdict: 'vw',
   tf: 'D',
   range: 130,
+  chartOverrides: {},
   ha: false,
   showEma: true,
   showLvl: true,
@@ -508,6 +514,23 @@ const STATE = {
   wlPickerSym: null,
   modalSym: null
 };
+
+function getChartView(sym){
+  const ov = STATE.chartOverrides[sym];
+  return {
+    tf: (ov && ov.tf) || STATE.tf,
+    range: (ov && ov.range) || STATE.range
+  };
+}
+function miniBarHTML(sym){
+  const v = getChartView(sym);
+  const tfs = ['D','W','M'];
+  const rngs = [[65,'3M'],[130,'6M'],[260,'1Y'],[780,'3Y'],[1300,'5Y']];
+  return `<div class="chart-mini-bar" data-cbar="${sym}">
+    <div class="mini-seg">${tfs.map(t=>`<button type="button" data-ctf="${t}" class="${v.tf===t?'active':''}">${t}</button>`).join('')}</div>
+    <div class="mini-seg">${rngs.map(([r,lbl])=>`<button type="button" data-cr="${r}" class="${v.range===r?'active':''}">${lbl}</button>`).join('')}</div>
+  </div>`;
+}
 
 function loadWatchlists(){
   try{
@@ -761,19 +784,19 @@ function evaluateStock(stock, niftyMap, marketRegime){
     if(n < 70){
       return {id:'vcp', name:'VCP', verdict:'Not valid', conf:1, pivot:null, keyReason:'Insufficient history (< 70 daily bars)', criteria:crit};
     }
-    // 1 \u00b7 Prior uptrend: already a leader
+    // 1 · Prior uptrend: already a leader
     const rsv = stock.rs;
     const rsPass = rsv != null && rsv >= 70;
     crit.push({name:'1 \u00b7 Prior Uptrend \u2014 A Leader (RS 70+)', status: rsv == null ? 'Unclear' : (rsPass ? 'Pass' : 'Fail'),
       detail: rsv == null ? 'RS Score unavailable (needs 64+ bars)' : `RS Score ${rsv} vs loaded NSE stocks (70+ required)`});
 
-    // 2 \u00b7 The base: 3+ weeks, never deeper than 35%
+    // 2 · The base: 3+ weeks, never deeper than 35%
     const B = findBase(0);
     const basePass = B.weeks >= 3 && B.depth <= 35;
     crit.push({name:'2 \u00b7 The Base \u2014 3+ Weeks, Never Deeper Than 35%', status: basePass ? 'Pass' : 'Fail',
       detail: `Base ${B.weeks.toFixed(1)}w (${bars[B.hiIdx][0]} \u2192 ${bars[B.end][0]}), depth ${B.depth.toFixed(1)}% (${fmtP(B.pivot)} \u2192 ${fmtP(B.lo)} on ${bars[B.loIdx][0]})`});
 
-    // 3 \u00b7 Contractions: 2nd-half ATR% <= 0.9x the 1st half
+    // 3 · Contractions: 2nd-half ATR% <= 0.9x the 1st half
     const mid = B.hiIdx + Math.floor(B.len/2);
     const atr1 = atrPctAvg(B.hiIdx+1, mid), atr2 = atrPctAvg(mid+1, B.end);
     const tightRatio = (B.len >= 6 && atr1 > 0) ? atr2/atr1 : NaN;
@@ -781,7 +804,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
     crit.push({name:'3 \u00b7 Contractions \u2014 2nd-Half ATR% \u2264 0.9\u00d7 the 1st', status: isNaN(tightRatio) ? 'Unclear' : (tightPass ? 'Pass' : 'Fail'),
       detail: isNaN(tightRatio) ? 'Base too short to split into halves' : `ATR% ${atr1.toFixed(2)} \u2192 ${atr2.toFixed(2)} (tightening ${tightRatio.toFixed(2)}, needs \u2264 0.90)`});
 
-    // 4 \u00b7 Volume dry-up: <= 0.9x the first half (buying stays the heavier side)
+    // 4 · Volume dry-up: <= 0.9x the first half (buying stays the heavier side)
     let v1 = 0, c1 = 0, v2 = 0, c2 = 0, upV = 0, dnV = 0;
     for(let i = B.hiIdx+1; i <= B.end; i++){
       if(i <= mid){ v1 += vols[i]; c1++; } else { v2 += vols[i]; c2++; }
@@ -799,7 +822,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
     crit.push({name:'Quiet Right Now (ATR% 5D \u00f7 50D \u2264 0.9)', status: quietNow ? 'Pass' : 'Unclear',
       detail: isNaN(quietRatio) ? 'n/a' : `5-day vs 50-day ATR% = ${quietRatio.toFixed(2)}`});
 
-    // 5 \u00b7 Pivot  6 \u00b7 Breakout  7 \u00b7 Climbing
+    // 5 · Pivot  6 · Breakout  7 · Climbing
     const {ext, stage} = stageOf(B.pivot, 0.15);
     crit.push({name:'5 \u00b7 The Pivot \u2014 Top of the Base', status:'Pass', detail:`Pivot ${fmtP(B.pivot)} (${bars[B.hiIdx][0]}); close ${fmtP(c)} (${fmtPct(ext)})`});
     crit.push({name:'6 \u00b7 Breakout \u2014 A Close Above the Pivot', status: c > B.pivot ? 'Pass' : (stage === 'Forming' ? 'Unclear' : 'Fail'),
@@ -916,7 +939,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
       detail: `Weekly close ${fmtP(lw[4])} is ${fmtPct(wCloseAbovePct)} vs the ${fmtP(hiVal)} multi-year level (must be within \u00b120%)`
     });
 
-    let wRvol = 0;                                    // best of the last 3 weeks, so a breakout 1\u20132 weeks ago still counts
+    let wRvol = 0;                                    // best of the last 3 weeks, so a breakout 1–2 weeks ago still counts
     for(let i = Math.max(0, wn-3); i < wn; i++){ const av = wVol50[i] || 1; wRvol = Math.max(wRvol, wk[i][5] / av); }
     const volPass = wRvol >= 1.5;
     crit.push({
@@ -1000,23 +1023,23 @@ function evaluateStock(stock, niftyMap, marketRegime){
     if(n < 20){
       return {id:'ipo', name:'IPO Base', verdict:'Not valid', conf:1, pivot:null, keyReason:`Too new (${n} trading bars; a first base needs 20+)`, criteria:crit};
     }
-    // 1 \u00b7 Recently listed
+    // 1 · Recently listed
     crit.push({name:'1 \u00b7 Recently Listed \u2014 Under 50 Weeks', status:'Pass',
       detail:`Listed ${listDate} (${ageWeeks.toFixed(0)} weeks, ${n} trading bars); IPO price: ${stock.ipoPrice ? fmtP(stock.ipoPrice) : 'not in feed'}`});
 
-    // 2 \u00b7 Its first real base: 3+ weeks, never deeper than 35% (no RS dial for a young listing)
+    // 2 · Its first real base: 3+ weeks, never deeper than 35% (no RS dial for a young listing)
     const day1Low = bars[0][3];
     const B = findBase(3);
     const basePass = B.weeks >= 3 && B.depth <= 35;
     crit.push({name:'2 \u00b7 Its First Real Base \u2014 3+ Weeks, Never Deeper Than 35%', status: basePass ? 'Pass' : 'Fail',
       detail:`Base ${B.weeks.toFixed(1)}w (${bars[B.hiIdx][0]} \u2192 ${bars[B.end][0]}), depth ${B.depth.toFixed(1)}% (${fmtP(B.pivot)} \u2192 ${fmtP(B.lo)} on ${bars[B.loIdx][0]})`});
 
-    // 3 \u00b7 Holding its 50-day line
+    // 3 · Holding its 50-day line
     let holdStatus = 'Unclear', holdPass = true, holdDetail = `Only ${n} trading bars \u2014 50-day line not formed yet`;
     if(n >= 50){ const s50v = sma50[n-1]; holdPass = c > s50v; holdStatus = holdPass ? 'Pass' : 'Fail'; holdDetail = `Close ${fmtP(c)} vs 50-day average ${fmtP(s50v)}`; }
     crit.push({name:'3 \u00b7 Holding Its 50-Day Line', status:holdStatus, detail:holdDetail});
 
-    // 4 \u00b7 Pivot (coiling within 20%)  5 \u00b7 Breakout  6 \u00b7 Climbing
+    // 4 · Pivot (coiling within 20%)  5 · Breakout  6 · Climbing
     const {ext, stage} = stageOf(B.pivot, 0.20);
     crit.push({name:'4 \u00b7 The Pivot \u2014 Top of the First Base, Within 20%', status: stage === 'Too far below' || stage === 'Extended' ? 'Fail' : 'Pass',
       detail:`Pivot ${fmtP(B.pivot)} (${bars[B.hiIdx][0]}); close ${fmtP(c)} (${fmtPct(ext)})`});
@@ -1913,6 +1936,7 @@ function drawChart(canvas, stock, opts={}){
   const W = rect.width, H = rect.height;
 
   const tf = opts.tf || STATE.tf;
+  const range = opts.range || STATE.range;
   const rawBars = resampleBars(stock.bars, tf);
   const closesAll = rawBars.map(b=>b[4]);
 
@@ -1931,7 +1955,7 @@ function drawChart(canvas, stock, opts={}){
   }
 
   let barsToUse = STATE.ha ? toHeikinAshi(rawBars) : rawBars;
-  const maxVisible = tf==='D' ? STATE.range : (tf==='W' ? Math.max(40, Math.round(STATE.range/5)) : Math.max(24, Math.round(STATE.range/21)));
+  const maxVisible = tf==='D' ? range : (tf==='W' ? Math.max(40, Math.round(range/5)) : Math.max(24, Math.round(range/21)));
   const startIdx = Math.max(0, barsToUse.length - maxVisible);
   const vis = barsToUse.slice(startIdx);
   if(!vis.length) return;
@@ -2067,7 +2091,7 @@ function setupObserver(){
         const cv = en.target;
         const sym = cv.dataset.sym;
         const st = STATE.stocks.find(x=>x.symbol===sym);
-        if(st) drawChart(cv, st);
+        if(st) drawChart(cv, st, getChartView(sym));
         observer.unobserve(cv);
       }
     }
@@ -2177,6 +2201,7 @@ function cardHTML(s){
       </div>
     </div>
     <div class="badges">${badges.join('')}</div>
+    ${miniBarHTML(s.symbol)}
     <div class="chart-wrap" data-open="${s.symbol}">
       <canvas data-sym="${s.symbol}"></canvas>
     </div>
@@ -2202,6 +2227,24 @@ function bindCardEvents(container){
   });
   container.querySelectorAll('[data-open]').forEach(el => el.onclick = () => {
     openReportModal(el.dataset.open);
+  });
+  container.querySelectorAll('.chart-mini-bar').forEach(bar => {
+    const sym = bar.dataset.cbar;
+    const st = STATE.stocks.find(x => x.symbol === sym);
+    const cv = bar.nextElementSibling && bar.nextElementSibling.querySelector('canvas');
+    bar.onclick = e => e.stopPropagation();
+    bar.querySelectorAll('[data-ctf]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), tf: btn.dataset.ctf};
+      bar.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b === btn));
+      if(st && cv) drawChart(cv, st, getChartView(sym));
+    });
+    bar.querySelectorAll('[data-cr]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), range: +btn.dataset.cr};
+      bar.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', b === btn));
+      if(st && cv) drawChart(cv, st, getChartView(sym));
+    });
   });
   container.querySelectorAll('canvas[data-sym]').forEach(cv => observer.observe(cv));
 }
@@ -2533,6 +2576,7 @@ function openReportModal(sym){
 
   const body = document.getElementById('reportBody');
   body.innerHTML = `
+    ${miniBarHTML(s.symbol)}
     <div class="rep-chart-box">
       <div id="crossHud" class="crosshair-hud">Hover/touch chart to inspect OHLCV</div>
       <canvas id="modalCanvas"></canvas>
@@ -2625,7 +2669,30 @@ function openReportModal(sym){
   document.getElementById('reportModal').classList.add('open');
   requestAnimationFrame(()=>{
     const cv = document.getElementById('modalCanvas');
-    drawChart(cv, s);
+    drawChart(cv, s, getChartView(sym));
+    const mBar = body.querySelector('.chart-mini-bar');
+    if(mBar){
+      const syncCard = () => {
+        const v = getChartView(sym);
+        document.querySelectorAll(`.card .chart-mini-bar[data-cbar="${sym}"]`).forEach(cb => {
+          cb.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b.dataset.ctf === v.tf));
+          cb.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', +b.dataset.cr === v.range));
+        });
+        document.querySelectorAll(`canvas[data-sym="${sym}"]`).forEach(ccv => drawChart(ccv, s, v));
+      };
+      mBar.querySelectorAll('[data-ctf]').forEach(btn => btn.onclick = () => {
+        STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), tf: btn.dataset.ctf};
+        mBar.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b === btn));
+        drawChart(cv, s, getChartView(sym));
+        syncCard();
+      });
+      mBar.querySelectorAll('[data-cr]').forEach(btn => btn.onclick = () => {
+        STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), range: +btn.dataset.cr};
+        mBar.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', b === btn));
+        drawChart(cv, s, getChartView(sym));
+        syncCard();
+      });
+    }
     const hud = document.getElementById('crossHud');
     const handleMove = e => {
       const m = cv._meta; if(!m) return;
@@ -2707,11 +2774,15 @@ document.querySelectorAll('#verdictSeg button').forEach(b => b.onclick = ()=>{
 });
 document.querySelectorAll('#tfSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#tfSeg button').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); STATE.tf = b.dataset.tf; renderAll();
+  b.classList.add('active'); STATE.tf = b.dataset.tf;
+  for(const k in STATE.chartOverrides) delete STATE.chartOverrides[k].tf;
+  renderAll();
 });
 document.querySelectorAll('#rangeSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); STATE.range = +b.dataset.r; renderAll();
+  b.classList.add('active'); STATE.range = +b.dataset.r;
+  for(const k in STATE.chartOverrides) delete STATE.chartOverrides[k].range;
+  renderAll();
 });
 document.getElementById('haBtn').onclick = e => { STATE.ha = !STATE.ha; e.target.classList.toggle('active', STATE.ha); renderAll(); };
 document.getElementById('emaBtn').onclick = e => { STATE.showEma = !STATE.showEma; e.target.classList.toggle('active', STATE.showEma); renderAll(); };
