@@ -122,6 +122,10 @@ button{cursor:pointer;border:none;background:none}
 .m-cell{background:var(--surface);padding:6px 8px;display:flex;flex-direction:column}
 .m-lbl{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
 .m-val{font-size:11.5px;font-weight:700;font-family:var(--mono)}
+.sh-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border)}
+.sh-cell{background:var(--surface);padding:5px 7px;display:flex;flex-direction:column;gap:1px}
+.sh-top{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
+.sh-deltas{font-size:9.5px;font-family:var(--mono);color:var(--muted);display:flex;gap:5px;flex-wrap:wrap}
 
 .card-foot{padding:7px 12px;background:var(--surface2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
 .foot-reason{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
@@ -784,19 +788,19 @@ function evaluateStock(stock, niftyMap, marketRegime){
     if(n < 70){
       return {id:'vcp', name:'VCP', verdict:'Not valid', conf:1, pivot:null, keyReason:'Insufficient history (< 70 daily bars)', criteria:crit};
     }
-    // 1 · Prior uptrend: already a leader
+    // 1 \u00b7 Prior uptrend: already a leader
     const rsv = stock.rs;
     const rsPass = rsv != null && rsv >= 70;
     crit.push({name:'1 \u00b7 Prior Uptrend \u2014 A Leader (RS 70+)', status: rsv == null ? 'Unclear' : (rsPass ? 'Pass' : 'Fail'),
       detail: rsv == null ? 'RS Score unavailable (needs 64+ bars)' : `RS Score ${rsv} vs loaded NSE stocks (70+ required)`});
 
-    // 2 · The base: 3+ weeks, never deeper than 35%
+    // 2 \u00b7 The base: 3+ weeks, never deeper than 35%
     const B = findBase(0);
     const basePass = B.weeks >= 3 && B.depth <= 35;
     crit.push({name:'2 \u00b7 The Base \u2014 3+ Weeks, Never Deeper Than 35%', status: basePass ? 'Pass' : 'Fail',
       detail: `Base ${B.weeks.toFixed(1)}w (${bars[B.hiIdx][0]} \u2192 ${bars[B.end][0]}), depth ${B.depth.toFixed(1)}% (${fmtP(B.pivot)} \u2192 ${fmtP(B.lo)} on ${bars[B.loIdx][0]})`});
 
-    // 3 · Contractions: 2nd-half ATR% <= 0.9x the 1st half
+    // 3 \u00b7 Contractions: 2nd-half ATR% <= 0.9x the 1st half
     const mid = B.hiIdx + Math.floor(B.len/2);
     const atr1 = atrPctAvg(B.hiIdx+1, mid), atr2 = atrPctAvg(mid+1, B.end);
     const tightRatio = (B.len >= 6 && atr1 > 0) ? atr2/atr1 : NaN;
@@ -804,7 +808,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
     crit.push({name:'3 \u00b7 Contractions \u2014 2nd-Half ATR% \u2264 0.9\u00d7 the 1st', status: isNaN(tightRatio) ? 'Unclear' : (tightPass ? 'Pass' : 'Fail'),
       detail: isNaN(tightRatio) ? 'Base too short to split into halves' : `ATR% ${atr1.toFixed(2)} \u2192 ${atr2.toFixed(2)} (tightening ${tightRatio.toFixed(2)}, needs \u2264 0.90)`});
 
-    // 4 · Volume dry-up: <= 0.9x the first half (buying stays the heavier side)
+    // 4 \u00b7 Volume dry-up: <= 0.9x the first half (buying stays the heavier side)
     let v1 = 0, c1 = 0, v2 = 0, c2 = 0, upV = 0, dnV = 0;
     for(let i = B.hiIdx+1; i <= B.end; i++){
       if(i <= mid){ v1 += vols[i]; c1++; } else { v2 += vols[i]; c2++; }
@@ -822,7 +826,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
     crit.push({name:'Quiet Right Now (ATR% 5D \u00f7 50D \u2264 0.9)', status: quietNow ? 'Pass' : 'Unclear',
       detail: isNaN(quietRatio) ? 'n/a' : `5-day vs 50-day ATR% = ${quietRatio.toFixed(2)}`});
 
-    // 5 · Pivot  6 · Breakout  7 · Climbing
+    // 5 \u00b7 Pivot  6 \u00b7 Breakout  7 \u00b7 Climbing
     const {ext, stage} = stageOf(B.pivot, 0.15);
     crit.push({name:'5 \u00b7 The Pivot \u2014 Top of the Base', status:'Pass', detail:`Pivot ${fmtP(B.pivot)} (${bars[B.hiIdx][0]}); close ${fmtP(c)} (${fmtPct(ext)})`});
     crit.push({name:'6 \u00b7 Breakout \u2014 A Close Above the Pivot', status: c > B.pivot ? 'Pass' : (stage === 'Forming' ? 'Unclear' : 'Fail'),
@@ -939,7 +943,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
       detail: `Weekly close ${fmtP(lw[4])} is ${fmtPct(wCloseAbovePct)} vs the ${fmtP(hiVal)} multi-year level (must be within \u00b120%)`
     });
 
-    let wRvol = 0;                                    // best of the last 3 weeks, so a breakout 1–2 weeks ago still counts
+    let wRvol = 0;                                    // best of the last 3 weeks, so a breakout 1\u20132 weeks ago still counts
     for(let i = Math.max(0, wn-3); i < wn; i++){ const av = wVol50[i] || 1; wRvol = Math.max(wRvol, wk[i][5] / av); }
     const volPass = wRvol >= 1.5;
     crit.push({
@@ -1023,23 +1027,23 @@ function evaluateStock(stock, niftyMap, marketRegime){
     if(n < 20){
       return {id:'ipo', name:'IPO Base', verdict:'Not valid', conf:1, pivot:null, keyReason:`Too new (${n} trading bars; a first base needs 20+)`, criteria:crit};
     }
-    // 1 · Recently listed
+    // 1 \u00b7 Recently listed
     crit.push({name:'1 \u00b7 Recently Listed \u2014 Under 50 Weeks', status:'Pass',
       detail:`Listed ${listDate} (${ageWeeks.toFixed(0)} weeks, ${n} trading bars); IPO price: ${stock.ipoPrice ? fmtP(stock.ipoPrice) : 'not in feed'}`});
 
-    // 2 · Its first real base: 3+ weeks, never deeper than 35% (no RS dial for a young listing)
+    // 2 \u00b7 Its first real base: 3+ weeks, never deeper than 35% (no RS dial for a young listing)
     const day1Low = bars[0][3];
     const B = findBase(3);
     const basePass = B.weeks >= 3 && B.depth <= 35;
     crit.push({name:'2 \u00b7 Its First Real Base \u2014 3+ Weeks, Never Deeper Than 35%', status: basePass ? 'Pass' : 'Fail',
       detail:`Base ${B.weeks.toFixed(1)}w (${bars[B.hiIdx][0]} \u2192 ${bars[B.end][0]}), depth ${B.depth.toFixed(1)}% (${fmtP(B.pivot)} \u2192 ${fmtP(B.lo)} on ${bars[B.loIdx][0]})`});
 
-    // 3 · Holding its 50-day line
+    // 3 \u00b7 Holding its 50-day line
     let holdStatus = 'Unclear', holdPass = true, holdDetail = `Only ${n} trading bars \u2014 50-day line not formed yet`;
     if(n >= 50){ const s50v = sma50[n-1]; holdPass = c > s50v; holdStatus = holdPass ? 'Pass' : 'Fail'; holdDetail = `Close ${fmtP(c)} vs 50-day average ${fmtP(s50v)}`; }
     crit.push({name:'3 \u00b7 Holding Its 50-Day Line', status:holdStatus, detail:holdDetail});
 
-    // 4 · Pivot (coiling within 20%)  5 · Breakout  6 · Climbing
+    // 4 \u00b7 Pivot (coiling within 20%)  5 \u00b7 Breakout  6 \u00b7 Climbing
     const {ext, stage} = stageOf(B.pivot, 0.20);
     crit.push({name:'4 \u00b7 The Pivot \u2014 Top of the First Base, Within 20%', status: stage === 'Too far below' || stage === 'Extended' ? 'Fail' : 'Pass',
       detail:`Pivot ${fmtP(B.pivot)} (${bars[B.hiIdx][0]}); close ${fmtP(c)} (${fmtPct(ext)})`});
@@ -1485,6 +1489,7 @@ async function ingestData(raw){
   }
   STATE.stocks = out;
   applyIndustry(STATE.stocks);
+  applyShareholding(STATE.stocks);
   computeSectors();
   computeCfAvail();
   computeAlerts();
@@ -1590,7 +1595,16 @@ const CF_FIELDS = [
   {id:'offHigh', label:'% Below 52W High',       get:s=>s.offHigh},
   {id:'baseWeeks', label:'Base Duration (weeks)', get:s=>s.baseWeeks},
   {id:'baseDepth', label:'Base Depth %', get:s=>s.baseDepth},
-  {id:'conf',    label:'Setup Confidence (0\u201310)', get:s=>s.overallConf}
+  {id:'conf',    label:'Setup Confidence (0\u201310)', get:s=>s.overallConf},
+  {id:'prom',    label:'Promoter %',        get:s=>s.sh?s.sh.prom:null},
+  {id:'fii',     label:'FII %',             get:s=>s.sh?s.sh.fii:null},
+  {id:'dii',     label:'DII %',             get:s=>s.sh?s.sh.dii:null},
+  {id:'promQ',   label:'Promoter QoQ Δ%',   get:s=>s.sh?s.sh.promQ:null},
+  {id:'fiiQ',    label:'FII QoQ Δ%',        get:s=>s.sh?s.sh.fiiQ:null},
+  {id:'diiQ',    label:'DII QoQ Δ%',        get:s=>s.sh?s.sh.diiQ:null},
+  {id:'prom3y',  label:'Promoter 3Y Δ%',    get:s=>s.sh?s.sh.prom3y:null},
+  {id:'fii3y',   label:'FII 3Y Δ%',         get:s=>s.sh?s.sh.fii3y:null},
+  {id:'dii3y',   label:'DII 3Y Δ%',         get:s=>s.sh?s.sh.dii3y:null}
 ];
 function loadCF(){
   try{ const r = JSON.parse(localStorage.getItem('sr_cf_v2') || 'null'); if(Array.isArray(r)) return r; }catch(e){}
@@ -1897,8 +1911,8 @@ function fmtSyms(arr){
 function csvOf(list){
   const esc = v => { v = (v == null || (typeof v === 'number' && isNaN(v))) ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const f = (v, d=2) => (v == null || isNaN(v)) ? '' : (+v).toFixed(d);
-  const head = ['Symbol','Name','Macro Sector','Sector','Industry','Basic Industry','Close','1D %','1W %','1M %','3M %','6M %','1Y %','RS Score','RVOL','Mkt Cap (Cr)','Best Setup','Verdict','Pivot','Confidence','Volume Tag','Marked'];
-  const rows = list.map(s => [s.symbol, s.name, (s.cls && s.cls.macro) || '', (s.cls && s.cls.sector) || s.sec || '', (s.cls && s.cls.industry) || '', (s.cls && s.cls.basic) || '', f(s.lastClose), f(s.chg1d), f(s.ret1w), f(s.ret1m), f(s.ret3m), f(s.ret6m), f(s.ret1y), s.rs, f(s.rvol), s.mc, s.best ? s.best.name : '', s.best ? s.best.verdict : '', s.best && s.best.pivot ? f(s.best.pivot) : '', s.best ? s.best.conf : s.overallConf, s.hv ? s.hv.tag : '', STATE.marked.has(s.symbol) ? 'Yes' : ''].map(esc).join(','));
+  const head = ['Symbol','Name','Macro Sector','Sector','Industry','Basic Industry','Close','1D %','1W %','1M %','3M %','6M %','1Y %','RS Score','RVOL','Mkt Cap (Cr)','Promoter %','Prom QoQ','Prom 3Y','FII %','FII QoQ','FII 3Y','DII %','DII QoQ','DII 3Y','Best Setup','Verdict','Pivot','Confidence','Volume Tag','Marked'];
+  const rows = list.map(s => [s.symbol, s.name, (s.cls && s.cls.macro) || '', (s.cls && s.cls.sector) || s.sec || '', (s.cls && s.cls.industry) || '', (s.cls && s.cls.basic) || '', f(s.lastClose), f(s.chg1d), f(s.ret1w), f(s.ret1m), f(s.ret3m), f(s.ret6m), f(s.ret1y), s.rs, f(s.rvol), s.mc, s.sh?f(s.sh.prom):'', s.sh?f(s.sh.promQ):'', s.sh?f(s.sh.prom3y):'', s.sh?f(s.sh.fii):'', s.sh?f(s.sh.fiiQ):'', s.sh?f(s.sh.fii3y):'', s.sh?f(s.sh.dii):'', s.sh?f(s.sh.diiQ):'', s.sh?f(s.sh.dii3y):'', s.best ? s.best.name : '', s.best ? s.best.verdict : '', s.best && s.best.pivot ? f(s.best.pivot) : '', s.best ? s.best.conf : s.overallConf, s.hv ? s.hv.tag : '', STATE.marked.has(s.symbol) ? 'Yes' : ''].map(esc).join(','));
   return [head.join(','), ...rows].join('\n');
 }
 function downloadText(name, text){
@@ -2213,6 +2227,21 @@ function cardHTML(s){
       <div class="m-cell"><span class="m-lbl">RS Score</span><span class="m-val">${s.rs!=null?s.rs:'—'}</span></div>
       <div class="m-cell"><span class="m-lbl">Mkt Cap</span><span class="m-val">${fmtMC(s.mc)}</span></div>
     </div>
+    ${s.sh ? `
+    <div class="sh-strip" title="Shareholding (${s.sh.qtr}) · QoQ & 3Y change in percentage points">
+      <div class="sh-cell">
+        <div class="sh-top"><span class="m-lbl">Prom</span><span class="m-val">${s.sh.prom!=null?s.sh.prom.toFixed(1)+'%':'—'}</span></div>
+        <div class="sh-deltas"><span>Q:${fmtDelta(s.sh.promQ)}</span><span>3Y:${fmtDelta(s.sh.prom3y)}</span></div>
+      </div>
+      <div class="sh-cell">
+        <div class="sh-top"><span class="m-lbl">FII</span><span class="m-val">${s.sh.fii!=null?s.sh.fii.toFixed(1)+'%':'—'}</span></div>
+        <div class="sh-deltas"><span>Q:${fmtDelta(s.sh.fiiQ)}</span><span>3Y:${fmtDelta(s.sh.fii3y)}</span></div>
+      </div>
+      <div class="sh-cell">
+        <div class="sh-top"><span class="m-lbl">DII</span><span class="m-val">${s.sh.dii!=null?s.sh.dii.toFixed(1)+'%':'—'}</span></div>
+        <div class="sh-deltas"><span>Q:${fmtDelta(s.sh.diiQ)}</span><span>3Y:${fmtDelta(s.sh.dii3y)}</span></div>
+      </div>
+    </div>` : ''}
     <div class="card-foot">
       <span class="foot-reason">${reason}</span>
       <button class="report-btn" data-open="${s.symbol}">Analyst Report</button>
@@ -2373,6 +2402,34 @@ async function loadIndustryMap(){
     if(STATE.stocks.length){ applyIndustry(STATE.stocks); computeSectors(); if(STATE.tab === 'sectors') renderSectors(); }
   }catch(e){}
 }
+let SH_MAP = null;
+function applyShareholding(stocks){
+  for(const s of stocks){
+    const m = SH_MAP && SH_MAP[s.symbol];
+    s.sh = m ? {
+      prom:m[0], fii:m[1], dii:m[2],
+      promQ:m[3], fiiQ:m[4], diiQ:m[5],
+      prom3y:m[6], fii3y:m[7], dii3y:m[8],
+      qtr:m[9] || ''
+    } : null;
+  }
+}
+async function loadShareholdingMap(){
+  try{
+    const r = await fetch('./data/shareholding.json', {cache:'no-cache'});
+    if(!r.ok) return;
+    const j = await r.json();
+    if(!j || !j.map || !Object.keys(j.map).length) return;
+    SH_MAP = j.map;
+    if(STATE.stocks.length){ applyShareholding(STATE.stocks); computeCfAvail(); renderAll(); }
+  }catch(e){}
+}
+function fmtDelta(v){
+  if(v == null || isNaN(v)) return '—';
+  const cls = v > 0 ? 'pos' : (v < 0 ? 'neg' : '');
+  return `<span class="${cls}">${v > 0 ? '+' : ''}${v.toFixed(1)}</span>`;
+}
+
 function renderSecLevelBar(){
   const el = document.getElementById('secLevelBar');
   el.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">Group by</span>' + LEVELS.map(([id,label]) => {
@@ -2581,6 +2638,19 @@ function openReportModal(sym){
       <div id="crossHud" class="crosshair-hud">Hover/touch chart to inspect OHLCV</div>
       <canvas id="modalCanvas"></canvas>
     </div>
+
+    ${s.sh ? `
+    <div class="sec-title"><span>Shareholding Pattern (${s.sh.qtr})</span></div>
+    <div class="tbl-wrap" style="margin-bottom:12px">
+      <table>
+        <thead><tr><th>Holder</th><th>Current %</th><th>QoQ Change</th><th>3Y Change</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Promoters</strong></td><td class="mono">${s.sh.prom!=null?s.sh.prom.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.promQ)}%</td><td class="mono">${fmtDelta(s.sh.prom3y)}%</td></tr>
+          <tr><td><strong>FIIs</strong></td><td class="mono">${s.sh.fii!=null?s.sh.fii.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.fiiQ)}%</td><td class="mono">${fmtDelta(s.sh.fii3y)}%</td></tr>
+          <tr><td><strong>DIIs</strong></td><td class="mono">${s.sh.dii!=null?s.sh.dii.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.diiQ)}%</td><td class="mono">${fmtDelta(s.sh.dii3y)}%</td></tr>
+        </tbody>
+      </table>
+    </div>` : ''}
 
     <div class="sec-title"><span>1. Summary Table</span></div>
     <div class="tbl-wrap">
@@ -2845,6 +2915,7 @@ document.getElementById('exClear').onclick = ()=>{
 };
 
 loadIndustryMap();
+loadShareholdingMap();
 initData(false);
 </script>
 </body>
