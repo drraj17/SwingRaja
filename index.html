@@ -22,7 +22,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.45;overscroll-behavior-y:none}
-button,input,select{font-family:inherit;color:inherit}
+button,input,select,textarea{font-family:inherit;color:inherit}
 button{cursor:pointer;border:none;background:none}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
@@ -217,7 +217,13 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 .chip[data-sub="ib"]{--c:#22d3ee}.chip[data-sub="doji"]{--c:#f472b6}.chip[data-sub="4ema"]{--c:#10b981}.chip[data-sub="3ema"]{--c:#38bdf8}.chip[data-sub="2ema"]{--c:#f59e0b}
 .sync-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px}
 .sync-box label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600}
-.sync-box input,.sync-box textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 9px;font-size:12.5px;outline:none;margin-bottom:8px}
+.sync-box input,.sync-box textarea{width:100%;background:var(--bg);color:var(--text);caret-color:var(--accent);border:1px solid var(--border);border-radius:8px;padding:7px 9px;font-size:12.5px;outline:none;margin-bottom:8px}
+.sync-box input::placeholder,.sync-box textarea::placeholder{color:var(--dim)}
+.sync-dot{position:absolute;top:-4px;right:-4px;min-width:15px;height:15px;border-radius:999px;font-size:9.5px;font-weight:900;display:none;place-items:center;padding:0 3px;color:#0b0f17}
+.sync-dot.dirty{display:grid;background:#f59e0b}
+.sync-dot.remote{display:grid;background:#22d3ee}
+.sync-banner{display:none;max-width:1280px;margin:8px auto 0;padding:7px 12px;border-radius:10px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.4);color:#a5f3fc;font-size:12px;font-weight:600;align-items:center;justify-content:space-between;gap:8px}
+.sync-banner.show{display:flex}
 .sync-box input:focus,.sync-box textarea:focus{border-color:var(--accent)}
 .chip[data-sub].active{border-color:var(--c,#a78bfa);color:var(--c,#ddd6fe)}
 .card{border-radius:16px;background:linear-gradient(180deg,rgba(29,41,68,.55),rgba(15,22,38,.96));box-shadow:0 6px 24px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s,border-color .15s}
@@ -271,7 +277,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
     <div class="header-right">
       <span id="mktPill" class="pill mkt-up">NIFTY: UPTREND</span>
       <span id="statusPill" class="pill load">Loading…</span>
-      <button id="syncBtn" class="icon-btn" title="Backup, Restore & GitHub Sync">☁</button>
+      <button id="syncBtn" class="icon-btn" title="Backup, Restore & GitHub Sync" style="position:relative">☁<span id="syncDot" class="sync-dot"></span></button>
       <button id="alertBtn" class="icon-btn" title="Alerts" style="position:relative">🔔<span id="alertCnt" class="alert-cnt" style="display:none"></span></button>
       <button id="refreshBtn" class="icon-btn" title="Refresh EOD Data">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
@@ -280,6 +286,13 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   </div>
   <div id="mktBanner" class="mkt-banner">
     <span id="mktBannerText">Market Alert: NIFTY 50 is in a confirmed downtrend. Breakouts carry elevated failure risk.</span>
+  </div>
+  <div id="syncBanner" class="sync-banner">
+    <span id="syncBannerText">Newer backup found on GitHub (updated from another device).</span>
+    <div style="display:flex;gap:6px;flex-shrink:0">
+      <button id="syncBannerPull" class="btn-sm primary" style="padding:4px 10px;font-size:11px">Load Now</button>
+      <button id="syncBannerDismiss" class="btn-sm" style="padding:4px 8px;font-size:11px">✕</button>
+    </div>
   </div>
 </header>
 
@@ -426,10 +439,22 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
     </div>
     <div class="modal-body">
       <div style="display:flex;gap:6px;margin-bottom:12px">
-        <input id="newWlInput" type="text" placeholder="New watchlist name..." style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;outline:none">
+        <input id="newWlInput" type="text" placeholder="New watchlist name..." style="flex:1;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;outline:none">
         <button id="createWlBtn" class="btn-sm primary">Create</button>
       </div>
       <div id="wlListWrap"></div>
+      <div class="sync-box" style="margin-top:12px;margin-bottom:0">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Bulk Add Symbols (Paste / CSV / TXT)</div>
+        <label for="wlBulkTarget">Target Watchlist</label>
+        <select id="wlBulkTarget" class="sel" style="width:100%;margin-bottom:8px"></select>
+        <label for="wlBulkInp">Paste symbols (comma, space, newline, or NSE:SYM)</label>
+        <textarea id="wlBulkInp" rows="3" placeholder="RELIANCE, TCS, INFY&#10;NSE:BEL, HAL"></textarea>
+        <div class="ex-grid" style="margin-bottom:0">
+          <button id="wlBulkAddBtn" class="btn-sm primary">Add Pasted</button>
+          <button id="wlBulkFileBtn" class="btn-sm">⬆ Upload CSV / TXT</button>
+        </div>
+        <input id="wlBulkFile" type="file" accept=".csv,.txt,text/csv,text/plain" style="display:none">
+      </div>
     </div>
   </div>
 </div>
@@ -561,6 +586,9 @@ const STATE = {
   customIndustries: loadCustomIndustries(),
   ciEditId: null,
   ghSync: loadGhSync(),
+  syncDirty: (function(){ try{ return localStorage.getItem('sr_sync_dirty') === '1'; }catch(e){ return false; } })(),
+  syncRemoteNewer: false,
+  syncRemoteTime: '',
   secQuad: 'all', secSort: 'r3m', secStockSort: 'ret3m', secLevel: 'sector', secMin: 3, secSmall: 0, openSecs: new Set(), sectors: [], secBench: null, secUnclassified: 0, cfAvail: {}, loadToken: 0, sig: '', marked: loadMarked(), exFmt: (function(){ try{ return localStorage.getItem('sr_exfmt') || 'tv'; }catch(e){ return 'tv'; } })(),
   verdict: 'vw',
   tf: 'D',
@@ -612,8 +640,9 @@ function loadWatchlists(){
   }catch(e){}
   return [{id:'core',name:'Core Watchlist',symbols:[]}];
 }
-function saveWatchlists(){
+function saveWatchlists(silent=false){
   try{ localStorage.setItem('sr_watchlists_v3', JSON.stringify(STATE.watchlists)); }catch(e){}
+  if(!silent) markSyncDirty();
 }
 function loadCustomIndustries(){
   try{
@@ -622,8 +651,9 @@ function loadCustomIndustries(){
   }catch(e){}
   return [];
 }
-function saveCustomIndustries(){
+function saveCustomIndustries(silent=false){
   try{ localStorage.setItem('sr_custom_ind_v1', JSON.stringify(STATE.customIndustries)); }catch(e){}
+  if(!silent) markSyncDirty();
 }
 function loadGhSync(){
   try{
@@ -634,6 +664,34 @@ function loadGhSync(){
 }
 function saveGhSync(){
   try{ localStorage.setItem('sr_gh_sync_v1', JSON.stringify(STATE.ghSync)); }catch(e){}
+}
+function markSyncDirty(){
+  STATE.syncDirty = true;
+  try{ localStorage.setItem('sr_sync_dirty', '1'); }catch(e){}
+  updateSyncIndicator();
+}
+function clearSyncDirty(){
+  STATE.syncDirty = false;
+  try{ localStorage.setItem('sr_sync_dirty', '0'); }catch(e){}
+  updateSyncIndicator();
+}
+function updateSyncIndicator(){
+  const dot = document.getElementById('syncDot');
+  const btn = document.getElementById('syncBtn');
+  if(!dot || !btn) return;
+  if(STATE.syncRemoteNewer){
+    dot.className = 'sync-dot remote';
+    dot.textContent = '↓';
+    btn.title = 'Newer backup available on GitHub — click to Pull';
+  } else if(STATE.syncDirty){
+    dot.className = 'sync-dot dirty';
+    dot.textContent = '!';
+    btn.title = 'Unsaved local changes — click to Backup / Push to GitHub';
+  } else {
+    dot.className = 'sync-dot';
+    dot.textContent = '';
+    btn.title = 'Backup, Restore & GitHub Sync (Up to date)';
+  }
 }
 function toast(msg){
   const el = document.getElementById('toast');
@@ -1637,7 +1695,7 @@ async function ingestData(raw){
   const core = STATE.watchlists[0];
   if(core && core.symbols.length === 0){
     const fromJson = norm.stocks.filter(s=>s.watchlist).map(s=>s.symbol);
-    if(fromJson.length){ core.symbols = fromJson; saveWatchlists(); }
+    if(fromJson.length){ core.symbols = fromJson; saveWatchlists(true); }
   }
 
   const regime = norm.market?.regime || 'UPTREND';
@@ -1799,7 +1857,7 @@ function loadCF(){
   try{ const r = JSON.parse(localStorage.getItem('sr_cf_v2') || 'null'); if(Array.isArray(r)) return r; }catch(e){}
   return [];
 }
-function saveCF(){ try{ localStorage.setItem('sr_cf_v2', JSON.stringify(STATE.cf)); }catch(e){} }
+function saveCF(silent=false){ try{ localStorage.setItem('sr_cf_v2', JSON.stringify(STATE.cf)); }catch(e){} if(!silent) markSyncDirty(); }
 function computeCfAvail(){
   STATE.cfAvail = {};
   for(const f of CF_FIELDS){
@@ -2138,7 +2196,7 @@ function hvChip(s){
   return s.hv ? `<span class="badge hv-tag hv-${s.hv.tag}" title="${HV_TIP[s.hv.tag]}${s.hv.ago ? ' \u00b7 ' + s.hv.ago + ' day(s) ago' : ' \u00b7 latest bar'}">${s.hv.tag}${s.hv.ago ? ' ' + s.hv.ago + 'd' : ''}</span>` : '';
 }
 function loadMarked(){ try{ return new Set(JSON.parse(localStorage.getItem('sr_marked_v1') || '[]')); }catch(e){ return new Set(); } }
-function saveMarked(){ try{ localStorage.setItem('sr_marked_v1', JSON.stringify([...STATE.marked])); }catch(e){} }
+function saveMarked(silent=false){ try{ localStorage.setItem('sr_marked_v1', JSON.stringify([...STATE.marked])); }catch(e){} if(!silent) markSyncDirty(); }
 async function copyText(t){
   try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
   try{
@@ -2679,7 +2737,7 @@ function renderAll(){
 // ================= 4-LEVEL NSE INDUSTRY CLASSIFICATION =================
 // Macro Sector > Sector > Industry > Basic Industry. Sector comes from the built-in Nifty Total Market list; the other levels come from data/industry.json
 let IND_MAP = null;
-const LEVELS = [['macro','Macro Sector'],['sector','Sector'],['industry','Industry'],['basic','Basic Industry'],['custom','★ Custom']];
+const LEVELS = [['sector','Sector'],['custom','★ Custom Industry']];
 function applyIndustry(stocks){
   for(const s of stocks){
     const m = IND_MAP && IND_MAP[s.symbol];
@@ -2753,15 +2811,9 @@ function fmtSHCell(val, qoq){
 function renderSecLevelBar(){
   const el = document.getElementById('secLevelBar');
   const isCust = STATE.secLevel === 'custom';
-  el.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">Group by</span>' + LEVELS.map(([id,label]) => {
-    const off = id !== 'sector' && id !== 'custom' && !IND_MAP;
-    return `<button class="chip ${STATE.secLevel===id?'active':''}" data-lv="${id}" ${off ? 'style="opacity:.45" title="Needs data/industry.json"' : ''}>${label}</button>`;
-  }).join('') + (isCust ? `<button class="chip chip-add" id="manageCiBtn">+ Manage Custom Industries (${STATE.customIndustries.length})</button>` : '')
-  + `<div style="flex-basis:100%;font-size:11px;color:var(--dim)">${(()=>{
-      if(isCust) return `Custom industries: ${STATE.customIndustries.length} group(s) saved locally (synced with Backup / GitHub Sync)`;
-      const n = STATE.stocks.filter(s => s.cls && s.cls.basic).length;
-      return IND_MAP ? `Industry data: ${n} of ${STATE.stocks.length} stocks classified${n < STATE.stocks.length ? ' \u2014 the rest fill in as the fetch step runs' : ''}` : 'Industry data: not loaded (data/industry.json missing or empty) \u2014 only the Sector level has stocks';
-    })()}</div>` + (isCust ? '' : `<select id="secMinSel" class="sel">${[1,3,5,10].map(n => `<option value="${n}" ${STATE.secMin===n?'selected':''}>Min ${n} stocks</option>`).join('')}</select>`);
+  el.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">View</span>' + LEVELS.map(([id,label]) =>
+    `<button class="chip ${STATE.secLevel===id?'active':''}" data-lv="${id}">${label}</button>`
+  ).join('') + (isCust ? `<button class="chip chip-add" id="manageCiBtn">+ Manage Custom Industries (${STATE.customIndustries.length})</button>` : `<select id="secMinSel" class="sel">${[1,3,5,10].map(n => `<option value="${n}" ${STATE.secMin===n?'selected':''}>Min ${n} stocks</option>`).join('')}</select>`);
   el.querySelectorAll('[data-lv]').forEach(b => b.onclick = ()=>{ STATE.secLevel = b.dataset.lv; STATE.openSecs.clear(); STATE.secQuad = 'all'; computeSectors(); renderSectors(); });
   const minSel = document.getElementById('secMinSel');
   if(minSel) minSel.onchange = e => { STATE.secMin = +e.target.value; computeSectors(); renderSectors(); };
@@ -3170,6 +3222,52 @@ function renderWlModalList(){
     if(STATE.activeWl === b.dataset.delWl) STATE.activeWl = 'all';
     saveWatchlists(); renderWlModalList(); renderAll();
   });
+  const sel = document.getElementById('wlBulkTarget');
+  if(sel){
+    const prev = sel.value;
+    sel.innerHTML = STATE.watchlists.map(w => `<option value="${w.id}">${w.name} (${w.symbols.length})</option>`).join('');
+    if(prev && STATE.watchlists.some(w => w.id === prev)) sel.value = prev;
+    else if(STATE.activeWl !== 'all' && STATE.watchlists.some(w => w.id === STATE.activeWl)) sel.value = STATE.activeWl;
+  }
+}
+
+function parseBulkSymbols(rawText, isCsv=false){
+  if(!rawText) return [];
+  const lines = String(rawText).replace(/^\ufeff/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if(isCsv && lines.length > 1 && lines[0].includes(',')){
+    const header = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+    let col = header.findIndex(h => ['symbol','ticker','stock','nse symbol','tradingsymbol','scrip'].includes(h));
+    if(col >= 0){
+      const out = [];
+      for(let i = 1; i < lines.length; i++){
+        const cells = lines[i].split(',');
+        if(cells[col]){
+          const s = cells[col].replace(/^"|"$/g, '').trim().toUpperCase().replace(/^NSE:/, '');
+          if(s && /^[A-Z0-9&\-]+$/.test(s)) out.push(s);
+        }
+      }
+      if(out.length) return [...new Set(out)];
+    }
+  }
+  const ignore = new Set(['SYMBOL','TICKER','STOCK','NAME','CLOSE','PRICE','SERIES','EQ']);
+  return [...new Set(
+    String(rawText).replace(/^\ufeff/, '').split(/[\s,;\t\r\n"]+/)
+      .map(x => x.trim().toUpperCase().replace(/^NSE:/, ''))
+      .filter(x => x && !ignore.has(x) && /^[A-Z0-9&\-]+$/.test(x))
+  )];
+}
+function addBulkSymbolsToWatchlist(syms){
+  const sel = document.getElementById('wlBulkTarget');
+  const wl = STATE.watchlists.find(w => w.id === (sel && sel.value)) || STATE.watchlists[0];
+  if(!wl){ toast('No watchlist selected'); return; }
+  if(!syms.length){ toast('No valid symbols found'); return; }
+  const set = new Set(wl.symbols);
+  let added = 0;
+  for(const s of syms){
+    if(!set.has(s)){ wl.symbols.push(s); set.add(s); added++; }
+  }
+  saveWatchlists(); renderWlModalList(); renderAll();
+  toast(added ? `Added ${added} symbol${added>1?'s':''} to ${wl.name}` : `All ${syms.length} already in ${wl.name}`);
 }
 
 // ================= EVENT WIRING =================
@@ -3356,14 +3454,15 @@ function buildBackupPayload(){
 }
 function applyBackupPayload(data){
   if(!data || typeof data !== 'object') throw new Error('Invalid backup file');
-  if(Array.isArray(data.watchlists) && data.watchlists.length){ STATE.watchlists = data.watchlists; saveWatchlists(); }
-  if(Array.isArray(data.customIndustries)){ STATE.customIndustries = data.customIndustries; saveCustomIndustries(); }
-  if(Array.isArray(data.cf)){ STATE.cf = data.cf; saveCF(); }
-  if(Array.isArray(data.marked)){ STATE.marked = new Set(data.marked); saveMarked(); }
+  if(Array.isArray(data.watchlists) && data.watchlists.length){ STATE.watchlists = data.watchlists; saveWatchlists(true); }
+  if(Array.isArray(data.customIndustries)){ STATE.customIndustries = data.customIndustries; saveCustomIndustries(true); }
+  if(Array.isArray(data.cf)){ STATE.cf = data.cf; saveCF(true); }
+  if(Array.isArray(data.marked)){ STATE.marked = new Set(data.marked); saveMarked(true); }
   if(Array.isArray(data.retRules) && data.retRules.length){ STATE.retRules = data.retRules; }
   if(data.alertScope){ STATE.alertScope = data.alertScope; try{ localStorage.setItem('sr_alert_scope', data.alertScope); }catch(e){} }
   if(data.exFmt){ STATE.exFmt = data.exFmt; try{ localStorage.setItem('sr_exfmt', data.exFmt); }catch(e){} }
   if(data.chartOverrides && typeof data.chartOverrides === 'object'){ STATE.chartOverrides = data.chartOverrides; }
+  clearSyncDirty();
   computeSectors();
   renderCFPanel();
   renderAll();
@@ -3371,7 +3470,10 @@ function applyBackupPayload(data){
 function openSyncModal(){
   document.getElementById('ghTokenInp').value = STATE.ghSync.token || '';
   document.getElementById('ghGistInp').value = STATE.ghSync.gistId || '';
-  document.getElementById('ghSyncStatus').textContent = STATE.ghSync.lastSync ? 'Last synced: ' + STATE.ghSync.lastSync : 'Not synced yet.';
+  let msg = STATE.ghSync.lastSync ? 'Last synced: ' + STATE.ghSync.lastSync : 'Not synced yet.';
+  if(STATE.syncRemoteNewer) msg = 'Newer backup available on GitHub (' + STATE.syncRemoteTime + '). Click Pull to load.';
+  else if(STATE.syncDirty) msg = 'Unsaved local changes — click Push or Download Backup. (' + msg + ')';
+  document.getElementById('ghSyncStatus').textContent = msg;
   document.getElementById('syncModal').classList.add('open');
 }
 document.getElementById('syncBtn').onclick = openSyncModal;
@@ -3385,6 +3487,7 @@ document.getElementById('dlBackupBtn').onclick = () => {
   a.download = 'swing-raja-backup-' + new Date().toISOString().slice(0,10) + '.json';
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  clearSyncDirty();
   toast('Backup downloaded');
 };
 document.getElementById('ulBackupBtn').onclick = () => document.getElementById('ulBackupFile').click();
@@ -3425,8 +3528,12 @@ document.getElementById('ghPushBtn').onclick = async () => {
     if(!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     STATE.ghSync.gistId = j.id;
+    STATE.ghSync.remoteUpdatedAt = j.updated_at || new Date().toISOString();
     STATE.ghSync.lastSync = new Date().toLocaleString();
     saveGhSync();
+    STATE.syncRemoteNewer = false;
+    document.getElementById('syncBanner').classList.remove('show');
+    clearSyncDirty();
     document.getElementById('ghGistInp').value = j.id;
     statusEl.textContent = 'Pushed! Gist ID: ' + j.id + ' • ' + STATE.ghSync.lastSync;
     toast('Synced to GitHub Gist');
@@ -3452,8 +3559,12 @@ document.getElementById('ghPullBtn').onclick = async () => {
     const file = j.files && (j.files['swing_raja_backup.json'] || Object.values(j.files)[0]);
     if(!file || !file.content) throw new Error('Backup file not found in Gist');
     applyBackupPayload(JSON.parse(file.content));
+    STATE.ghSync.remoteUpdatedAt = j.updated_at || new Date().toISOString();
     STATE.ghSync.lastSync = new Date().toLocaleString();
     saveGhSync();
+    STATE.syncRemoteNewer = false;
+    document.getElementById('syncBanner').classList.remove('show');
+    updateSyncIndicator();
     statusEl.textContent = 'Pulled & restored • ' + STATE.ghSync.lastSync;
     toast('Restored from GitHub Gist');
   }catch(err){
@@ -3461,6 +3572,55 @@ document.getElementById('ghPullBtn').onclick = async () => {
     toast('GitHub pull failed');
   }
 };
+
+
+async function checkRemoteSync(){
+  const gistId = STATE.ghSync && STATE.ghSync.gistId;
+  if(!gistId) return;
+  try{
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if(STATE.ghSync.token) headers['Authorization'] = 'Bearer ' + STATE.ghSync.token;
+    const r = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, { headers, cache:'no-cache' });
+    if(!r.ok) return;
+    const j = await r.json();
+    const remoteAt = j.updated_at || '';
+    const localAt = STATE.ghSync.remoteUpdatedAt || '';
+    if(remoteAt && remoteAt !== localAt && (!localAt || new Date(remoteAt) > new Date(localAt))){
+      STATE.syncRemoteNewer = true;
+      STATE.syncRemoteTime = new Date(remoteAt).toLocaleString();
+      updateSyncIndicator();
+      document.getElementById('syncBannerText').textContent = 'Newer backup on GitHub (' + STATE.syncRemoteTime + ') from another device.';
+      document.getElementById('syncBanner').classList.add('show');
+    }
+  }catch(e){}
+}
+document.getElementById('syncBannerPull').onclick = () => {
+  document.getElementById('ghTokenInp').value = STATE.ghSync.token || '';
+  document.getElementById('ghGistInp').value = STATE.ghSync.gistId || '';
+  document.getElementById('ghPullBtn').click();
+};
+document.getElementById('syncBannerDismiss').onclick = () => document.getElementById('syncBanner').classList.remove('show');
+
+document.getElementById('wlBulkAddBtn').onclick = () => {
+  const ta = document.getElementById('wlBulkInp');
+  const syms = parseBulkSymbols(ta.value, false);
+  if(syms.length) ta.value = '';
+  addBulkSymbolsToWatchlist(syms);
+};
+document.getElementById('wlBulkFileBtn').onclick = () => document.getElementById('wlBulkFile').click();
+document.getElementById('wlBulkFile').onchange = e => {
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const isCsv = file.name.toLowerCase().endsWith('.csv');
+  const reader = new FileReader();
+  reader.onload = () => addBulkSymbolsToWatchlist(parseBulkSymbols(reader.result, isCsv));
+  reader.readAsText(file);
+  e.target.value = '';
+};
+
+window.addEventListener('focus', () => checkRemoteSync());
+updateSyncIndicator();
+checkRemoteSync();
 
 loadIndustryMap();
 loadShareholdingMap();
