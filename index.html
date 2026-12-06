@@ -2231,24 +2231,23 @@ function cardHTML(s){
       <div class="m-cell"><span class="m-lbl">RS Score</span><span class="m-val">${s.rs!=null?s.rs:'—'}</span></div>
       <div class="m-cell"><span class="m-lbl">Mkt Cap</span><span class="m-val">${fmtMC(s.mc)}</span></div>
     </div>
-    ${s.sh ? `
-    <div class="sh-strip" title="Shareholding (${s.sh.qtr}) · Current & QoQ change, plus 3Y change">
+    <div class="sh-strip" title="${s.sh ? `Shareholding (${s.sh.qtr}) · Current & QoQ change, plus 3Y change` : 'Shareholding data pending (run Fetch Shareholding workflow)'}">
       <div class="sh-cell">
         <span class="m-lbl">Prom</span>
-        <span class="m-val">${fmtSHCell(s.sh.prom, s.sh.promQ)}</span>
-        <div class="sh-deltas"><span>3Y: ${fmtDelta(s.sh.prom3y)}%</span></div>
+        <span class="m-val">${s.sh ? fmtSHCell(s.sh.prom, s.sh.promQ) : '—'}</span>
+        <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.prom3y) : '—'}</span></div>
       </div>
       <div class="sh-cell">
         <span class="m-lbl">FII</span>
-        <span class="m-val">${fmtSHCell(s.sh.fii, s.sh.fiiQ)}</span>
-        <div class="sh-deltas"><span>3Y: ${fmtDelta(s.sh.fii3y)}%</span></div>
+        <span class="m-val">${s.sh ? fmtSHCell(s.sh.fii, s.sh.fiiQ) : '—'}</span>
+        <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.fii3y) : '—'}</span></div>
       </div>
       <div class="sh-cell">
         <span class="m-lbl">DII</span>
-        <span class="m-val">${fmtSHCell(s.sh.dii, s.sh.diiQ)}</span>
-        <div class="sh-deltas"><span>3Y: ${fmtDelta(s.sh.dii3y)}%</span></div>
+        <span class="m-val">${s.sh ? fmtSHCell(s.sh.dii, s.sh.diiQ) : '—'}</span>
+        <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.dii3y) : '—'}</span></div>
       </div>
-    </div>` : ''}
+    </div>
     <div class="card-foot">
       <span class="foot-reason">${reason}</span>
       <button class="report-btn" data-open="${s.symbol}">Analyst Report</button>
@@ -2448,6 +2447,10 @@ function fmtDelta(v){
   if(v == null || isNaN(v)) return '—';
   const cls = v > 0 ? 'pos' : (v < 0 ? 'neg' : '');
   return `<span class="${cls}">${v > 0 ? '+' : ''}${fmtNum1(v)}</span>`;
+}
+function fmtDeltaPct(v){
+  if(v == null || isNaN(v)) return '—';
+  return fmtDelta(v) + '%';
 }
 function fmtSHCell(val, qoq){
   if(val == null || isNaN(val)) return '—';
@@ -2674,10 +2677,10 @@ function openReportModal(sym){
       <table>
         <thead><tr><th>Holder</th><th>Current %</th><th>QoQ Change</th><th>3Y Change</th></tr></thead>
         <tbody>
-          <tr><td><strong>Promoters</strong></td><td class="mono">${s.sh.prom!=null?s.sh.prom.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.promQ)}%</td><td class="mono">${fmtDelta(s.sh.prom3y)}%</td></tr>
-          <tr><td><strong>FIIs</strong></td><td class="mono">${s.sh.fii!=null?s.sh.fii.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.fiiQ)}%</td><td class="mono">${fmtDelta(s.sh.fii3y)}%</td></tr>
-          <tr><td><strong>DIIs</strong></td><td class="mono">${s.sh.dii!=null?s.sh.dii.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.diiQ)}%</td><td class="mono">${fmtDelta(s.sh.dii3y)}%</td></tr>
-          <tr><td><strong>FII + DII</strong></td><td class="mono">${s.sh.inst!=null?s.sh.inst.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.instQ)}%</td><td class="mono">${fmtDelta(s.sh.inst3y)}%</td></tr>
+          <tr><td><strong>Promoters</strong></td><td class="mono">${s.sh.prom!=null?s.sh.prom.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDeltaPct(s.sh.promQ)}</td><td class="mono">${fmtDeltaPct(s.sh.prom3y)}</td></tr>
+          <tr><td><strong>FIIs</strong></td><td class="mono">${s.sh.fii!=null?s.sh.fii.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDeltaPct(s.sh.fiiQ)}</td><td class="mono">${fmtDeltaPct(s.sh.fii3y)}</td></tr>
+          <tr><td><strong>DIIs</strong></td><td class="mono">${s.sh.dii!=null?s.sh.dii.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDeltaPct(s.sh.diiQ)}</td><td class="mono">${fmtDeltaPct(s.sh.dii3y)}</td></tr>
+          <tr><td><strong>FII + DII</strong></td><td class="mono">${s.sh.inst!=null?s.sh.inst.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDeltaPct(s.sh.instQ)}</td><td class="mono">${fmtDeltaPct(s.sh.inst3y)}</td></tr>
         </tbody>
       </table>
     </div>` : ''}
@@ -2949,4 +2952,4 @@ loadShareholdingMap();
 initData(false);
 </script>
 </body>
-      </html>
+  </html>
