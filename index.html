@@ -126,7 +126,17 @@ button{cursor:pointer;border:none;background:none}
 .sh-cell{background:var(--surface);padding:5px 7px;display:flex;flex-direction:column;gap:1px}
 .sh-top{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
 .sh-deltas{font-size:9.5px;font-family:var(--mono);color:var(--muted);display:flex;gap:5px;flex-wrap:wrap}
-.card-head,.badges,.chart-mini-bar,.metrics-strip,.sh-strip,.card-foot{flex-shrink:0}
+.card-head,.badges,.chart-mini-bar,.card-sw-bar,.metrics-strip,.sh-strip,.res-strip,.card-foot{flex-shrink:0}
+.card-sw-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 10px;background:#0b101c;border-top:1px solid var(--border)}
+.res-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border)}
+.res-cell{background:var(--surface);padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+.res-meta{grid-column:1/-1;background:rgba(15,22,38,.95);padding:4px 8px;display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);font-family:var(--mono)}
+.res-deltas{font-size:10px;font-family:var(--mono);color:var(--muted);display:flex;gap:6px;flex-wrap:wrap}
+.rf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+.rf-item{display:flex;flex-direction:column;gap:3px}
+.rf-item label{font-size:10px;color:var(--dim);text-transform:uppercase;font-weight:700}
+.rf-item input,.rf-item select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:5px 7px;font-size:12px;font-family:var(--mono);outline:none;width:100%}
+.rf-item input:focus,.rf-item select:focus{border-color:var(--accent)}
 
 .card-foot{padding:7px 12px;background:var(--surface2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
 .foot-reason{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
@@ -311,6 +321,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
     <button class="tab active" data-tab="patterns">Patterns</button>
     <button class="tab" data-tab="returns">Returns</button>
     <button class="tab" data-tab="sectors">Sectors</button>
+    <button class="tab" data-tab="results">Results</button>
   </div>
   <div class="search-box">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -417,6 +428,47 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
     <div id="secBar" class="bar"></div>
     <div id="secSortBar" class="bar"></div>
     <div id="secList"></div>
+  </section>
+
+  <!-- RESULTS TAB -->
+  <section id="resultsSec" style="display:none">
+    <div class="toolbar" style="margin-bottom:10px">
+      <div class="tb-group">
+        <div class="seg" id="resSubSeg">
+          <button data-rsub="announced" class="active">Announced Results</button>
+          <button data-rsub="upcoming">Upcoming Results</button>
+        </div>
+        <div class="seg" id="resPeriodSeg">
+          <button data-rp="q" class="active">Quarterly</button>
+          <button data-rp="a">Annual</button>
+        </div>
+      </div>
+      <div class="tb-group" id="resAnnSortWrap">
+        <select id="resSortSel" class="sel">
+          <option value="date">Sort: Latest Announced</option>
+          <option value="s_qoq">Sort: Sales QoQ %</option>
+          <option value="s_yoy">Sort: Sales YoY %</option>
+          <option value="np_qoq">Sort: Profit QoQ %</option>
+          <option value="np_yoy">Sort: Profit YoY %</option>
+          <option value="eps_qoq">Sort: EPS QoQ %</option>
+          <option value="opm">Sort: OPM %</option>
+          <option value="mc">Sort: Market Cap</option>
+          <option value="chg">Sort: 1D Chg %</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="resAnnWrap">
+      <div class="ret-panel" id="resFilterPanel"></div>
+      <div id="resAnnCount" class="sec-title" style="margin:4px 0 8px"></div>
+      <div id="resAnnTable" class="tbl-wrap"></div>
+    </div>
+
+    <div id="resUpWrap" style="display:none">
+      <div id="resUpBar" class="bar"></div>
+      <div id="resUpCount" class="sec-title" style="margin:4px 0 8px"></div>
+      <div id="resUpTable" class="tbl-wrap"></div>
+    </div>
   </section>
 </main>
 
@@ -606,6 +658,13 @@ const STATE = {
   tf: 'D',
   range: 130,
   chartOverrides: {},
+  cardTab: {},
+  cardResMode: {},
+  resSub: 'announced',
+  resPeriod: 'q',
+  resSort: 'date',
+  resUpRange: '30d',
+  resF: {datePreset:'all', dateFrom:'', dateTo:'', mcMin:'', promMin:'', fiiMin:'', diiMin:'', sChgMin:'', npChgMin:'', epsChgMin:'', chgBasis:'qoq'},
   ha: false,
   showEma: true,
   showLvl: true,
@@ -1950,13 +2009,14 @@ async function ingestData(raw){
     if(token !== STATE.loadToken) return;
     if(i + CH < total){
       setStatus('Loading ' + Math.round((i + CH)/total*100) + '%', 'load');
-      if(i === 0 && !hadData){ applyShareholding(out); STATE.stocks = out.slice(); renderAll(); }
+      if(i === 0 && !hadData){ applyShareholding(out); applyResults(out); STATE.stocks = out.slice(); renderAll(); }
       await tick();
     }
   }
   STATE.stocks = out;
   applyIndustry(STATE.stocks);
   applyShareholding(STATE.stocks);
+  applyResults(STATE.stocks);
   computeSectors();
   computeCfAvail();
   computeAlerts();
@@ -2093,7 +2153,15 @@ const CF_FIELDS = [
   {id:'dii3y',   label:'DII 3Y Δ%',         get:s=>s.sh?s.sh.dii3y:null},
   {id:'inst',    label:'FII + DII %',       get:s=>s.sh?s.sh.inst:null},
   {id:'instQ',   label:'FII + DII QoQ Δ%',  get:s=>s.sh?s.sh.instQ:null},
-  {id:'inst3y',  label:'FII + DII 3Y Δ%',   get:s=>s.sh?s.sh.inst3y:null}
+  {id:'inst3y',  label:'FII + DII 3Y Δ%',   get:s=>s.sh?s.sh.inst3y:null},
+  {id:'resDate', label:'Result Announced Date', type:'date', get:s=>s.res?s.res.ad:''},
+  {id:'sQoQ',    label:'Sales QoQ %',       get:s=>(s.res&&s.res.q)?s.res.q[1]:null},
+  {id:'sYoY',    label:'Sales YoY %',       get:s=>(s.res&&s.res.q)?s.res.q[2]:null},
+  {id:'opm',     label:'OPM % (Latest Qtr)',get:s=>(s.res&&s.res.q)?s.res.q[3]:null},
+  {id:'npQoQ',   label:'Net Profit QoQ %',  get:s=>(s.res&&s.res.q)?s.res.q[6]:null},
+  {id:'npYoY',   label:'Net Profit YoY %',  get:s=>(s.res&&s.res.q)?s.res.q[7]:null},
+  {id:'epsQoQ',  label:'EPS QoQ %',         get:s=>(s.res&&s.res.q)?s.res.q[9]:null},
+  {id:'epsYoY',  label:'EPS YoY %',         get:s=>(s.res&&s.res.q)?s.res.q[10]:null}
 ];
 function loadCF(){
   try{ const r = JSON.parse(localStorage.getItem('sr_cf_v2') || 'null'); if(Array.isArray(r)) return r; }catch(e){}
@@ -2115,7 +2183,7 @@ function cfNotes(){
 }
 function cfNum(v){ return v !== '' && v != null && !isNaN(+v); }
 function cfRuleOk(r){
-  if(r.f === 'listDate') return !!r.v && (r.op !== 'between' || !!r.v2);
+  if(r.f === 'listDate' || r.f === 'resDate') return !!r.v && (r.op !== 'between' || !!r.v2);
   if(r.f === 'priceEma') return cfNum(r.v) && +r.v >= 2;
   if(r.f === 'emaCross') return cfNum(r.v) && cfNum(r.v2) && +r.v >= 2 && +r.v2 >= 2;
   return cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2));
@@ -2192,7 +2260,7 @@ function renderCFPanel(){
   ];
   const rowHTML = (r, i) => {
     const fSel = `<select class="cf-f">${CF_FIELDS.map(f=>`<option value="${f.id}" ${r.f===f.id?'selected':''}>${f.label}</option>`).join('')}</select>`;
-    if(r.f === 'listDate'){
+    if(r.f === 'listDate' || r.f === 'resDate'){
       return `<div class="rule-row" data-i="${i}">${fSel}
         <select class="cf-op">${dateOps.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
         <input type="date" class="cf-v" value="${r.v ?? ''}">
@@ -2234,7 +2302,7 @@ function renderCFPanel(){
     const i = +row.dataset.i, r = STATE.cf[i];
     row.querySelector('.cf-f').onchange = e => {
       const nf = e.target.value; r.f = nf;
-      if(nf === 'listDate'){ r.op = '>='; r.v = ''; r.v2 = ''; }
+      if(nf === 'listDate' || nf === 'resDate'){ r.op = '>='; r.v = ''; r.v2 = ''; }
       else if(nf === 'priceEma'){ r.op = 'above'; r.v = 20; r.v2 = ''; }
       else if(nf === 'emaCross'){ r.op = 'cross_up'; r.v = 10; r.v2 = 200; r.lb = 5; }
       else { if(!['>','>=','<','<=','between'].includes(r.op)) r.op = '>='; }
@@ -2533,6 +2601,7 @@ function currentViewStocks(){
     }
     return out;
   }
+  if(STATE.tab === 'results') return getFilteredResultsStocks();
   return getFilteredStocks(STATE.tab === 'returns');
 }
 function markedStocks(){ return STATE.stocks.filter(s => STATE.marked.has(s.symbol)); }
@@ -2872,30 +2941,45 @@ function cardHTML(s){
     <div class="chart-wrap" data-open="${s.symbol}">
       <canvas data-sym="${s.symbol}"></canvas>
     </div>
-    <div class="metrics-strip">
-      <div class="m-cell"><span class="m-lbl">Pivot</span><span class="m-val">${pivotStr}</span></div>
-      <div class="m-cell"><span class="m-lbl">Conf</span><span class="m-val">${conf}/10</span></div>
-      <div class="m-cell"><span class="m-lbl">RVOL</span><span class="m-val">${s.rvol.toFixed(1)}x</span></div>
-      <div class="m-cell"><span class="m-lbl">3M Ret</span><span class="m-val ${s.ret3m>=0?'pos':'neg'}">${fmtPct(s.ret3m)}</span></div>
-      <div class="m-cell"><span class="m-lbl">RS Score</span><span class="m-val">${s.rs!=null?s.rs:'—'}</span></div>
-      <div class="m-cell"><span class="m-lbl">Mkt Cap</span><span class="m-val">${fmtMC(s.mc)}</span></div>
+    <div class="card-sw-bar" data-swbar="${s.symbol}">
+      <div class="mini-seg">
+        <button type="button" data-ctab="metrics" class="${(STATE.cardTab[s.symbol]||'metrics')==='metrics'?'active':''}">Metrics</button>
+        <button type="button" data-ctab="results" class="${STATE.cardTab[s.symbol]==='results'?'active':''}">Results</button>
+      </div>
+      <div class="mini-seg" data-rmode-wrap style="display:${STATE.cardTab[s.symbol]==='results'?'inline-flex':'none'}">
+        <button type="button" data-rmode="q" class="${(STATE.cardResMode[s.symbol]||'q')==='q'?'active':''}">Qtr</button>
+        <button type="button" data-rmode="a" class="${STATE.cardResMode[s.symbol]==='a'?'active':''}">Annual</button>
+      </div>
     </div>
-    <div class="sh-strip" title="${s.sh ? `Shareholding (${s.sh.qtr}) · Current & QoQ change, plus 3Y change` : 'Shareholding data pending (run Fetch Shareholding workflow)'}">
-      <div class="sh-cell">
-        <span class="m-lbl">Prom</span>
-        <span class="m-val">${s.sh ? fmtSHCell(s.sh.prom, s.sh.promQ) : '—'}</span>
-        <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.prom3y) : '—'}</span></div>
+    <div data-card-metrics style="display:${(STATE.cardTab[s.symbol]||'metrics')==='metrics'?'block':'none'}">
+      <div class="metrics-strip">
+        <div class="m-cell"><span class="m-lbl">Pivot</span><span class="m-val">${pivotStr}</span></div>
+        <div class="m-cell"><span class="m-lbl">Conf</span><span class="m-val">${conf}/10</span></div>
+        <div class="m-cell"><span class="m-lbl">RVOL</span><span class="m-val">${s.rvol.toFixed(1)}x</span></div>
+        <div class="m-cell"><span class="m-lbl">3M Ret</span><span class="m-val ${s.ret3m>=0?'pos':'neg'}">${fmtPct(s.ret3m)}</span></div>
+        <div class="m-cell"><span class="m-lbl">RS Score</span><span class="m-val">${s.rs!=null?s.rs:'—'}</span></div>
+        <div class="m-cell"><span class="m-lbl">Mkt Cap</span><span class="m-val">${fmtMC(s.mc)}</span></div>
       </div>
-      <div class="sh-cell">
-        <span class="m-lbl">FII</span>
-        <span class="m-val">${s.sh ? fmtSHCell(s.sh.fii, s.sh.fiiQ) : '—'}</span>
-        <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.fii3y) : '—'}</span></div>
+      <div class="sh-strip" title="${s.sh ? `Shareholding (${s.sh.qtr}) · Current & QoQ change, plus 3Y change` : 'Shareholding data pending (run Fetch Shareholding workflow)'}">
+        <div class="sh-cell">
+          <span class="m-lbl">Prom</span>
+          <span class="m-val">${s.sh ? fmtSHCell(s.sh.prom, s.sh.promQ) : '—'}</span>
+          <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.prom3y) : '—'}</span></div>
+        </div>
+        <div class="sh-cell">
+          <span class="m-lbl">FII</span>
+          <span class="m-val">${s.sh ? fmtSHCell(s.sh.fii, s.sh.fiiQ) : '—'}</span>
+          <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.fii3y) : '—'}</span></div>
+        </div>
+        <div class="sh-cell">
+          <span class="m-lbl">DII</span>
+          <span class="m-val">${s.sh ? fmtSHCell(s.sh.dii, s.sh.diiQ) : '—'}</span>
+          <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.dii3y) : '—'}</span></div>
+        </div>
       </div>
-      <div class="sh-cell">
-        <span class="m-lbl">DII</span>
-        <span class="m-val">${s.sh ? fmtSHCell(s.sh.dii, s.sh.diiQ) : '—'}</span>
-        <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.dii3y) : '—'}</span></div>
-      </div>
+    </div>
+    <div data-card-results style="display:${STATE.cardTab[s.symbol]==='results'?'block':'none'}">
+      ${cardResHTML(s, STATE.cardResMode[s.symbol] || 'q')}
     </div>
     <div class="card-foot">
       <span class="foot-reason">${reason}</span>
@@ -2928,6 +3012,31 @@ function bindCardEvents(container){
       STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), range: +btn.dataset.cr};
       bar.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', b === btn));
       if(st && cv) drawChart(cv, st, getChartView(sym));
+    });
+  });
+  container.querySelectorAll('.card-sw-bar').forEach(bar => {
+    const sym = bar.dataset.swbar;
+    const card = bar.closest('.card');
+    const st = STATE.stocks.find(x => x.symbol === sym);
+    const mBox = card && card.querySelector('[data-card-metrics]');
+    const rBox = card && card.querySelector('[data-card-results]');
+    const rWrap = bar.querySelector('[data-rmode-wrap]');
+    bar.onclick = e => e.stopPropagation();
+    bar.querySelectorAll('[data-ctab]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      const tab = btn.dataset.ctab;
+      STATE.cardTab[sym] = tab;
+      bar.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('active', b === btn));
+      if(mBox) mBox.style.display = tab === 'metrics' ? 'block' : 'none';
+      if(rBox) rBox.style.display = tab === 'results' ? 'block' : 'none';
+      if(rWrap) rWrap.style.display = tab === 'results' ? 'inline-flex' : 'none';
+    });
+    bar.querySelectorAll('[data-rmode]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      const mode = btn.dataset.rmode;
+      STATE.cardResMode[sym] = mode;
+      bar.querySelectorAll('[data-rmode]').forEach(b => b.classList.toggle('active', b === btn));
+      if(st && rBox) rBox.innerHTML = cardResHTML(st, mode);
     });
   });
   container.querySelectorAll('canvas[data-sym]').forEach(cv => observer.observe(cv));
@@ -3029,11 +3138,12 @@ function renderAll(){
   renderSetupBar();
   renderLegend();
   renderAlertBtn();
-  const isSec = STATE.tab === 'sectors';
-  document.querySelector('.toolbar').style.display = isSec ? 'none' : '';
-  document.getElementById('emaLegend').style.display = isSec ? 'none' : '';
+  const hideMainTb = STATE.tab === 'sectors' || STATE.tab === 'results';
+  document.querySelector('.toolbar').style.display = hideMainTb ? 'none' : '';
+  document.getElementById('emaLegend').style.display = hideMainTb ? 'none' : '';
   if(STATE.tab === 'patterns') renderPatterns();
-  else if(isSec) renderSectors();
+  else if(STATE.tab === 'sectors') renderSectors();
+  else if(STATE.tab === 'results') renderResultsTab();
   else { renderReturnsRules(); renderReturns(); }
 }
 
@@ -3109,6 +3219,56 @@ function fmtSHCell(val, qoq){
   const cls = qoq > 0 ? 'pos' : (qoq < 0 ? 'neg' : '');
   const sign = qoq > 0 ? '+' : '';
   return `${base} <span class="${cls}">${sign}${fmtNum1(qoq)}%</span>`;
+}
+
+
+let RES_MAP = null;
+let RES_UPCOMING = [];
+function applyResults(stocks){
+  for(const s of stocks){
+    s.res = (RES_MAP && RES_MAP[s.symbol]) ? RES_MAP[s.symbol] : null;
+  }
+}
+async function loadResultsMap(){
+  try{
+    const r = await fetch('./data/results.json', {cache:'no-cache'});
+    if(!r.ok) return;
+    const j = await r.json();
+    if(!j) return;
+    if(j.map && Object.keys(j.map).length) RES_MAP = j.map;
+    if(Array.isArray(j.upcoming)) RES_UPCOMING = j.upcoming;
+    if(STATE.stocks.length){ applyResults(STATE.stocks); computeCfAvail(); renderAll(); }
+  }catch(e){}
+}
+function fmtCr(v){
+  if(v == null || isNaN(v)) return '—';
+  const av = Math.abs(v);
+  if(av >= 10000) return Math.round(v).toLocaleString('en-IN') + ' Cr';
+  return Number(v.toFixed(1)).toLocaleString('en-IN') + ' Cr';
+}
+function cardResHTML(s, mode){
+  const r = s.res;
+  if(!r || (mode === 'q' && !r.q) || (mode === 'a' && !r.a)){
+    return `<div class="res-strip"><div class="res-meta"><span>${mode==='a'?'Annual':'Quarterly'} results pending</span><span>Run Results workflow</span></div></div>`;
+  }
+  if(mode === 'a'){
+    const [sales, sY, opm, opmP, np, npY, eps, epsY] = r.a;
+    return `<div class="res-strip">
+      <div class="res-meta"><span>Annual: ${r.yl || 'FY'}</span><span>${r.ad ? 'Ann: ' + r.ad : ''}</span></div>
+      <div class="res-cell"><span class="m-lbl">Sales</span><span class="m-val">${fmtCr(sales)}</span><div class="res-deltas"><span>YoY: ${fmtDeltaPct(sY)}</span></div></div>
+      <div class="res-cell"><span class="m-lbl">OPM %</span><span class="m-val">${opm!=null?fmtNum1(opm)+'%':'—'}</span><div class="res-deltas"><span>Prev FY: ${opmP!=null?fmtNum1(opmP)+'%':'—'}</span></div></div>
+      <div class="res-cell"><span class="m-lbl">Net Profit</span><span class="m-val">${fmtCr(np)}</span><div class="res-deltas"><span>YoY: ${fmtDeltaPct(npY)}</span></div></div>
+      <div class="res-cell"><span class="m-lbl">EPS</span><span class="m-val">${eps!=null?'₹'+eps.toFixed(2):'—'}</span><div class="res-deltas"><span>YoY: ${fmtDeltaPct(epsY)}</span></div></div>
+    </div>`;
+  }
+  const [sales, sQ, sY, opm, opmP, np, npQ, npY, eps, epsQ, epsY] = r.q;
+  return `<div class="res-strip">
+    <div class="res-meta"><span>Qtr: ${r.ql || 'Latest'}</span><span>${r.ad ? 'Ann: ' + r.ad : ''}</span></div>
+    <div class="res-cell"><span class="m-lbl">Sales</span><span class="m-val">${fmtCr(sales)}</span><div class="res-deltas"><span>Q:${fmtDeltaPct(sQ)}</span><span>Y:${fmtDeltaPct(sY)}</span></div></div>
+    <div class="res-cell"><span class="m-lbl">OPM %</span><span class="m-val">${opm!=null?fmtNum1(opm)+'%':'—'}</span><div class="res-deltas"><span>Prev Q: ${opmP!=null?fmtNum1(opmP)+'%':'—'}</span></div></div>
+    <div class="res-cell"><span class="m-lbl">Net Profit</span><span class="m-val">${fmtCr(np)}</span><div class="res-deltas"><span>Q:${fmtDeltaPct(npQ)}</span><span>Y:${fmtDeltaPct(npY)}</span></div></div>
+    <div class="res-cell"><span class="m-lbl">EPS</span><span class="m-val">${eps!=null?'₹'+eps.toFixed(2):'—'}</span><div class="res-deltas"><span>Q:${fmtDeltaPct(epsQ)}</span><span>Y:${fmtDeltaPct(epsY)}</span></div></div>
+  </div>`;
 }
 
 function renderSecLevelBar(){
@@ -3355,6 +3515,18 @@ function openReportModal(sym){
       </table>
     </div>` : ''}
 
+    ${s.res ? `
+    <div class="sec-title"><span>Financial Results (${s.res.ql || 'Latest'}${s.res.ad ? ' · Ann ' + s.res.ad : ''})</span></div>
+    <div class="tbl-wrap" style="margin-bottom:12px">
+      <table>
+        <thead><tr><th>Period</th><th>Sales</th><th>Sales Δ</th><th>OPM % (Prev)</th><th>Net Profit</th><th>Profit Δ</th><th>EPS</th><th>EPS Δ</th></tr></thead>
+        <tbody>
+          ${s.res.q ? `<tr><td><strong>Qtr (${s.res.ql||'—'})</strong></td><td class="mono">${fmtCr(s.res.q[0])}</td><td class="mono">Q:${fmtDeltaPct(s.res.q[1])} · Y:${fmtDeltaPct(s.res.q[2])}</td><td class="mono">${s.res.q[3]!=null?fmtNum1(s.res.q[3])+'%':'—'} (${s.res.q[4]!=null?fmtNum1(s.res.q[4])+'%':'—'})</td><td class="mono">${fmtCr(s.res.q[5])}</td><td class="mono">Q:${fmtDeltaPct(s.res.q[6])} · Y:${fmtDeltaPct(s.res.q[7])}</td><td class="mono">${s.res.q[8]!=null?'₹'+s.res.q[8].toFixed(2):'—'}</td><td class="mono">Q:${fmtDeltaPct(s.res.q[9])} · Y:${fmtDeltaPct(s.res.q[10])}</td></tr>` : ''}
+          ${s.res.a ? `<tr><td><strong>Annual (${s.res.yl||'FY'})</strong></td><td class="mono">${fmtCr(s.res.a[0])}</td><td class="mono">Y:${fmtDeltaPct(s.res.a[1])}</td><td class="mono">${s.res.a[2]!=null?fmtNum1(s.res.a[2])+'%':'—'} (${s.res.a[3]!=null?fmtNum1(s.res.a[3])+'%':'—'})</td><td class="mono">${fmtCr(s.res.a[4])}</td><td class="mono">Y:${fmtDeltaPct(s.res.a[5])}</td><td class="mono">${s.res.a[6]!=null?'₹'+s.res.a[6].toFixed(2):'—'}</td><td class="mono">Y:${fmtDeltaPct(s.res.a[7])}</td></tr>` : ''}
+        </tbody>
+      </table>
+    </div>` : ''}
+
     <div class="sec-title"><span>1. Summary Table</span></div>
     <div class="tbl-wrap">
       <table>
@@ -3581,6 +3753,7 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = ()=>{
   document.getElementById('patternsSec').style.display = STATE.tab==='patterns'?'block':'none';
   document.getElementById('returnsSec').style.display = STATE.tab==='returns'?'block':'none';
   document.getElementById('sectorsSec').style.display = STATE.tab==='sectors'?'block':'none';
+  document.getElementById('resultsSec').style.display = STATE.tab==='results'?'block':'none';
   renderAll();
 });
 document.getElementById('searchInput').oninput = e => { STATE.search = e.target.value.trim(); STATE.shownCount = 20; renderAll(); };
@@ -3925,7 +4098,276 @@ window.addEventListener('focus', () => checkRemoteSync());
 updateSyncIndicator();
 checkRemoteSync();
 
+
+// ================= RESULTS TAB (ANNOUNCED & UPCOMING) =================
+function istTodayStr(){
+  const d = new Date(Date.now() + 5.5 * 3600000);
+  return d.toISOString().slice(0, 10);
+}
+function addDaysISO(iso, days){
+  const dt = new Date(iso + 'T00:00:00Z');
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+function getFilteredResultsStocks(){
+  const rf = STATE.resF;
+  const isAnn = STATE.resPeriod === 'a';
+  const today = istTodayStr();
+  let arr = baseStocks().filter(s => s.res && (isAnn ? !!s.res.a : !!s.res.q));
+
+  // Announced date filter
+  if(rf.datePreset === 'today') arr = arr.filter(s => s.res.ad === today);
+  else if(rf.datePreset === '3d'){ const cut = addDaysISO(today, -3); arr = arr.filter(s => s.res.ad && s.res.ad >= cut); }
+  else if(rf.datePreset === '7d'){ const cut = addDaysISO(today, -7); arr = arr.filter(s => s.res.ad && s.res.ad >= cut); }
+  else if(rf.datePreset === '30d'){ const cut = addDaysISO(today, -30); arr = arr.filter(s => s.res.ad && s.res.ad >= cut); }
+  else if(rf.datePreset === 'custom'){
+    if(rf.dateFrom) arr = arr.filter(s => s.res.ad && s.res.ad >= rf.dateFrom);
+    if(rf.dateTo) arr = arr.filter(s => s.res.ad && s.res.ad <= rf.dateTo);
+  }
+
+  // Own custom filters (Mkt Cap, Prom, FII, DII, Sales Δ%, Profit Δ%, EPS Δ%)
+  if(cfNum(rf.mcMin)) arr = arr.filter(s => s.mc != null && s.mc >= +rf.mcMin);
+  if(cfNum(rf.promMin)) arr = arr.filter(s => s.sh && s.sh.prom != null && s.sh.prom >= +rf.promMin);
+  if(cfNum(rf.fiiMin)) arr = arr.filter(s => s.sh && s.sh.fii != null && s.sh.fii >= +rf.fiiMin);
+  if(cfNum(rf.diiMin)) arr = arr.filter(s => s.sh && s.sh.dii != null && s.sh.dii >= +rf.diiMin);
+
+  const useYoY = isAnn || rf.chgBasis === 'yoy';
+  if(cfNum(rf.sChgMin)) arr = arr.filter(s => { const v = isAnn ? s.res.a[1] : (useYoY ? s.res.q[2] : s.res.q[1]); return v != null && v >= +rf.sChgMin; });
+  if(cfNum(rf.npChgMin)) arr = arr.filter(s => { const v = isAnn ? s.res.a[5] : (useYoY ? s.res.q[7] : s.res.q[6]); return v != null && v >= +rf.npChgMin; });
+  if(cfNum(rf.epsChgMin)) arr = arr.filter(s => { const v = isAnn ? s.res.a[7] : (useYoY ? s.res.q[10] : s.res.q[9]); return v != null && v >= +rf.epsChgMin; });
+
+  // Sorting (default: latest announced date to old)
+  arr = [...arr].sort((a, b) => {
+    const k = STATE.resSort;
+    if(k === 'date'){
+      const da = a.res.ad || '', db = b.res.ad || '';
+      if(db !== da) return db.localeCompare(da);
+      return (b.mc || 0) - (a.mc || 0);
+    }
+    if(k === 'mc') return (b.mc || 0) - (a.mc || 0);
+    if(k === 'chg') return b.chg1d - a.chg1d;
+    const valOf = s => {
+      if(isAnn){
+        if(k === 's_qoq' || k === 's_yoy') return s.res.a[1];
+        if(k === 'opm') return s.res.a[2];
+        if(k === 'np_qoq' || k === 'np_yoy') return s.res.a[5];
+        if(k === 'eps_qoq') return s.res.a[7];
+      } else {
+        if(k === 's_qoq') return s.res.q[1];
+        if(k === 's_yoy') return s.res.q[2];
+        if(k === 'opm') return s.res.q[3];
+        if(k === 'np_qoq') return s.res.q[6];
+        if(k === 'np_yoy') return s.res.q[7];
+        if(k === 'eps_qoq') return s.res.q[9];
+      }
+      return -1e9;
+    };
+    return nz(valOf(b)) - nz(valOf(a));
+  });
+  return arr;
+}
+
+function renderResFilterPanel(){
+  const el = document.getElementById('resFilterPanel');
+  const rf = STATE.resF;
+  const presets = [['all','All Dates'],['today','Today'],['3d','Last 3D'],['7d','Last 7D'],['30d','Last 30D'],['custom','Custom Range']];
+  el.innerHTML = `
+    <div class="sec-title" style="margin:0 0 8px">
+      <span>Filter Announced Results</span>
+      <button class="btn-sm" id="resResetBtn">Reset</button>
+    </div>
+    <div class="bar" style="padding:0 0 6px">
+      ${presets.map(([id,lbl])=>`<button class="chip ${rf.datePreset===id?'active':''}" data-rdp="${id}">${lbl}</button>`).join('')}
+    </div>
+    ${rf.datePreset === 'custom' ? `
+    <div class="rule-row" style="margin-top:4px">
+      <span style="font-size:11.5px;color:var(--muted)">From</span>
+      <input type="date" id="rfDateFrom" value="${rf.dateFrom}">
+      <span style="font-size:11.5px;color:var(--muted)">To</span>
+      <input type="date" id="rfDateTo" value="${rf.dateTo}">
+    </div>` : ''}
+    <div class="rf-grid">
+      <div class="rf-item"><label>Mkt Cap ≥ (Cr)</label><input type="number" step="any" id="rfMc" value="${rf.mcMin}" placeholder="e.g. 500"></div>
+      <div class="rf-item"><label>Promoter ≥ %</label><input type="number" step="any" id="rfProm" value="${rf.promMin}" placeholder="e.g. 50"></div>
+      <div class="rf-item"><label>FII ≥ %</label><input type="number" step="any" id="rfFii" value="${rf.fiiMin}" placeholder="e.g. 5"></div>
+      <div class="rf-item"><label>DII ≥ %</label><input type="number" step="any" id="rfDii" value="${rf.diiMin}" placeholder="e.g. 5"></div>
+      ${STATE.resPeriod === 'q' ? `<div class="rf-item"><label>Change Basis</label><select id="rfBasis"><option value="qoq" ${rf.chgBasis==='qoq'?'selected':''}>QoQ %</option><option value="yoy" ${rf.chgBasis==='yoy'?'selected':''}>YoY %</option></select></div>` : ''}
+      <div class="rf-item"><label>Sales Δ ≥ %</label><input type="number" step="any" id="rfSales" value="${rf.sChgMin}" placeholder="e.g. 15"></div>
+      <div class="rf-item"><label>Profit Δ ≥ %</label><input type="number" step="any" id="rfNp" value="${rf.npChgMin}" placeholder="e.g. 20"></div>
+      <div class="rf-item"><label>EPS Δ ≥ %</label><input type="number" step="any" id="rfEps" value="${rf.epsChgMin}" placeholder="e.g. 20"></div>
+    </div>`;
+
+  el.querySelectorAll('[data-rdp]').forEach(b => b.onclick = () => { rf.datePreset = b.dataset.rdp; renderResultsTab(); });
+  const df = document.getElementById('rfDateFrom'); if(df) df.onchange = e => { rf.dateFrom = e.target.value; renderResultsAnnouncedTable(); };
+  const dt = document.getElementById('rfDateTo'); if(dt) dt.onchange = e => { rf.dateTo = e.target.value; renderResultsAnnouncedTable(); };
+  const bindNum = (id, key) => { const inp = document.getElementById(id); if(inp) inp.oninput = e => { rf[key] = e.target.value; renderResultsAnnouncedTable(); }; };
+  bindNum('rfMc','mcMin'); bindNum('rfProm','promMin'); bindNum('rfFii','fiiMin'); bindNum('rfDii','diiMin');
+  bindNum('rfSales','sChgMin'); bindNum('rfNp','npChgMin'); bindNum('rfEps','epsChgMin');
+  const bs = document.getElementById('rfBasis'); if(bs) bs.onchange = e => { rf.chgBasis = e.target.value; renderResultsAnnouncedTable(); };
+  document.getElementById('resResetBtn').onclick = () => {
+    STATE.resF = {datePreset:'all', dateFrom:'', dateTo:'', mcMin:'', promMin:'', fiiMin:'', diiMin:'', sChgMin:'', npChgMin:'', epsChgMin:'', chgBasis:'qoq'};
+    renderResultsTab();
+  };
+}
+
+function renderResultsAnnouncedTable(){
+  const list = getFilteredResultsStocks();
+  const isAnn = STATE.resPeriod === 'a';
+  document.getElementById('resAnnCount').innerHTML = `<span>${isAnn ? 'Annual (FY)' : 'Quarterly'} Results · Latest to Old</span><span class="mono" style="color:var(--muted);text-transform:none">${list.length} stocks</span>`;
+  const tbl = document.getElementById('resAnnTable');
+  if(!RES_MAP){
+    tbl.innerHTML = `<div class="empty">No results data loaded yet (<strong>data/results.json</strong>).<br>Add <strong>scripts/fetch_results.py</strong> and run the <strong>Fetch Financial Results &amp; Calendar</strong> GitHub Action once, then reload.</div>`;
+    return;
+  }
+  if(!list.length){
+    tbl.innerHTML = `<div class="empty">No announced results match your current filters.</div>`;
+    return;
+  }
+  tbl.innerHTML = `<table>
+    <thead><tr>
+      <th>Symbol</th><th>Ann. Date</th><th>Period</th><th>Close</th><th>1D%</th><th>Mkt Cap</th>
+      <th>Sales</th>${isAnn ? '<th>Sales YoY</th>' : '<th>Sales QoQ</th><th>Sales YoY</th>'}
+      <th>OPM (Prev)</th>
+      <th>Net Profit</th>${isAnn ? '<th>Profit YoY</th>' : '<th>Profit QoQ</th><th>Profit YoY</th>'}
+      <th>EPS</th>${isAnn ? '<th>EPS YoY</th>' : '<th>EPS QoQ</th>'}
+      <th>Prom</th><th>FII</th><th>DII</th>
+    </tr></thead>
+    <tbody>${list.slice(0, 150).map(s => {
+      const r = s.res;
+      if(isAnn){
+        const [sales, sY, opm, opmP, np, npY, eps, epsY] = r.a;
+        return `<tr style="cursor:pointer" data-open="${s.symbol}">
+          <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${symTools(s.symbol)}</td>
+          <td class="mono">${r.ad || '—'}</td>
+          <td class="mono">${r.yl || 'FY'}</td>
+          <td class="mono">${fmtP(s.lastClose)}</td>
+          <td class="mono ${s.chg1d>=0?'pos':'neg'}">${fmtPct(s.chg1d)}</td>
+          <td class="mono">${fmtMC(s.mc)}</td>
+          <td class="mono">${fmtCr(sales)}</td>
+          <td class="mono">${fmtDeltaPct(sY)}</td>
+          <td class="mono">${opm!=null?fmtNum1(opm)+'%':'—'} <span style="color:var(--dim)">(${opmP!=null?fmtNum1(opmP)+'%':'—'})</span></td>
+          <td class="mono">${fmtCr(np)}</td>
+          <td class="mono">${fmtDeltaPct(npY)}</td>
+          <td class="mono">${eps!=null?'₹'+eps.toFixed(2):'—'}</td>
+          <td class="mono">${fmtDeltaPct(epsY)}</td>
+          <td class="mono">${s.sh?fmtSHCell(s.sh.prom, s.sh.promQ):'—'}</td>
+          <td class="mono">${s.sh?fmtSHCell(s.sh.fii, s.sh.fiiQ):'—'}</td>
+          <td class="mono">${s.sh?fmtSHCell(s.sh.dii, s.sh.diiQ):'—'}</td>
+        </tr>`;
+      }
+      const [sales, sQ, sY, opm, opmP, np, npQ, npY, eps, epsQ] = r.q;
+      return `<tr style="cursor:pointer" data-open="${s.symbol}">
+        <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${symTools(s.symbol)}</td>
+        <td class="mono">${r.ad || '—'}</td>
+        <td class="mono">${r.ql || '—'}</td>
+        <td class="mono">${fmtP(s.lastClose)}</td>
+        <td class="mono ${s.chg1d>=0?'pos':'neg'}">${fmtPct(s.chg1d)}</td>
+        <td class="mono">${fmtMC(s.mc)}</td>
+        <td class="mono">${fmtCr(sales)}</td>
+        <td class="mono">${fmtDeltaPct(sQ)}</td>
+        <td class="mono">${fmtDeltaPct(sY)}</td>
+        <td class="mono">${opm!=null?fmtNum1(opm)+'%':'—'} <span style="color:var(--dim)">(${opmP!=null?fmtNum1(opmP)+'%':'—'})</span></td>
+        <td class="mono">${fmtCr(np)}</td>
+        <td class="mono">${fmtDeltaPct(npQ)}</td>
+        <td class="mono">${fmtDeltaPct(npY)}</td>
+        <td class="mono">${eps!=null?'₹'+eps.toFixed(2):'—'}</td>
+        <td class="mono">${fmtDeltaPct(epsQ)}</td>
+        <td class="mono">${s.sh?fmtSHCell(s.sh.prom, s.sh.promQ):'—'}</td>
+        <td class="mono">${s.sh?fmtSHCell(s.sh.fii, s.sh.fiiQ):'—'}</td>
+        <td class="mono">${s.sh?fmtSHCell(s.sh.dii, s.sh.diiQ):'—'}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+  tbl.querySelectorAll('[data-open]').forEach(tr => tr.onclick = () => openReportModal(tr.dataset.open));
+}
+
+function renderUpcomingResults(){
+  const today = istTodayStr();
+  const tom = addDaysISO(today, 1);
+  const d7 = addDaysISO(today, 7);
+  const d30 = addDaysISO(today, 30);
+
+  const bySym = new Map(baseStocks().map(s => [s.symbol, s]));
+  const allValid = RES_UPCOMING
+    .filter(u => u.d >= today && u.d <= d30 && bySym.has(u.s))
+    .map(u => ({...u, stock: bySym.get(u.s), diff: daysBetween(today, u.d)}));
+
+  const ranges = [
+    ['today', 'Today', allValid.filter(x => x.d === today).length],
+    ['tomorrow', 'Tomorrow', allValid.filter(x => x.d === tom).length],
+    ['7d', 'Next 7 Days', allValid.filter(x => x.d <= d7).length],
+    ['30d', 'Up to 1 Month', allValid.length]
+  ];
+  const bar = document.getElementById('resUpBar');
+  bar.innerHTML = ranges.map(([id, lbl, cnt]) =>
+    `<button class="chip ${STATE.resUpRange===id?'active':''}" data-ur="${id}">${lbl} <span class="cnt">${cnt}</span></button>`
+  ).join('');
+  bar.querySelectorAll('[data-ur]').forEach(b => b.onclick = () => { STATE.resUpRange = b.dataset.ur; renderUpcomingResults(); });
+
+  let rows = allValid;
+  if(STATE.resUpRange === 'today') rows = rows.filter(x => x.d === today);
+  else if(STATE.resUpRange === 'tomorrow') rows = rows.filter(x => x.d === tom);
+  else if(STATE.resUpRange === '7d') rows = rows.filter(x => x.d <= d7);
+
+  document.getElementById('resUpCount').innerHTML = `<span>Upcoming Results Calendar</span><span class="mono" style="color:var(--muted);text-transform:none">${rows.length} scheduled</span>`;
+  const tbl = document.getElementById('resUpTable');
+  if(!RES_UPCOMING.length){
+    tbl.innerHTML = `<div class="empty">No upcoming results calendar data yet.<br>Run the <strong>Fetch Financial Results &amp; Calendar</strong> GitHub Action to pull NSE upcoming result dates.</div>`;
+    return;
+  }
+  if(!rows.length){
+    tbl.innerHTML = `<div class="empty">No upcoming results scheduled in this window for your current watchlist / filters.</div>`;
+    return;
+  }
+  tbl.innerHTML = `<table>
+    <thead><tr><th>Date</th><th>When</th><th>Symbol</th><th>Company</th><th>Close</th><th>1D%</th><th>Mkt Cap</th><th>Prom</th><th>FII</th><th>DII</th><th>Purpose</th></tr></thead>
+    <tbody>${rows.map(u => {
+      const s = u.stock;
+      const badge = u.diff === 0 ? '<span class="badge b-valid">TODAY</span>'
+        : (u.diff === 1 ? '<span class="badge b-watch">TOMORROW</span>'
+        : `<span class="badge b-info">in ${u.diff}d</span>`);
+      return `<tr style="cursor:pointer" data-open="${s.symbol}">
+        <td class="mono"><strong>${u.d}</strong></td>
+        <td>${badge}</td>
+        <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${symTools(s.symbol)}</td>
+        <td style="max-width:170px;overflow:hidden;text-overflow:ellipsis">${s.name}</td>
+        <td class="mono">${fmtP(s.lastClose)}</td>
+        <td class="mono ${s.chg1d>=0?'pos':'neg'}">${fmtPct(s.chg1d)}</td>
+        <td class="mono">${fmtMC(s.mc)}</td>
+        <td class="mono">${s.sh?fmtSHCell(s.sh.prom, s.sh.promQ):'—'}</td>
+        <td class="mono">${s.sh?fmtSHCell(s.sh.fii, s.sh.fiiQ):'—'}</td>
+        <td class="mono">${s.sh?fmtSHCell(s.sh.dii, s.sh.diiQ):'—'}</td>
+        <td style="color:var(--muted)">${u.p || 'Financial Results'}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+  tbl.querySelectorAll('[data-open]').forEach(tr => tr.onclick = () => openReportModal(tr.dataset.open));
+}
+
+function renderResultsTab(){
+  const isUp = STATE.resSub === 'upcoming';
+  document.getElementById('resAnnWrap').style.display = isUp ? 'none' : 'block';
+  document.getElementById('resUpWrap').style.display = isUp ? 'block' : 'none';
+  document.getElementById('resPeriodSeg').style.display = isUp ? 'none' : 'inline-flex';
+  document.getElementById('resAnnSortWrap').style.display = isUp ? 'none' : 'flex';
+  if(isUp){
+    renderUpcomingResults();
+  } else {
+    renderResFilterPanel();
+    renderResultsAnnouncedTable();
+  }
+}
+
+document.querySelectorAll('#resSubSeg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#resSubSeg button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); STATE.resSub = b.dataset.rsub; renderResultsTab();
+});
+document.querySelectorAll('#resPeriodSeg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#resPeriodSeg button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); STATE.resPeriod = b.dataset.rp; renderResultsTab();
+});
+document.getElementById('resSortSel').onchange = e => { STATE.resSort = e.target.value; renderResultsAnnouncedTable(); };
+
 loadIndustryMap();
+loadResultsMap();
 loadShareholdingMap();
 initData(false);
 </script>
