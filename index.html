@@ -141,21 +141,32 @@ button{cursor:pointer;border:none;background:none}
 .fab-top{position:fixed;right:14px;bottom:18px;z-index:65;width:36px;height:36px;border-radius:999px;background:rgba(15,22,38,.92);border:1px solid var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translateY(10px) scale(.92);transition:opacity .2s,transform .2s,background .15s}
 .fab-top.show{opacity:.92;pointer-events:auto;transform:translateY(0) scale(1)}
 .fab-top:hover{background:var(--grad);border-color:transparent}
-/* Modern Result Card */
-.res-card-tbl{width:100%;overflow-x:auto;border-top:1px solid var(--border)}
-.res-card-tbl table{width:100%;border-collapse:collapse;font-size:11.5px}
-.res-card-tbl th,.res-card-tbl td{padding:6px 8px;border-bottom:1px solid rgba(36,49,71,.55);text-align:right;white-space:nowrap}
-.res-card-tbl th:first-child,.res-card-tbl td:first-child{text-align:left;color:var(--muted);font-weight:700}
-.res-card-tbl th{background:rgba(11,16,28,.85);font-size:10px;color:var(--dim);letter-spacing:.04em}
+/* Bright Modern Result Card */
+.card[data-rcard]{background:linear-gradient(165deg,rgba(30,41,82,.78) 0%,rgba(17,24,46,.97) 58%,rgba(15,23,42,.99) 100%);border:1px solid rgba(139,92,246,.38);box-shadow:0 8px 28px rgba(15,23,42,.55),0 0 0 1px rgba(255,255,255,.03) inset}
+.card[data-rcard] .sym{color:#fff;font-size:16px;text-shadow:0 0 14px rgba(167,139,250,.35)}
+.card[data-rcard] .sub-name{color:#cbd5e1}
+.card[data-rcard] .price{color:#f8fafc}
+.card[data-rcard] .card-sw-bar{background:rgba(15,23,42,.85);border-top:1px solid rgba(139,92,246,.22)}
+.res-card-tbl{width:100%;overflow-x:auto;border-top:1px solid rgba(139,92,246,.22);background:rgba(11,17,32,.65)}
+.res-card-tbl table{width:100%;border-collapse:collapse;font-size:12px}
+.res-card-tbl th,.res-card-tbl td{padding:7px 9px;border-bottom:1px solid rgba(51,65,85,.5);text-align:right;white-space:nowrap;color:#f8fafc;font-weight:700}
+.res-card-tbl th:first-child,.res-card-tbl td:first-child{text-align:left;color:#c4b5fd;font-weight:800;letter-spacing:.01em}
+.res-card-tbl th{background:linear-gradient(90deg,rgba(139,92,246,.16),rgba(34,211,238,.10));font-size:10.5px;color:#e2e8f0;letter-spacing:.04em;text-transform:uppercase}
+.res-card-tbl tr:hover td{background:rgba(139,92,246,.08)}
 .res-card-tbl tr:last-child td{border-bottom:none}
-.res-card-tbl .rc-x{display:none}
+.res-card-tbl .rc-x{display:none;color:#cbd5e1;font-weight:600}
 .card.res-exp .res-card-tbl .rc-x{display:table-cell}
 @media(min-width:768px){.card.res-exp{grid-column:span 2}}
-.res-exp-btn{padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--muted);transition:.12s}
-.res-exp-btn:hover,.card.res-exp .res-exp-btn{border-color:var(--accent);color:#ddd6fe;background:var(--accent-bg)}
-.saved-cf-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 8px;padding:6px 8px;background:rgba(11,16,28,.55);border:1px solid var(--border);border-radius:9px}
-.saved-cf-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--surface2);border:1px solid var(--border2);color:var(--text);cursor:pointer}
+.card[data-rcard] .sh-strip{background:rgba(51,65,85,.6)}
+.card[data-rcard] .sh-cell{background:rgba(15,23,42,.88)}
+.card[data-rcard] .sh-cell .m-lbl{color:#94a3b8}
+.card[data-rcard] .sh-cell .m-val{color:#f1f5f9}
+.res-exp-btn{padding:3px 9px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.45);color:#7dd3fc;transition:.12s}
+.res-exp-btn:hover,.card.res-exp .res-exp-btn{border-color:#a78bfa;color:#fff;background:var(--grad)}
+.saved-cf-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 10px;padding:7px 9px;background:rgba(11,16,28,.65);border:1px solid var(--border);border-radius:9px}
+.saved-cf-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--surface2);border:1px solid var(--border2);color:var(--text);cursor:pointer;transition:.12s}
 .saved-cf-chip:hover{border-color:var(--accent);color:#ddd6fe}
+.saved-cf-chip.active{background:var(--accent-bg);border-color:var(--accent);color:#e9d5ff}
 .saved-cf-del{color:var(--dim);font-size:11px;padding:0 2px;margin-left:2px}
 .saved-cf-del:hover{color:var(--red)}
 
@@ -387,6 +398,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
     </div>
     <div class="tb-group">
       <button id="haBtn" class="tbtn">HA</button>
+      <button id="areaBtn" class="tbtn">Area</button>
       <button id="emaBtn" class="tbtn active">EMAs</button>
       <button id="lvlBtn" class="tbtn active">Pivot</button>
       <button id="volBtn" class="tbtn active">Vol</button>
@@ -693,6 +705,7 @@ const STATE = {
   resUpRange: '30d',
   resF: {datePreset:'all', dateFrom:'', dateTo:'', mcMin:'', promMin:'', fiiMin:'', diiMin:'', sChgMin:'', npChgMin:'', epsChgMin:'', chgBasis:'qoq'},
   ha: false,
+  area: false,
   showEma: true,
   showLvl: true,
   showVol: true,
@@ -704,6 +717,7 @@ const STATE = {
   retSetup: 'any',
   cf: loadCF(),
   savedCf: loadSavedCF(),
+  activeSavedCfId: null,
   cfOpen: false,
   retFilterOpen: true,
   resFilterOpen: false,
@@ -938,6 +952,15 @@ const CHART_PATTERNS = [
     {id:'ib2_w',      label:'2 Inside Bars - weekly'},
     {id:'ib2_m',      label:'2 Inside Bars - monthly'},
     {id:'ib2_m_form', label:'2 Inside Bars - monthly, forming'}
+  ]},
+  {cat:'CANDLESTICK', items:[
+    {id:'cs_morning_star', label:'Morning Star'},
+    {id:'cs_shooting_star', label:'Shooting Star', bear:true},
+    {id:'cs_bull_engulf',  label:'Bullish Engulfing'},
+    {id:'cs_dragonfly',    label:'Dragonfly Bullish'},
+    {id:'cs_bull_harami',  label:'Bullish Harami'},
+    {id:'cs_bear_harami',  label:'Bearish Harami', bear:true},
+    {id:'cs_piercing',     label:'Piercing Line Bullish'}
   ]}
 ];
 const CHART_PAT_MAP = {};
@@ -1937,6 +1960,50 @@ function evaluateStock(stock, niftyMap, marketRegime){
       if(m0[2] <= m1[2] && m0[3] >= m1[3] && m1[2] <= m2[2] && m1[3] >= m2[3]) hits.push('ib2_m_form');
     }
 
+
+    // --- CANDLESTICK PATTERNS (7 patterns on latest completed bars) ---
+    if(n >= 4){
+      const b0 = bars[n-1], b1 = bars[n-2], b2 = bars[n-3];
+      const o0 = b0[1], h0 = b0[2], l0 = b0[3], c0 = b0[4];
+      const o1 = b1[1], h1 = b1[2], l1 = b1[3], c1 = b1[4];
+      const o2 = b2[1], h2 = b2[2], l2 = b2[3], c2 = b2[4];
+      const r0 = h0 - l0, r1 = h1 - l1, r2 = h2 - l2;
+      const body0 = Math.abs(c0 - o0), body1 = Math.abs(c1 - o1), body2 = Math.abs(c2 - o2);
+      const uw0 = h0 - Math.max(o0, c0), lw0 = Math.min(o0, c0) - l0;
+      const bull0 = c0 > o0, bear0 = c0 < o0;
+      const bull1 = c1 > o1, bear1 = c1 < o1;
+      const bear2 = c2 < o2;
+
+      // Morning Star: bearish b2, small-body b1, strong bullish b0 closing above midpoint of b2
+      if(r2 > 0 && r0 > 0 && bear2 && body2 >= r2 * 0.45 && body1 <= Math.max(r1, r2) * 0.35 && bull0 && body0 >= r0 * 0.45 && c0 > (o2 + c2) / 2){
+        hits.push('cs_morning_star');
+      }
+      // Shooting Star: small body near low, long upper wick >= 2x body, tiny lower wick
+      if(r0 > 0 && r0 >= avgRng14 * 0.6 && body0 <= r0 * 0.3 && uw0 >= Math.max(body0 * 2, r0 * 0.55) && lw0 <= r0 * 0.15){
+        hits.push('cs_shooting_star');
+      }
+      // Bullish Engulfing: bearish b1 followed by bullish b0 engulfing b1 body
+      if(bear1 && bull0 && body1 > 0 && o0 <= c1 && c0 >= o1 && body0 > body1){
+        hits.push('cs_bull_engulf');
+      }
+      // Dragonfly Bullish: tiny body at top, long lower wick >= 60% of range, tiny upper wick
+      if(r0 > 0 && r0 >= avgRng14 * 0.5 && body0 <= r0 * 0.2 && lw0 >= r0 * 0.6 && uw0 <= r0 * 0.15){
+        hits.push('cs_dragonfly');
+      }
+      // Bullish Harami: large bearish b1 followed by small bullish b0 inside b1 body
+      if(bear1 && bull0 && r1 > 0 && body1 >= r1 * 0.45 && o0 >= c1 && c0 <= o1 && body0 < body1 * 0.65){
+        hits.push('cs_bull_harami');
+      }
+      // Bearish Harami: large bullish b1 followed by small bearish b0 inside b1 body
+      if(bull1 && bear0 && r1 > 0 && body1 >= r1 * 0.45 && o0 <= c1 && c0 >= o1 && body0 < body1 * 0.65){
+        hits.push('cs_bear_harami');
+      }
+      // Piercing Line Bullish: bearish b1, b0 opens below b1 close/low and closes above b1 midpoint (below b1 open)
+      if(bear1 && bull0 && r1 > 0 && body1 >= r1 * 0.45 && o0 < c1 && c0 > (o1 + c1) / 2 && c0 < o1){
+        hits.push('cs_piercing');
+      }
+    }
+
     return hits;
   }
   const patterns = evalChartPatterns();
@@ -2161,6 +2228,7 @@ const CF_FIELDS = [
   {id:'listDate', label:'Listing Date',            type:'date', get:s=>s.listDateEff},
   {id:'listMonths', label:'Listing Age (months)',  get:s=>s.listMonths},
   {id:'priceEma', label:'Price vs Custom EMA',     type:'priceEma'},
+  {id:'emaDist',  label:'% Dist from Custom EMA',  type:'emaDist'},
   {id:'emaCross', label:'Custom EMA Cross',        type:'emaCross'},
   {id:'rs',      label:'RS Score (1\u201399)',    get:s=>s.rs},
   {id:'rvol',    label:'RVOL (x)',               get:s=>s.rvol},
@@ -2212,7 +2280,7 @@ function saveSavedCF(silent=false){
 function computeCfAvail(){
   STATE.cfAvail = {};
   for(const f of CF_FIELDS){
-    if(f.type === 'priceEma' || f.type === 'emaCross'){ STATE.cfAvail[f.id] = STATE.stocks.length > 0; }
+    if(f.type === 'priceEma' || f.type === 'emaDist' || f.type === 'emaCross'){ STATE.cfAvail[f.id] = STATE.stocks.length > 0; }
     else if(f.type === 'date'){ STATE.cfAvail[f.id] = STATE.stocks.some(s => !!f.get(s)); }
     else { STATE.cfAvail[f.id] = STATE.stocks.some(s => { const v = f.get(s); return v != null && !isNaN(v); }); }
   }
@@ -2226,6 +2294,7 @@ function cfNum(v){ return v !== '' && v != null && !isNaN(+v); }
 function cfRuleOk(r){
   if(r.f === 'listDate' || r.f === 'resDate') return !!r.v && (r.op !== 'between' || !!r.v2);
   if(r.f === 'priceEma') return cfNum(r.v) && +r.v >= 2;
+  if(r.f === 'emaDist') return cfNum(r.p) && +r.p >= 2 && cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2));
   if(r.f === 'emaCross') return cfNum(r.v) && cfNum(r.v2) && +r.v >= 2 && +r.v2 >= 2;
   return cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2));
 }
@@ -2252,6 +2321,20 @@ function passCF(s){
       if(isNaN(e)) return false;
       if(r.op === 'below'){ if(!(s.lastClose < e)) return false; }
       else { if(!(s.lastClose > e)) return false; }
+      continue;
+    }
+    if(f.type === 'emaDist'){
+      const p = +r.p, n = s.bars.length;
+      if(n < p) return false;
+      const e = getStockEMA(s, p)[n-1];
+      if(isNaN(e) || e <= 0) return false;
+      const dist = ((s.lastClose - e) / e) * 100;
+      const a = +r.v;
+      if(r.op === '>'  && !(dist >  a)) return false;
+      if(r.op === '>=' && !(dist >= a)) return false;
+      if(r.op === '<'  && !(dist <  a)) return false;
+      if(r.op === '<=' && !(dist <= a)) return false;
+      if(r.op === 'between' && !(dist >= a && dist <= +r.v2)) return false;
       continue;
     }
     if(f.type === 'emaCross'){
@@ -2290,15 +2373,11 @@ function renderCFPanel(){
   el.style.display = STATE.cfOpen ? 'block' : 'none';
   if(!STATE.cfOpen) return;
   const ops = [['>','&gt;'],['>=','&ge;'],['<','&lt;'],['<=','&le;'],['between','between']];
-  const dateOps = [['>=','Listed after (≥)'],['<=','Listed before (≤)'],['between','Listed between']];
+  const dateOps = [['>=','After (≥)'],['<=','Before (≤)'],['between','Between']];
   const pEmaOps = [['above','Price > EMA'],['below','Price < EMA']];
   const crossOps = [['cross_up','crossed above'],['cross_dn','crossed below'],['above','is above'],['below','is below']];
-  const presets = [
-    ['mc','>=',500,'Mcap \u2265 500 Cr'],['rs','>',70,'RS > 70'],['rs','>=',90,'RS \u2265 90'],['rvol','>=',1.5,'RVOL \u2265 1.5x'],
-    ['listMonths','<=',12,'Listed \u2264 12M'],['priceEma','above',20,'Price > 20 EMA'],['emaCross','cross_up',10,'10\u00d7200 EMA Cross',200,5],['emaCross','cross_up',50,'50\u00d7200 EMA Cross',200,5],
-    ['baseWeeks','>=',2,'Base \u2265 2w'],['baseDepth','<=',20,'Depth \u2264 20%'],['offHigh','<=',15,'Within 15% of high'],['price','>=',50,'Price \u2265 50'],
-    ['inst','>=',20,'FII+DII \u2265 20%'],['instQ','>',0,'FII+DII QoQ > 0']
-  ];
+  const activeSaved = STATE.activeSavedCfId ? STATE.savedCf.find(x => x.id === STATE.activeSavedCfId) : null;
+
   const rowHTML = (r, i) => {
     const fSel = `<select class="cf-f">${CF_FIELDS.map(f=>`<option value="${f.id}" ${r.f===f.id?'selected':''}>${f.label}</option>`).join('')}</select>`;
     if(r.f === 'listDate' || r.f === 'resDate'){
@@ -2306,14 +2385,24 @@ function renderCFPanel(){
         <select class="cf-op">${dateOps.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
         <input type="date" class="cf-v" value="${r.v ?? ''}">
         ${r.op==='between' ? `<span style="font-size:12px;color:var(--muted)">to</span><input type="date" class="cf-v2" value="${r.v2 ?? ''}">` : ''}
-        <button class="btn-sm cf-del">\u2715</button></div>`;
+        <button class="btn-sm cf-del">✕</button></div>`;
     }
     if(r.f === 'priceEma'){
       return `<div class="rule-row" data-i="${i}">${fSel}
         <select class="cf-op">${pEmaOps.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
         <span style="font-size:12px;color:var(--muted)">EMA</span>
         <input type="number" min="2" max="500" class="cf-v" value="${r.v ?? 20}" style="width:72px" placeholder="20">
-        <button class="btn-sm cf-del">\u2715</button></div>`;
+        <button class="btn-sm cf-del">✕</button></div>`;
+    }
+    if(r.f === 'emaDist'){
+      return `<div class="rule-row" data-i="${i}">${fSel}
+        <span style="font-size:12px;color:var(--muted)">EMA</span>
+        <input type="number" min="2" max="500" class="cf-p" value="${r.p ?? 20}" style="width:66px" placeholder="20">
+        <select class="cf-op">${ops.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
+        <input type="number" step="any" class="cf-v" value="${r.v ?? ''}" style="width:72px" placeholder="%">
+        ${r.op==='between' ? `<span style="font-size:12px;color:var(--muted)">to</span><input type="number" step="any" class="cf-v2" value="${r.v2 ?? ''}" style="width:72px" placeholder="%">` : ''}
+        <span style="font-size:12px;color:var(--muted)">%</span>
+        <button class="btn-sm cf-del">✕</button></div>`;
     }
     if(r.f === 'emaCross'){
       const isCross = r.op === 'cross_up' || r.op === 'cross_dn' || !r.op;
@@ -2324,39 +2413,42 @@ function renderCFPanel(){
         <span style="font-size:12px;color:var(--muted)">EMA</span>
         <input type="number" min="2" max="500" class="cf-v2" value="${r.v2 ?? 200}" style="width:66px" placeholder="200">
         ${isCross ? `<span style="font-size:12px;color:var(--muted)">in last</span><input type="number" min="1" max="60" class="cf-lb" value="${r.lb ?? 5}" style="width:54px"><span style="font-size:12px;color:var(--muted)">d</span>` : ''}
-        <button class="btn-sm cf-del">\u2715</button></div>`;
+        <button class="btn-sm cf-del">✕</button></div>`;
     }
     return `<div class="rule-row" data-i="${i}">${fSel}
       <select class="cf-op">${ops.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
       <input type="number" step="any" class="cf-v" value="${r.v ?? ''}" style="width:90px">
       ${r.op==='between' ? `<span style="font-size:12px;color:var(--muted)">and</span><input type="number" step="any" class="cf-v2" value="${r.v2 ?? ''}" style="width:90px">` : ''}
-      <button class="btn-sm cf-del">\u2715</button></div>`;
+      <button class="btn-sm cf-del">✕</button></div>`;
   };
+
   el.innerHTML = `
     <div class="sec-title" style="margin:0 0 8px">
-      <span>Custom Filters (all must match)</span>
-      <div style="display:flex;gap:6px">
-        <button class="btn-sm" id="cfSaveBtn">💾 Save</button>
-        <button class="btn-sm" id="cfClear">Clear all</button>
+      <span>Custom Filters${activeSaved ? ` · Editing: ${activeSaved.name}` : ''}</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn-sm" id="cfNewSetBtn">+ New Set</button>
+        <button class="btn-sm" id="cfSaveBtn">💾 ${activeSaved ? 'Update' : 'Save'}</button>
+        <button class="btn-sm" id="cfClear">Clear</button>
       </div>
     </div>
     ${STATE.savedCf.length ? `<div class="saved-cf-bar">
-      <span style="font-size:10.5px;color:var(--dim);font-weight:700;text-transform:uppercase">Saved:</span>
-      ${STATE.savedCf.map(sf => `<span class="saved-cf-chip" data-load-cf="${sf.id}">${sf.name} <small style="color:var(--dim)">(${sf.rules.length})</small><button type="button" class="saved-cf-del" data-del-cf="${sf.id}" title="Delete">✕</button></span>`).join('')}
+      <span style="font-size:10.5px;color:var(--dim);font-weight:700;text-transform:uppercase">Saved Sets:</span>
+      ${STATE.savedCf.map(sf => `<span class="saved-cf-chip ${STATE.activeSavedCfId===sf.id?'active':''}" data-load-cf="${sf.id}">${sf.name} <small style="color:var(--dim)">(${sf.rules.length})</small><button type="button" class="saved-cf-del" data-del-cf="${sf.id}" title="Delete">✕</button></span>`).join('')}
     </div>` : ''}
-    <div class="preset-row">${presets.map((p,i)=>`<button class="chip" data-pi="${i}">+ ${p[3]}</button>`).join('')}</div>
-    ${STATE.cf.length ? STATE.cf.map(rowHTML).join('') : `<div style="font-size:12px;color:var(--dim);margin-bottom:8px">No filters yet \u2014 tap a preset or add your own.</div>`}
+    ${STATE.cf.length ? STATE.cf.map(rowHTML).join('') : `<div style="font-size:12px;color:var(--dim);margin-bottom:8px">No filters yet — click <strong>+ Add filter</strong> to build a set.</div>`}
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px">
       <button class="btn-sm" id="cfAdd">+ Add filter</button>
       <button class="btn-sm primary" id="cfApplyBtn">Apply &amp; Show Results</button>
     </div>
-    ${cfNotes()}<div style="font-size:11px;color:var(--dim);margin-top:8px">Applies to Patterns, Returns, Sectors and Results. RS Score = 1\u201399 percentile of weighted 3/6/9/12-month return across loaded NSE stocks.</div>`;
+    ${cfNotes()}<div style="font-size:11px;color:var(--dim);margin-top:8px">Applies to Patterns, Returns, Sectors and Results. RS Score = 1–99 percentile of weighted 3/6/9/12-month return across loaded NSE stocks.</div>`;
+
   el.querySelectorAll('.rule-row').forEach(row => {
     const i = +row.dataset.i, r = STATE.cf[i];
     row.querySelector('.cf-f').onchange = e => {
       const nf = e.target.value; r.f = nf;
       if(nf === 'listDate' || nf === 'resDate'){ r.op = '>='; r.v = ''; r.v2 = ''; }
       else if(nf === 'priceEma'){ r.op = 'above'; r.v = 20; r.v2 = ''; }
+      else if(nf === 'emaDist'){ r.op = 'between'; r.p = 20; r.v = -2; r.v2 = 5; }
       else if(nf === 'emaCross'){ r.op = 'cross_up'; r.v = 10; r.v2 = 200; r.lb = 5; }
       else { if(!['>','>=','<','<=','between'].includes(r.op)) r.op = '>='; }
       saveCF(); renderCFPanel();
@@ -2365,38 +2457,54 @@ function renderCFPanel(){
     row.querySelector('.cf-v').oninput = e => { r.v = e.target.value; saveCF(); };
     const v2 = row.querySelector('.cf-v2'); if(v2) v2.oninput = e => { r.v2 = e.target.value; saveCF(); };
     const lb = row.querySelector('.cf-lb'); if(lb) lb.oninput = e => { r.lb = e.target.value; saveCF(); };
+    const ep = row.querySelector('.cf-p'); if(ep) ep.oninput = e => { r.p = e.target.value; saveCF(); };
     row.querySelector('.cf-del').onclick = ()=>{ STATE.cf.splice(i,1); saveCF(); renderCFPanel(); };
   });
-  el.querySelectorAll('[data-pi]').forEach(b => b.onclick = ()=>{
-    const p = presets[+b.dataset.pi];
-    STATE.cf.push({f:p[0], op:p[1], v:p[2], v2:p[4] ?? '', lb:p[5] ?? 5});
-    saveCF(); renderCFPanel();
-  });
+
   el.querySelectorAll('[data-load-cf]').forEach(ch => ch.onclick = e => {
     if(e.target.dataset.delCf) return;
     const sf = STATE.savedCf.find(x => x.id === ch.dataset.loadCf);
     if(!sf) return;
+    STATE.activeSavedCfId = sf.id;
     STATE.cf = JSON.parse(JSON.stringify(sf.rules));
-    saveCF(); STATE.cfOpen = false; STATE.shownCount = 20; renderCFPanel(); renderAll();
-    toast('Applied filter: ' + sf.name);
+    saveCF(); renderCFPanel();
+    toast('Loaded "' + sf.name + '" — edit or click Apply');
   });
   el.querySelectorAll('[data-del-cf]').forEach(b => b.onclick = e => {
     e.stopPropagation();
-    STATE.savedCf = STATE.savedCf.filter(x => x.id !== b.dataset.delCf);
+    const id = b.dataset.delCf;
+    STATE.savedCf = STATE.savedCf.filter(x => x.id !== id);
+    if(STATE.activeSavedCfId === id) STATE.activeSavedCfId = null;
     saveSavedCF(); renderCFPanel();
     toast('Deleted saved filter');
   });
+  document.getElementById('cfNewSetBtn').onclick = () => {
+    STATE.activeSavedCfId = null;
+    STATE.cf = [{f:'rs', op:'>=', v:'', v2:''}];
+    saveCF(); renderCFPanel();
+  };
   document.getElementById('cfSaveBtn').onclick = () => {
     const valid = STATE.cf.filter(cfRuleOk);
-    if(!valid.length){ toast('Add at least one valid filter rule first'); return; }
-    const name = prompt('Save custom filter as:');
-    if(!name || !name.trim()) return;
-    STATE.savedCf.push({id:'scf_' + Date.now(), name:name.trim(), rules:JSON.parse(JSON.stringify(valid))});
-    saveSavedCF(); renderCFPanel();
-    toast('Saved filter: ' + name.trim());
+    if(!valid.length){ toast('Add at least one complete filter rule first'); return; }
+    if(activeSaved){
+      const newName = prompt('Update filter set name:', activeSaved.name);
+      if(newName === null) return;
+      activeSaved.name = newName.trim() || activeSaved.name;
+      activeSaved.rules = JSON.parse(JSON.stringify(valid));
+      saveSavedCF(); renderCFPanel();
+      toast('Updated filter: ' + activeSaved.name);
+    } else {
+      const name = prompt('Save custom filter set as:');
+      if(!name || !name.trim()) return;
+      const item = {id:'scf_' + Date.now(), name:name.trim(), rules:JSON.parse(JSON.stringify(valid))};
+      STATE.savedCf.push(item);
+      STATE.activeSavedCfId = item.id;
+      saveSavedCF(); renderCFPanel();
+      toast('Saved filter: ' + item.name);
+    }
   };
   document.getElementById('cfAdd').onclick = ()=>{ STATE.cf.push({f:'rs', op:'>=', v:'', v2:''}); saveCF(); renderCFPanel(); };
-  document.getElementById('cfClear').onclick = ()=>{ STATE.cf = []; saveCF(); STATE.shownCount = 20; renderCFPanel(); renderAll(); };
+  document.getElementById('cfClear').onclick = ()=>{ STATE.cf = []; STATE.activeSavedCfId = null; saveCF(); STATE.shownCount = 20; renderCFPanel(); renderAll(); };
   document.getElementById('cfApplyBtn').onclick = ()=>{ saveCF(); STATE.cfOpen = false; STATE.shownCount = 20; renderCFPanel(); renderAll(); };
 }
 
@@ -2814,20 +2922,44 @@ function drawChart(canvas, stock, opts={}){
     ctx.restore();
   }
 
-  // Candles
-  for(let i=0;i<vis.length;i++){
-    const b = vis[i];
-    const x = xOf(i);
-    const up = b[4] >= b[1];
-    ctx.strokeStyle = up ? '#10b981' : '#f43f5e';
-    ctx.fillStyle = up ? '#10b981' : '#f43f5e';
-    ctx.lineWidth = 1;
+  // Area chart or Candles
+  if(STATE.area){
+    const baseLineY = padT + plotH;
+    const isUp = vis[vis.length-1][4] >= vis[0][4];
+    const lineCol = isUp ? '#22d3ee' : '#f43f5e';
+    const grad = ctx.createLinearGradient(0, padT, 0, baseLineY);
+    grad.addColorStop(0, isUp ? 'rgba(34,211,238,.36)' : 'rgba(244,63,94,.34)');
+    grad.addColorStop(1, 'rgba(13,19,32,0)');
     ctx.beginPath();
-    ctx.moveTo(x, yOf(b[2]));
-    ctx.lineTo(x, yOf(b[3]));
+    ctx.moveTo(xOf(0), baseLineY);
+    for(let i=0;i<vis.length;i++) ctx.lineTo(xOf(i), yOf(vis[i][4]));
+    ctx.lineTo(xOf(vis.length-1), baseLineY);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.beginPath();
+    for(let i=0;i<vis.length;i++){
+      const x = xOf(i), y = yOf(vis[i][4]);
+      if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
-    const y1 = yOf(b[1]), y2 = yOf(b[4]);
-    ctx.fillRect(x - cw/2, Math.min(y1,y2), cw, Math.max(1.2, Math.abs(y2-y1)));
+  } else {
+    for(let i=0;i<vis.length;i++){
+      const b = vis[i];
+      const x = xOf(i);
+      const up = b[4] >= b[1];
+      ctx.strokeStyle = up ? '#10b981' : '#f43f5e';
+      ctx.fillStyle = up ? '#10b981' : '#f43f5e';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, yOf(b[2]));
+      ctx.lineTo(x, yOf(b[3]));
+      ctx.stroke();
+      const y1 = yOf(b[1]), y2 = yOf(b[4]);
+      ctx.fillRect(x - cw/2, Math.min(y1,y2), cw, Math.max(1.2, Math.abs(y2-y1)));
+    }
   }
 
   // EMAs
@@ -2898,7 +3030,7 @@ function renderWatchlistBar(){
   }
   html += `<button class="chip chip-add" id="manageWlBtn">+ Watchlists</button>`;
   html += `<button class="chip" id="exportBtn"></button>`;
-  html += `<button class="chip ${STATE.patSel.size?'active':''}" id="patBtn">◫ Chart Patterns${STATE.patSel.size?` <span class="cnt">${STATE.patSel.size}</span>`:''}</button>`;
+  html += `<button class="chip ${STATE.patSel.size?'active':''}" id="patBtn">◫ Patterns & Candles${STATE.patSel.size?` <span class="cnt">${STATE.patSel.size}</span>`:''}</button>`;
   html += `<button class="chip ${activeCfCount()?'active':''}" id="cfBtn">⚙ Filters${activeCfCount()?` <span class="cnt">${activeCfCount()}</span>`:''}</button>`;
   bar.innerHTML = html;
   bar.querySelectorAll('[data-wl]').forEach(b => b.onclick = ()=>{
@@ -3852,7 +3984,16 @@ document.querySelectorAll('#rangeSeg button').forEach(b => b.onclick = ()=>{
   for(const k in STATE.chartOverrides) delete STATE.chartOverrides[k].range;
   renderAll();
 });
-document.getElementById('haBtn').onclick = e => { STATE.ha = !STATE.ha; e.target.classList.toggle('active', STATE.ha); renderAll(); };
+document.getElementById('haBtn').onclick = e => {
+  STATE.ha = !STATE.ha;
+  if(STATE.ha){ STATE.area = false; document.getElementById('areaBtn').classList.remove('active'); }
+  e.target.classList.toggle('active', STATE.ha); renderAll();
+};
+document.getElementById('areaBtn').onclick = e => {
+  STATE.area = !STATE.area;
+  if(STATE.area){ STATE.ha = false; document.getElementById('haBtn').classList.remove('active'); }
+  e.target.classList.toggle('active', STATE.area); renderAll();
+};
 document.getElementById('emaBtn').onclick = e => { STATE.showEma = !STATE.showEma; e.target.classList.toggle('active', STATE.showEma); renderAll(); };
 document.getElementById('lvlBtn').onclick = e => { STATE.showLvl = !STATE.showLvl; e.target.classList.toggle('active', STATE.showLvl); renderAll(); };
 document.getElementById('volBtn').onclick = e => { STATE.showVol = !STATE.showVol; e.target.classList.toggle('active', STATE.showVol); renderAll(); };
@@ -4040,7 +4181,21 @@ function openSyncModal(){
   document.getElementById('ghSyncStatus').textContent = msg;
   document.getElementById('syncModal').classList.add('open');
 }
-document.getElementById('syncBtn').onclick = openSyncModal;
+document.getElementById('syncBtn').onclick = () => {
+  if(STATE.syncRemoteNewer && STATE.ghSync && STATE.ghSync.gistId){
+    document.getElementById('ghTokenInp').value = STATE.ghSync.token || '';
+    document.getElementById('ghGistInp').value = STATE.ghSync.gistId || '';
+    document.getElementById('ghPullBtn').click();
+    return;
+  }
+  if(STATE.syncDirty && STATE.ghSync && STATE.ghSync.token){
+    document.getElementById('ghTokenInp').value = STATE.ghSync.token || '';
+    document.getElementById('ghGistInp').value = STATE.ghSync.gistId || '';
+    document.getElementById('ghPushBtn').click();
+    return;
+  }
+  openSyncModal();
+};
 document.getElementById('closeSyncBtn').onclick = () => document.getElementById('syncModal').classList.remove('open');
 document.getElementById('syncModal').onclick = e => { if(e.target.id === 'syncModal') e.target.classList.remove('open'); };
 
@@ -4581,4 +4736,4 @@ loadShareholdingMap();
 initData(false);
 </script>
 </body>
-                              </html>
+</html>
