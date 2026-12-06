@@ -11,8 +11,9 @@ import requests
 EOD_PATH = os.path.join("data", "eod_data.json.gz")
 OUT_PATH = os.path.join("data", "shareholding.json")
 REFRESH_DAYS = 30        # Re-fetch a symbol only after 30 days
-MAX_PER_RUN = 350        # Caps requests per run to avoid rate limits
-DELAY_SEC = 1.2
+MAX_PER_RUN = 1000       # Larger batch per run to fill the full universe faster
+DELAY_SEC = 0.7          # Polite delay between requests (auto-backs off on 429)
+SAVE_EVERY = 100         # Periodic checkpoint save so progress is never lost
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -38,7 +39,7 @@ def fetch_symbol_sh(session, sym):
         try:
             r = session.get(url, headers=HEADERS, timeout=20)
             if r.status_code == 429:
-                time.sleep(15)
+                time.sleep(20)
                 r = session.get(url, headers=HEADERS, timeout=20)
             if r.status_code != 200:
                 continue
@@ -83,6 +84,18 @@ def fetch_symbol_sh(session, sym):
     return None
 
 
+def save_output(sh_map, ts_map):
+    os.makedirs("data", exist_ok=True)
+    payload = {
+        "updatedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "count": len(sh_map),
+        "map": sh_map,
+        "ts": ts_map,
+    }
+    with open(OUT_PATH, "w", encoding="utf-8") as f:
+        json.dump(payload, f, separators=(",", ":"))
+
+
 def main():
     if not os.path.exists(EOD_PATH):
         print(f"Missing {EOD_PATH}; run fetch_nse_eod.py first.")
@@ -90,7 +103,7 @@ def main():
 
     with gzip.open(EOD_PATH, "rt", encoding="utf-8") as f:
         eod = json.load(f)
-    symbols = [s["s"] for s in eod.get("stocks", [])]
+    stocks = eod.get("stocks", [])
 
     existing = {"map": {}, "ts": {}}
     if os.path.exists(OUT_PATH):
@@ -105,8 +118,24 @@ def main():
     now = time.time()
     cutoff = now - REFRESH_DAYS * 86400
 
-    todo = [s for s in symbols if ts_map.get(s, 0) < cutoff][:MAX_PER_RUN]
-    print(f"Total symbols: {len(symbols)} | Cached: {len(sh_map)} | Fetching this run: {len(todo)}")
+    # Priority order:
+    # 1. Watchlist symbols (w == 1) that are missing or stale
+    # 2. Never-fetched symbols, ordered by Market Cap descending
+    # 3. Stale cached symbols, ordered by oldest fetch timestamp first
+    due = [s for s in stocks if ts_map.get(s["s"], 0) < cutoff]
+    due.sort(
+        key=lambda s: (
+            0 if s.get("w") else 1,
+            0 if s["s"] not in sh_map else 1,
+            -(s.get("mc") or 0) if s["s"] not in sh_map else ts_map.get(s["s"], 0),
+        )
+    )
+    todo = [s["s"] for s in due[:MAX_PER_RUN]]
+    remaining = max(0, len(due) - len(todo))
+    print(
+        f"Total symbols: {len(stocks)} | Cached: {len(sh_map)} | "
+        f"Fetching this run: {len(todo)} | Remaining after run: {remaining}"
+    )
 
     session = requests.Session()
     updated = 0
@@ -116,19 +145,14 @@ def main():
             sh_map[sym] = res
             updated += 1
         ts_map[sym] = int(now)
+
         if idx % 25 == 0:
             print(f"Progress {idx}/{len(todo)} (updated {updated})")
+        if idx % SAVE_EVERY == 0:
+            save_output(sh_map, ts_map)
         time.sleep(DELAY_SEC)
 
-    os.makedirs("data", exist_ok=True)
-    payload = {
-        "updatedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "count": len(sh_map),
-        "map": sh_map,
-        "ts": ts_map,
-    }
-    with open(OUT_PATH, "w", encoding="utf-8") as f:
-        json.dump(payload, f, separators=(",", ":"))
+    save_output(sh_map, ts_map)
     print(f"Saved {len(sh_map)} shareholding records to {OUT_PATH}")
 
 
