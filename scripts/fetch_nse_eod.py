@@ -146,13 +146,12 @@ def fetch_nifty_index():
 
 
 SECTOR_URLS = [
-    "https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv",
-    "https://nsearchives.nseindia.com/content/indices/ind_niftymicrocap250_list.csv",
+    "https://nsearchives.nseindia.com/content/indices/ind_niftytotalmarket_list.csv",
 ]
 
 
 def get_sector_map():
-    """SYMBOL -> NSE industry/sector, from the official Nifty 500 + Microcap 250 constituent lists."""
+    """SYMBOL -> NSE industry/sector, from the official Nifty Total Market list."""
     out = {}
     for url in SECTOR_URLS:
         try:
