@@ -212,9 +212,13 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 .chip[data-setup]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#64748b);flex-shrink:0}
 .chip[data-setup="vcp"]{--c:#a78bfa;--cb:rgba(167,139,250,.16)}.chip[data-setup="mybo"]{--c:#34d399;--cb:rgba(52,211,153,.16)}
 .chip[data-setup="ipo"]{--c:#22d3ee;--cb:rgba(34,211,238,.16)}.chip[data-setup="coil"]{--c:#fbbf24;--cb:rgba(251,191,36,.16)}
-.chip[data-setup="swing"]{--c:#f472b6;--cb:rgba(244,114,182,.16)}.chip[data-setup="any"]{--c:#94a3b8;--cb:rgba(148,163,184,.16)}.chip[data-setup="all"]{--c:#60a5fa;--cb:rgba(96,165,250,.16)}
+.chip[data-setup="swing"]{--c:#f472b6;--cb:rgba(244,114,182,.16)}.chip[data-setup="emac"]{--c:#38bdf8;--cb:rgba(56,189,248,.16)}.chip[data-setup="any"]{--c:#94a3b8;--cb:rgba(148,163,184,.16)}.chip[data-setup="all"]{--c:#60a5fa;--cb:rgba(96,165,250,.16)}
 .chip[data-setup].active{border-color:var(--c);color:var(--c);background:var(--cb)}
-.chip[data-sub="ib"]{--c:#22d3ee}.chip[data-sub="doji"]{--c:#f472b6}
+.chip[data-sub="ib"]{--c:#22d3ee}.chip[data-sub="doji"]{--c:#f472b6}.chip[data-sub="4ema"]{--c:#10b981}.chip[data-sub="3ema"]{--c:#38bdf8}.chip[data-sub="2ema"]{--c:#f59e0b}
+.sync-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px}
+.sync-box label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.sync-box input,.sync-box textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 9px;font-size:12.5px;outline:none;margin-bottom:8px}
+.sync-box input:focus,.sync-box textarea:focus{border-color:var(--accent)}
 .chip[data-sub].active{border-color:var(--c,#a78bfa);color:var(--c,#ddd6fe)}
 .card{border-radius:16px;background:linear-gradient(180deg,rgba(29,41,68,.55),rgba(15,22,38,.96));box-shadow:0 6px 24px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s,border-color .15s}
 .card::before{content:"";height:3px;flex-shrink:0;background:linear-gradient(90deg,#334155,#475569)}
@@ -267,6 +271,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
     <div class="header-right">
       <span id="mktPill" class="pill mkt-up">NIFTY: UPTREND</span>
       <span id="statusPill" class="pill load">Loading…</span>
+      <button id="syncBtn" class="icon-btn" title="Backup, Restore & GitHub Sync">☁</button>
       <button id="alertBtn" class="icon-btn" title="Alerts" style="position:relative">🔔<span id="alertCnt" class="alert-cnt" style="display:none"></span></button>
       <button id="refreshBtn" class="icon-btn" title="Refresh EOD Data">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
@@ -471,6 +476,62 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   </div>
 </div>
 
+<!-- BACKUP / RESTORE & GITHUB SYNC MODAL -->
+<div id="syncModal" class="modal-bg">
+  <div class="modal wl-modal">
+    <div class="modal-head">
+      <strong>Backup, Restore &amp; GitHub Sync</strong>
+      <button id="closeSyncBtn" class="close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="sync-box">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px">Local Backup (JSON)</div>
+        <div class="ex-grid" style="margin-bottom:0">
+          <button class="btn-sm primary" id="dlBackupBtn">⬇ Download Backup</button>
+          <button class="btn-sm" id="ulBackupBtn">⬆ Restore File</button>
+        </div>
+        <input id="ulBackupFile" type="file" accept=".json,application/json" style="display:none">
+      </div>
+      <div class="sync-box">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px">GitHub Gist Sync</div>
+        <label for="ghTokenInp">GitHub Personal Access Token (gist scope)</label>
+        <input id="ghTokenInp" type="password" placeholder="ghp_... or github_pat_...">
+        <label for="ghGistInp">Gist ID (leave blank to auto-create private Gist)</label>
+        <input id="ghGistInp" type="text" placeholder="Auto-filled after first Push">
+        <div class="ex-grid" style="margin-bottom:6px">
+          <button class="btn-sm primary" id="ghPushBtn">☁ Push to GitHub</button>
+          <button class="btn-sm" id="ghPullBtn">⬇ Pull from GitHub</button>
+        </div>
+        <div id="ghSyncStatus" style="font-size:11px;color:var(--muted)"></div>
+      </div>
+      <div style="font-size:11px;color:var(--dim)">Includes: Watchlists, Custom Industries, Custom Filters, Marked stocks, Return rules &amp; Chart overrides.</div>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOM INDUSTRY MANAGER MODAL -->
+<div id="ciModal" class="modal-bg">
+  <div class="modal wl-modal">
+    <div class="modal-head">
+      <strong>Custom Industries</strong>
+      <button id="closeCiBtn" class="close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="sync-box">
+        <label for="ciNameInp">Industry Name</label>
+        <input id="ciNameInp" type="text" placeholder="e.g. Defence Electronics, Data Centers...">
+        <label for="ciSymsInp">NSE Symbols (comma, space or newline separated)</label>
+        <textarea id="ciSymsInp" rows="3" placeholder="BEL, HAL, BDL, DATAPATTNS"></textarea>
+        <div style="display:flex;gap:6px">
+          <button id="ciSaveBtn" class="btn-sm primary" style="flex:1">Add Industry</button>
+          <button id="ciCancelBtn" class="btn-sm" style="display:none">Cancel</button>
+        </div>
+      </div>
+      <div id="ciListWrap"></div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -496,6 +557,10 @@ const STATE = {
   activeWl: 'all',
   setup: 'any',
   swingSub: {patterns:'any', returns:'any'},
+  emacSub: {patterns:'any', returns:'any'},
+  customIndustries: loadCustomIndustries(),
+  ciEditId: null,
+  ghSync: loadGhSync(),
   secQuad: 'all', secSort: 'r3m', secStockSort: 'ret3m', secLevel: 'sector', secMin: 3, secSmall: 0, openSecs: new Set(), sectors: [], secBench: null, secUnclassified: 0, cfAvail: {}, loadToken: 0, sig: '', marked: loadMarked(), exFmt: (function(){ try{ return localStorage.getItem('sr_exfmt') || 'tv'; }catch(e){ return 'tv'; } })(),
   verdict: 'vw',
   tf: 'D',
@@ -549,6 +614,26 @@ function loadWatchlists(){
 }
 function saveWatchlists(){
   try{ localStorage.setItem('sr_watchlists_v3', JSON.stringify(STATE.watchlists)); }catch(e){}
+}
+function loadCustomIndustries(){
+  try{
+    const raw = localStorage.getItem('sr_custom_ind_v1');
+    if(raw){ const p = JSON.parse(raw); if(Array.isArray(p)) return p; }
+  }catch(e){}
+  return [];
+}
+function saveCustomIndustries(){
+  try{ localStorage.setItem('sr_custom_ind_v1', JSON.stringify(STATE.customIndustries)); }catch(e){}
+}
+function loadGhSync(){
+  try{
+    const raw = localStorage.getItem('sr_gh_sync_v1');
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {token:'', gistId:'', lastSync:''};
+}
+function saveGhSync(){
+  try{ localStorage.setItem('sr_gh_sync_v1', JSON.stringify(STATE.ghSync)); }catch(e){}
 }
 function toast(msg){
   const el = document.getElementById('toast');
@@ -1362,14 +1447,93 @@ function evaluateStock(stock, niftyMap, marketRegime){
     };
   }
 
+  // ==================== SETUP 6: EMA CONVERGENCE (4 / 3 / 2 EMA) ====================
+  function evalEMAConv(){
+    const crit = [];
+    if(n < 55){
+      return {id:'emac', name:'EMA Conv.', verdict:'Not valid', conf:1, pivot:null, conv4:false, conv3:false, conv2:false, tier:'', keyReason:'Insufficient history (< 55 daily bars)', criteria:crit};
+    }
+    const e10 = ema10[n-1], e20 = ema20[n-1], e50 = ema50[n-1], e200 = n >= 200 ? ema200[n-1] : NaN;
+    const spreadOf = arr => {
+      const mx = Math.max(...arr), mn = Math.min(...arr);
+      return c > 0 ? ((mx - mn) / c) * 100 : 99;
+    };
+    const sp2 = spreadOf([e10, e20]);
+    const sp3 = spreadOf([e10, e20, e50]);
+    const sp4 = !isNaN(e200) ? spreadOf([e10, e20, e50, e200]) : NaN;
+
+    const conv2 = sp2 <= 1.5;
+    const conv3 = sp3 <= 3.0;
+    const conv4 = !isNaN(sp4) && sp4 <= 4.5;
+
+    const aboveMin2 = c >= Math.min(e10, e20) * 0.99;
+    const aboveMin3 = c >= Math.min(e10, e20, e50) * 0.99;
+    const aboveMin4 = !isNaN(e200) && c >= Math.min(e10, e20, e50, e200) * 0.99;
+
+    crit.push({name:'4 EMAs (10/20/50/200) Spread ≤ 4.5%', status: isNaN(sp4)?'Unclear':(conv4?'Pass':'Fail'),
+      detail: isNaN(sp4) ? 'Needs 200+ daily bars' : `Spread ${sp4.toFixed(2)}% (10:${fmtP(e10)}, 20:${fmtP(e20)}, 50:${fmtP(e50)}, 200:${fmtP(e200)})`});
+    crit.push({name:'3 EMAs (10/20/50) Spread ≤ 3.0%', status: conv3?'Pass':'Fail',
+      detail: `Spread ${sp3.toFixed(2)}% (10:${fmtP(e10)}, 20:${fmtP(e20)}, 50:${fmtP(e50)})`});
+    crit.push({name:'2 EMAs (10/20) Spread ≤ 1.5%', status: conv2?'Pass':'Fail',
+      detail: `Spread ${sp2.toFixed(2)}% (10:${fmtP(e10)}, 20:${fmtP(e20)})`});
+
+    // Recent 10-day pivot high & low
+    let pHi = -Infinity, pHiIdx = Math.max(0, n-10), pLo = Infinity;
+    for(let i = Math.max(0, n-10); i < n; i++){
+      if(highs[i] > pHi){ pHi = highs[i]; pHiIdx = i; }
+      if(lows[i] < pLo) pLo = lows[i];
+    }
+    const pivot = pHi;
+    const stop = pLo * 0.995;
+    const riskPct = Math.max(0.1, (pivot - stop) / pivot * 100);
+    const measured = pivot * 1.15;
+    const rr = (((measured - pivot) / pivot) * 100) / riskPct;
+
+    let verdict = 'Not valid', conf = 2, tier = '', keyReason = '';
+    if(conv4){
+      tier = '4 EMA';
+      verdict = (sp4 <= 3.0 && aboveMin4) ? 'Valid' : 'Watchlist';
+      conf = verdict === 'Valid' ? 9 : 7;
+      keyReason = `All 4 EMAs converged (${sp4.toFixed(1)}% spread) — trigger > ${fmtP(pivot)}`;
+    } else if(conv3){
+      tier = '3 EMA';
+      verdict = (sp3 <= 2.0 && aboveMin3) ? 'Valid' : 'Watchlist';
+      conf = verdict === 'Valid' ? 8 : 6;
+      keyReason = `3 EMAs (10/20/50) converged (${sp3.toFixed(1)}% spread) — trigger > ${fmtP(pivot)}`;
+    } else if(conv2){
+      tier = '2 EMA';
+      verdict = (sp2 <= 0.9 && aboveMin2) ? 'Valid' : 'Watchlist';
+      conf = verdict === 'Valid' ? 7 : 6;
+      keyReason = `2 EMAs (10/20) converged (${sp2.toFixed(1)}% spread) — trigger > ${fmtP(pivot)}`;
+    } else {
+      keyReason = `EMAs wide (2-EMA: ${sp2.toFixed(1)}%, 3-EMA: ${sp3.toFixed(1)}%${isNaN(sp4)?'':`, 4-EMA: ${sp4.toFixed(1)}%`})`;
+    }
+    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf - 2);
+    const {checks, overhead} = buildRiskChecks(pivot, 5, c > pivot);
+
+    return {
+      id:'emac', name:'EMA Conv.', verdict, conf, pivot, pivotDate:bars[pHiIdx][0],
+      conv4, conv3, conv2, sp4, sp3, sp2, tier,
+      keyReason, criteria:crit, riskChecks:checks,
+      plan:{
+        entry: `Breakout > ${fmtP(pivot)} (max ${fmtP(pivot*1.04)})`,
+        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk below 10D low)`,
+        targets: `${fmtP(measured)} (+15% swing)` + (overhead[0] ? `, Res: ${fmtP(overhead[0].price)}` : ''),
+        rr: `${rr.toFixed(1)}:1` + (rr < 2 ? ' (Below 2:1 min)' : ''),
+        invalidation: `Daily close below converging EMA cluster (${fmtP(Math.min(e10, e20, e50))})`
+      }
+    };
+  }
+
   const setups = {
     vcp: evalVCP(),
     mybo: evalMYBO(),
     ipo: evalIPO(),
     coil: evalCoiling(),
-    swing: evalSwing()
+    swing: evalSwing(),
+    emac: evalEMAConv()
   };
-  const list = [setups.vcp, setups.mybo, setups.ipo, setups.coil, setups.swing];
+  const list = [setups.vcp, setups.mybo, setups.ipo, setups.coil, setups.swing, setups.emac];
   const validOrWatch = list.filter(s => s.verdict === 'Valid' || s.verdict === 'Watchlist');
   validOrWatch.sort((a,b) => (b.verdict==='Valid'?100:0)+b.conf - ((a.verdict==='Valid'?100:0)+a.conf));
   const best = validOrWatch[0] || null;
@@ -1402,6 +1566,8 @@ function evaluateStock(stock, niftyMap, marketRegime){
     best,
     overallConf,
     overallReason,
+    listDateEff: stock.listingDate || bars[0][0],
+    listMonths: Math.max(0, daysBetween(stock.listingDate || bars[0][0], d) / 30.4375),
     ema10, ema20, ema50, ema200
   };
 }
@@ -1582,8 +1748,27 @@ function computeRS(stocks){
 }
 
 // Custom filter builder: pick field + operator + value. To add a field, add one line here.
+function getStockEMA(s, p){
+  p = Math.max(2, Math.min(500, Math.round(+p || 20)));
+  if(p === 10 && s.ema10) return s.ema10;
+  if(p === 20 && s.ema20) return s.ema20;
+  if(p === 50 && s.ema50) return s.ema50;
+  if(p === 200 && s.ema200) return s.ema200;
+  if(!s._emaCache) s._emaCache = {};
+  if(!s._emaCache[p]){
+    const b = s.bars, arr = new Float64Array(b.length);
+    for(let i = 0; i < b.length; i++) arr[i] = b[i][4];
+    s._emaCache[p] = calcEMA(arr, p);
+  }
+  return s._emaCache[p];
+}
+
 const CF_FIELDS = [
   {id:'mc',      label:'Market Cap (\u20b9 Cr)',  get:s=>s.mc},
+  {id:'listDate', label:'Listing Date',            type:'date', get:s=>s.listDateEff},
+  {id:'listMonths', label:'Listing Age (months)',  get:s=>s.listMonths},
+  {id:'priceEma', label:'Price vs Custom EMA',     type:'priceEma'},
+  {id:'emaCross', label:'Custom EMA Cross',        type:'emaCross'},
   {id:'rs',      label:'RS Score (1\u201399)',    get:s=>s.rs},
   {id:'rvol',    label:'RVOL (x)',               get:s=>s.rvol},
   {id:'price',   label:'Price (\u20b9)',          get:s=>s.lastClose},
@@ -1617,7 +1802,11 @@ function loadCF(){
 function saveCF(){ try{ localStorage.setItem('sr_cf_v2', JSON.stringify(STATE.cf)); }catch(e){} }
 function computeCfAvail(){
   STATE.cfAvail = {};
-  for(const f of CF_FIELDS) STATE.cfAvail[f.id] = STATE.stocks.some(s => { const v = f.get(s); return v != null && !isNaN(v); });
+  for(const f of CF_FIELDS){
+    if(f.type === 'priceEma' || f.type === 'emaCross'){ STATE.cfAvail[f.id] = STATE.stocks.length > 0; }
+    else if(f.type === 'date'){ STATE.cfAvail[f.id] = STATE.stocks.some(s => !!f.get(s)); }
+    else { STATE.cfAvail[f.id] = STATE.stocks.some(s => { const v = f.get(s); return v != null && !isNaN(v); }); }
+  }
 }
 function cfNotes(){
   const miss = CF_FIELDS.filter(f => STATE.cfAvail[f.id] === false && STATE.cf.some(r => r.f === f.id && cfRuleOk(r)));
@@ -1625,7 +1814,12 @@ function cfNotes(){
     + `<div style="font-size:11px;color:var(--dim);margin-top:8px">Base = starts at the highest high of the last 12 months; Depth = drop from that high to the lowest low since; Duration in weeks (1 week = 5 trading days). Stock at its high = 0 weeks.</div>`;
 }
 function cfNum(v){ return v !== '' && v != null && !isNaN(+v); }
-function cfRuleOk(r){ return cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2)); }
+function cfRuleOk(r){
+  if(r.f === 'listDate') return !!r.v && (r.op !== 'between' || !!r.v2);
+  if(r.f === 'priceEma') return cfNum(r.v) && +r.v >= 2;
+  if(r.f === 'emaCross') return cfNum(r.v) && cfNum(r.v2) && +r.v >= 2 && +r.v2 >= 2;
+  return cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2));
+}
 function activeCfCount(){ return STATE.cf.filter(cfRuleOk).length; }
 function passCF(s){
   for(const r of STATE.cf){
@@ -1633,6 +1827,44 @@ function passCF(s){
     const f = CF_FIELDS.find(x => x.id === r.f);
     if(!f) continue;
     if(STATE.cfAvail[f.id] === false) continue;
+
+    if(f.type === 'date'){
+      const v = f.get(s);
+      if(!v) return false;
+      if(r.op === '>=' && !(v >= r.v)) return false;
+      if(r.op === '<=' && !(v <= r.v)) return false;
+      if(r.op === 'between' && !(v >= r.v && v <= r.v2)) return false;
+      continue;
+    }
+    if(f.type === 'priceEma'){
+      const p = +r.v, n = s.bars.length;
+      if(n < p) return false;
+      const e = getStockEMA(s, p)[n-1];
+      if(isNaN(e)) return false;
+      if(r.op === 'below'){ if(!(s.lastClose < e)) return false; }
+      else { if(!(s.lastClose > e)) return false; }
+      continue;
+    }
+    if(f.type === 'emaCross'){
+      const p1 = +r.v, p2 = +r.v2, lb = Math.max(1, Math.min(60, Math.round(+(r.lb || 5))));
+      const n = s.bars.length;
+      if(n < Math.max(p1, p2) + 1) return false;
+      const e1 = getStockEMA(s, p1), e2 = getStockEMA(s, p2);
+      const op = r.op || 'cross_up';
+      if(op === 'above'){ if(!(e1[n-1] > e2[n-1])) return false; }
+      else if(op === 'below'){ if(!(e1[n-1] < e2[n-1])) return false; }
+      else {
+        let hit = false;
+        const start = Math.max(1, n - lb);
+        for(let i = start; i < n; i++){
+          if(op === 'cross_up' && e1[i-1] <= e2[i-1] && e1[i] > e2[i]){ hit = true; break; }
+          if(op === 'cross_dn' && e1[i-1] >= e2[i-1] && e1[i] < e2[i]){ hit = true; break; }
+        }
+        if(!hit) return false;
+      }
+      continue;
+    }
+
     const v = f.get(s);
     if(v == null || isNaN(v)) return false;
     const a = +r.v;
@@ -1649,37 +1881,74 @@ function renderCFPanel(){
   el.style.display = STATE.cfOpen ? 'block' : 'none';
   if(!STATE.cfOpen) return;
   const ops = [['>','&gt;'],['>=','&ge;'],['<','&lt;'],['<=','&le;'],['between','between']];
+  const dateOps = [['>=','Listed after (≥)'],['<=','Listed before (≤)'],['between','Listed between']];
+  const pEmaOps = [['above','Price > EMA'],['below','Price < EMA']];
+  const crossOps = [['cross_up','crossed above'],['cross_dn','crossed below'],['above','is above'],['below','is below']];
   const presets = [
     ['mc','>=',500,'Mcap \u2265 500 Cr'],['rs','>',70,'RS > 70'],['rs','>=',90,'RS \u2265 90'],['rvol','>=',1.5,'RVOL \u2265 1.5x'],
-    ['baseWeeks','>=',1,'Base \u2265 1w'],['baseWeeks','>=',2,'Base \u2265 2w'],['baseWeeks','>=',4,'Base \u2265 4w'],['baseWeeks','>=',8,'Base \u2265 8w'],
-    ['baseDepth','<=',15,'Depth \u2264 15%'],['baseDepth','<=',25,'Depth \u2264 25%'],['offHigh','<=',15,'Within 15% of high'],['price','>=',50,'Price \u2265 50'],
+    ['listMonths','<=',12,'Listed \u2264 12M'],['priceEma','above',20,'Price > 20 EMA'],['emaCross','cross_up',10,'10\u00d7200 EMA Cross',200,5],['emaCross','cross_up',50,'50\u00d7200 EMA Cross',200,5],
+    ['baseWeeks','>=',2,'Base \u2265 2w'],['baseDepth','<=',20,'Depth \u2264 20%'],['offHigh','<=',15,'Within 15% of high'],['price','>=',50,'Price \u2265 50'],
     ['inst','>=',20,'FII+DII \u2265 20%'],['instQ','>',0,'FII+DII QoQ > 0']
   ];
+  const rowHTML = (r, i) => {
+    const fSel = `<select class="cf-f">${CF_FIELDS.map(f=>`<option value="${f.id}" ${r.f===f.id?'selected':''}>${f.label}</option>`).join('')}</select>`;
+    if(r.f === 'listDate'){
+      return `<div class="rule-row" data-i="${i}">${fSel}
+        <select class="cf-op">${dateOps.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
+        <input type="date" class="cf-v" value="${r.v ?? ''}">
+        ${r.op==='between' ? `<span style="font-size:12px;color:var(--muted)">to</span><input type="date" class="cf-v2" value="${r.v2 ?? ''}">` : ''}
+        <button class="btn-sm cf-del">\u2715</button></div>`;
+    }
+    if(r.f === 'priceEma'){
+      return `<div class="rule-row" data-i="${i}">${fSel}
+        <select class="cf-op">${pEmaOps.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
+        <span style="font-size:12px;color:var(--muted)">EMA</span>
+        <input type="number" min="2" max="500" class="cf-v" value="${r.v ?? 20}" style="width:72px" placeholder="20">
+        <button class="btn-sm cf-del">\u2715</button></div>`;
+    }
+    if(r.f === 'emaCross'){
+      const isCross = r.op === 'cross_up' || r.op === 'cross_dn' || !r.op;
+      return `<div class="rule-row" data-i="${i}">${fSel}
+        <span style="font-size:12px;color:var(--muted)">EMA</span>
+        <input type="number" min="2" max="500" class="cf-v" value="${r.v ?? 10}" style="width:66px" placeholder="10">
+        <select class="cf-op">${crossOps.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
+        <span style="font-size:12px;color:var(--muted)">EMA</span>
+        <input type="number" min="2" max="500" class="cf-v2" value="${r.v2 ?? 200}" style="width:66px" placeholder="200">
+        ${isCross ? `<span style="font-size:12px;color:var(--muted)">in last</span><input type="number" min="1" max="60" class="cf-lb" value="${r.lb ?? 5}" style="width:54px"><span style="font-size:12px;color:var(--muted)">d</span>` : ''}
+        <button class="btn-sm cf-del">\u2715</button></div>`;
+    }
+    return `<div class="rule-row" data-i="${i}">${fSel}
+      <select class="cf-op">${ops.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
+      <input type="number" step="any" class="cf-v" value="${r.v ?? ''}" style="width:90px">
+      ${r.op==='between' ? `<span style="font-size:12px;color:var(--muted)">and</span><input type="number" step="any" class="cf-v2" value="${r.v2 ?? ''}" style="width:90px">` : ''}
+      <button class="btn-sm cf-del">\u2715</button></div>`;
+  };
   el.innerHTML = `
     <div class="sec-title" style="margin:0 0 8px"><span>Custom Filters (all must match)</span><button class="btn-sm" id="cfClear">Clear all</button></div>
     <div class="preset-row">${presets.map((p,i)=>`<button class="chip" data-pi="${i}">+ ${p[3]}</button>`).join('')}</div>
-    ${STATE.cf.length ? STATE.cf.map((r,i)=>`
-      <div class="rule-row" data-i="${i}">
-        <select class="cf-f">${CF_FIELDS.map(f=>`<option value="${f.id}" ${r.f===f.id?'selected':''}>${f.label}</option>`).join('')}</select>
-        <select class="cf-op">${ops.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
-        <input type="number" step="any" class="cf-v" value="${r.v ?? ''}" style="width:90px">
-        ${r.op==='between' ? `<span style="font-size:12px;color:var(--muted)">and</span><input type="number" step="any" class="cf-v2" value="${r.v2 ?? ''}" style="width:90px">` : ''}
-        <button class="btn-sm cf-del">\u2715</button>
-      </div>`).join('') : `<div style="font-size:12px;color:var(--dim);margin-bottom:8px">No filters yet \u2014 tap a preset or add your own.</div>`}
+    ${STATE.cf.length ? STATE.cf.map(rowHTML).join('') : `<div style="font-size:12px;color:var(--dim);margin-bottom:8px">No filters yet \u2014 tap a preset or add your own.</div>`}
     <button class="btn-sm" id="cfAdd">+ Add filter</button>
     ${cfNotes()}<div style="font-size:11px;color:var(--dim);margin-top:8px">Applies to Patterns, Returns and Alerts. Stocks with no value for a field you filter on (e.g. market cap before the next data refresh) are excluded. RS Score = 1\u201399 percentile of weighted 3/6/9/12-month return across the loaded NSE stocks.</div>`;
   const done = ()=>{ saveCF(); STATE.shownCount = 20; renderAll(); };
   el.querySelectorAll('.rule-row').forEach(row => {
     const i = +row.dataset.i, r = STATE.cf[i];
-    row.querySelector('.cf-f').onchange = e => { r.f = e.target.value; saveCF(); renderCFPanel(); renderAll(); };
+    row.querySelector('.cf-f').onchange = e => {
+      const nf = e.target.value; r.f = nf;
+      if(nf === 'listDate'){ r.op = '>='; r.v = ''; r.v2 = ''; }
+      else if(nf === 'priceEma'){ r.op = 'above'; r.v = 20; r.v2 = ''; }
+      else if(nf === 'emaCross'){ r.op = 'cross_up'; r.v = 10; r.v2 = 200; r.lb = 5; }
+      else { if(!['>','>=','<','<=','between'].includes(r.op)) r.op = '>='; }
+      saveCF(); renderCFPanel(); renderAll();
+    };
     row.querySelector('.cf-op').onchange = e => { r.op = e.target.value; saveCF(); renderCFPanel(); renderAll(); };
     row.querySelector('.cf-v').onchange = e => { r.v = e.target.value; done(); };
     const v2 = row.querySelector('.cf-v2'); if(v2) v2.onchange = e => { r.v2 = e.target.value; done(); };
+    const lb = row.querySelector('.cf-lb'); if(lb) lb.onchange = e => { r.lb = e.target.value; done(); };
     row.querySelector('.cf-del').onclick = ()=>{ STATE.cf.splice(i,1); saveCF(); renderCFPanel(); renderAll(); };
   });
   el.querySelectorAll('[data-pi]').forEach(b => b.onclick = ()=>{
     const p = presets[+b.dataset.pi];
-    STATE.cf.push({f:p[0], op:p[1], v:p[2], v2:''});
+    STATE.cf.push({f:p[0], op:p[1], v:p[2], v2:p[4] ?? '', lb:p[5] ?? 5});
     saveCF(); renderCFPanel(); renderAll();
   });
   document.getElementById('cfAdd').onclick = ()=>{ STATE.cf.push({f:'rs', op:'>=', v:'', v2:''}); saveCF(); renderCFPanel(); };
@@ -1688,7 +1957,7 @@ function renderCFPanel(){
 
 // ---- Alerts: new "Valid" setups since the previous trading day's data (checked whenever the app loads / refreshes) ----
 const ALERT_KEY = 'sr_alerts_v1';
-const SETUP_IDS = ['vcp','mybo','ipo','coil','swing'];
+const SETUP_IDS = ['vcp','mybo','ipo','coil','swing','emac'];
 function computeAlerts(){
   const keys = [];
   for(const s of STATE.stocks) for(const k of SETUP_IDS) if(s.setups[k].verdict === 'Valid') keys.push(s.symbol + '|' + k);
@@ -1798,6 +2067,9 @@ function setupFilter(arr, setup, sub='any'){
     if(!st) return false;
     if(setup === 'swing' && sub === 'ib' && !st.insideBar.pass) return false;
     if(setup === 'swing' && sub === 'doji' && !st.doji.pass) return false;
+    if(setup === 'emac' && sub === '4ema' && !st.conv4) return false;
+    if(setup === 'emac' && sub === '3ema' && !st.conv3) return false;
+    if(setup === 'emac' && sub === '2ema' && !st.conv2) return false;
     if(v === 'valid') return st.verdict === 'Valid';
     if(v === 'watch') return st.verdict === 'Watchlist';
     if(v === 'vw') return st.verdict === 'Valid' || st.verdict === 'Watchlist';
@@ -1808,7 +2080,9 @@ function getFilteredStocks(forReturns=false){
   let arr = baseStocks();
   if(forReturns) arr = returnStage(arr);          // Returns tab: returns first...
   const setup = forReturns ? STATE.retSetup : STATE.setup;
-  arr = [...setupFilter(arr, setup, STATE.swingSub[forReturns ? 'returns' : 'patterns'])];              // ...then setup
+  const tabKey = forReturns ? 'returns' : 'patterns';
+  const activeSub = setup === 'emac' ? STATE.emacSub[tabKey] : STATE.swingSub[tabKey];
+  arr = [...setupFilter(arr, setup, activeSub)];              // ...then setup
   arr.sort((a,b)=>{
     if(STATE.sort === 'sym') return a.symbol.localeCompare(b.symbol);
     if(STATE.sort === 'chg') return b.chg1d - a.chg1d;
@@ -2147,7 +2421,7 @@ function renderSetupBar(){
   const key = patterns ? 'setup' : 'retSetup';
   // Returns tab: counts are computed AFTER the return filter
   const base = patterns ? baseStocks() : returnStage(baseStocks());
-  const defs = [['any','All Stocks'],['all','Any Setup'],['vcp','VCP'],['mybo','Multi-Year BO'],['ipo','IPO Base'],['coil','Coiling'],['swing','Swing Pullback']];
+  const defs = [['any','All Stocks'],['all','Any Setup'],['vcp','VCP'],['mybo','Multi-Year BO'],['ipo','IPO Base'],['coil','Coiling'],['swing','Swing Pullback'],['emac','EMA Conv.']];
   bar.innerHTML = defs.map(([id,label])=>{
     let cnt = 0;
     if(id==='any') cnt = base.length;
@@ -2167,6 +2441,20 @@ function renderSetupBar(){
     subEl.style.display = 'flex';
     subEl.querySelectorAll('[data-sub]').forEach(b => b.onclick = ()=>{
       STATE.swingSub[tabKey] = b.dataset.sub; STATE.shownCount = 20; renderAll();
+    });
+  } else if(STATE[key] === 'emac'){
+    const em = setupFilter(base, 'emac', 'any');
+    const subs = [
+      ['any','All Conv.', em.length],
+      ['4ema','All 4 EMA', em.filter(s=>s.setups.emac.conv4).length],
+      ['3ema','3 EMA', em.filter(s=>s.setups.emac.conv3).length],
+      ['2ema','2 EMA', em.filter(s=>s.setups.emac.conv2).length]
+    ];
+    subEl.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">EMA tier:</span>' + subs.map(([id,label,cnt])=>
+      `<button class="chip ${STATE.emacSub[tabKey]===id?'active':''}" data-sub="${id}">${label} <span class="cnt">${cnt}</span></button>`).join('');
+    subEl.style.display = 'flex';
+    subEl.querySelectorAll('[data-sub]').forEach(b => b.onclick = ()=>{
+      STATE.emacSub[tabKey] = b.dataset.sub; STATE.shownCount = 20; renderAll();
     });
   }
 }
@@ -2189,7 +2477,7 @@ function renderLegend(){
 function cardHTML(s){
   const activeSetup = s.setups[curSetup()] || s.best;
   const badges = [];
-  for(const k of ['vcp','mybo','ipo','coil','swing']){
+  for(const k of ['vcp','mybo','ipo','coil','swing','emac']){
     const st = s.setups[k];
     if(st.verdict === 'Valid') badges.push(`<span class="badge b-valid">✓ ${st.name}</span>`);
     else if(st.verdict === 'Watchlist') badges.push(`<span class="badge b-watch">◉ ${st.name}</span>`);
@@ -2391,7 +2679,7 @@ function renderAll(){
 // ================= 4-LEVEL NSE INDUSTRY CLASSIFICATION =================
 // Macro Sector > Sector > Industry > Basic Industry. Sector comes from the built-in Nifty Total Market list; the other levels come from data/industry.json
 let IND_MAP = null;
-const LEVELS = [['macro','Macro Sector'],['sector','Sector'],['industry','Industry'],['basic','Basic Industry']];
+const LEVELS = [['macro','Macro Sector'],['sector','Sector'],['industry','Industry'],['basic','Basic Industry'],['custom','★ Custom']];
 function applyIndustry(stocks){
   for(const s of stocks){
     const m = IND_MAP && IND_MAP[s.symbol];
@@ -2464,15 +2752,21 @@ function fmtSHCell(val, qoq){
 
 function renderSecLevelBar(){
   const el = document.getElementById('secLevelBar');
+  const isCust = STATE.secLevel === 'custom';
   el.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">Group by</span>' + LEVELS.map(([id,label]) => {
-    const off = id !== 'sector' && !IND_MAP;
+    const off = id !== 'sector' && id !== 'custom' && !IND_MAP;
     return `<button class="chip ${STATE.secLevel===id?'active':''}" data-lv="${id}" ${off ? 'style="opacity:.45" title="Needs data/industry.json"' : ''}>${label}</button>`;
-  }).join('') + `<div style="flex-basis:100%;font-size:11px;color:var(--dim)">${(()=>{
+  }).join('') + (isCust ? `<button class="chip chip-add" id="manageCiBtn">+ Manage Custom Industries (${STATE.customIndustries.length})</button>` : '')
+  + `<div style="flex-basis:100%;font-size:11px;color:var(--dim)">${(()=>{
+      if(isCust) return `Custom industries: ${STATE.customIndustries.length} group(s) saved locally (synced with Backup / GitHub Sync)`;
       const n = STATE.stocks.filter(s => s.cls && s.cls.basic).length;
       return IND_MAP ? `Industry data: ${n} of ${STATE.stocks.length} stocks classified${n < STATE.stocks.length ? ' \u2014 the rest fill in as the fetch step runs' : ''}` : 'Industry data: not loaded (data/industry.json missing or empty) \u2014 only the Sector level has stocks';
-    })()}</div><select id="secMinSel" class="sel">${[1,3,5,10].map(n => `<option value="${n}" ${STATE.secMin===n?'selected':''}>Min ${n} stocks</option>`).join('')}</select>`;
+    })()}</div>` + (isCust ? '' : `<select id="secMinSel" class="sel">${[1,3,5,10].map(n => `<option value="${n}" ${STATE.secMin===n?'selected':''}>Min ${n} stocks</option>`).join('')}</select>`);
   el.querySelectorAll('[data-lv]').forEach(b => b.onclick = ()=>{ STATE.secLevel = b.dataset.lv; STATE.openSecs.clear(); STATE.secQuad = 'all'; computeSectors(); renderSectors(); });
-  document.getElementById('secMinSel').onchange = e => { STATE.secMin = +e.target.value; computeSectors(); renderSectors(); };
+  const minSel = document.getElementById('secMinSel');
+  if(minSel) minSel.onchange = e => { STATE.secMin = +e.target.value; computeSectors(); renderSectors(); };
+  const mci = document.getElementById('manageCiBtn');
+  if(mci) mci.onclick = openCiModal;
 }
 
 // ================= SECTORS & ROTATION =================
@@ -2498,19 +2792,33 @@ function shortSec(n){
 // Rotation (RRG-style): RS = sector 3M return vs benchmark 3M return; Momentum = RS now vs RS one month ago
 function computeSectors(){
   const groups = new Map(); let unclassified = 0;
-  for(const s of STATE.stocks){
-    const k = (s.cls && s.cls[STATE.secLevel]) || '';
-    if(!k){ unclassified++; continue; }
-    if(!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(s);
+  const isCust = STATE.secLevel === 'custom';
+  if(isCust){
+    const bySym = new Map(STATE.stocks.map(s => [s.symbol.toUpperCase(), s]));
+    for(const ci of STATE.customIndustries){
+      const matched = [];
+      for(const sym of (ci.symbols || [])){
+        const st = bySym.get(String(sym).toUpperCase());
+        if(st) matched.push(st);
+      }
+      if(matched.length) groups.set(ci.name, matched);
+    }
+  } else {
+    for(const s of STATE.stocks){
+      const k = (s.cls && s.cls[STATE.secLevel]) || '';
+      if(!k){ unclassified++; continue; }
+      if(!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(s);
+    }
   }
   let small = 0;
   const all = STATE.stocks;
   let bench = {r1w:niftyRet(5), r1m:niftyRet(21), r3m:niftyRet(63), prev:niftyRet(63,21)};
   if(bench.r3m == null) bench = {r1w:avgOf(all.map(s=>s.ret1w)), r1m:avgOf(all.map(s=>s.ret1m)), r3m:avgOf(all.map(s=>s.ret3m)), prev:avgOf(all.map(s=>s.retPrev))};
   const out = [];
+  const minReq = isCust ? 1 : STATE.secMin;
   for(const [name, list] of groups){
-    if(list.length < STATE.secMin){ small++; continue; }
+    if(list.length < minReq){ small++; continue; }
     const r1w = avgOf(list.map(s=>s.ret1w)), r1m = avgOf(list.map(s=>s.ret1m)), r3m = avgOf(list.map(s=>s.ret3m)), prev = avgOf(list.map(s=>s.retPrev));
     const rs = (r3m != null && bench.r3m != null) ? (1 + r3m/100)/(1 + bench.r3m/100)*100 : null;
     const rsPrev = (prev != null && bench.prev != null) ? (1 + prev/100)/(1 + bench.prev/100)*100 : null;
@@ -2531,6 +2839,12 @@ function renderSectors(){
   const secs = STATE.sectors || [];
   const list = document.getElementById('secList');
   renderSecLevelBar();
+  if(!secs.length && STATE.secLevel === 'custom'){
+    ['secBench','secQuad','secBar','secSortBar'].forEach(id => document.getElementById(id).innerHTML = '');
+    list.innerHTML = `<div class="empty">No custom industries yet (or none of their symbols match loaded NSE stocks).<br><button class="btn-sm primary" style="margin-top:10px" id="emptyCiBtn">+ Add Custom Industry</button></div>`;
+    document.getElementById('emptyCiBtn').onclick = openCiModal;
+    return;
+  }
   if(!secs.length && STATE.secLevel !== 'sector'){
     ['secBench','secQuad','secBar','secSortBar'].forEach(id => document.getElementById(id).innerHTML = '');
     list.innerHTML = `<div class="empty">${IND_MAP ? 'No groups with at least ' + STATE.secMin + ' stocks at this level \u2014 lower \u201cMin stocks\u201d.' : 'Industry-level data (<strong>data/industry.json</strong>) not found yet. Run the new <strong>fetch_industry_map.py</strong> step once (GitHub Action), then reload.'}</div>`;
@@ -2615,7 +2929,7 @@ function renderSectors(){
 // ================= STRICT 5-SECTION ANALYST REPORT MODAL =================
 function buildMarkdownReport(s){
   const sw = s.setups.swing;
-  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw];
+  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw, s.setups.emac];
   let md = `# Technical Analyst Evaluation — ${s.symbol} (${s.lastDate} | ${fmtP(s.lastClose)})\n`;
   md += `**Market Regime:** ${STATE.market?.regime || 'UPTREND'}\n\n`;
   md += `## 1. Summary Table\n| Setup | Verdict | Key Reason | Pivot | Conf | Swing Details |\n|---|---|---|---|---|---|\n`;
@@ -2660,7 +2974,7 @@ function openReportModal(sym){
   ms.onclick = ()=> openWlModal(sym);
 
   const sw = s.setups.swing;
-  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw];
+  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw, s.setups.emac];
   const vw = rows.filter(r => r.verdict === 'Valid' || r.verdict === 'Watchlist');
   const failed = rows.filter(r => r.verdict === 'Not valid');
 
@@ -2946,6 +3260,206 @@ document.getElementById('exClear').onclick = ()=>{
   STATE.marked.clear(); saveMarked();
   document.querySelectorAll('.mark-cb').forEach(c => c.checked = false);
   updateExportChip(); refreshExportInfo();
+};
+
+
+// ================= CUSTOM INDUSTRY MANAGER =================
+function parseSymbolsText(txt){
+  return [...new Set(String(txt || '').split(/[\s,;\n]+/).map(x => x.trim().toUpperCase().replace(/^NSE:/, '')).filter(Boolean))];
+}
+function openCiModal(){
+  STATE.ciEditId = null;
+  document.getElementById('ciNameInp').value = '';
+  document.getElementById('ciSymsInp').value = '';
+  document.getElementById('ciSaveBtn').textContent = 'Add Industry';
+  document.getElementById('ciCancelBtn').style.display = 'none';
+  renderCiList();
+  document.getElementById('ciModal').classList.add('open');
+}
+function renderCiList(){
+  const wrap = document.getElementById('ciListWrap');
+  if(!STATE.customIndustries.length){
+    wrap.innerHTML = '<div style="font-size:12px;color:var(--dim);text-align:center;padding:12px">No custom industries yet.</div>';
+    return;
+  }
+  wrap.innerHTML = STATE.customIndustries.map(ci => `
+    <div class="wl-item" style="flex-direction:column;align-items:stretch;gap:6px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <strong>${ci.name} <small style="color:var(--dim)">(${ci.symbols.length})</small></strong>
+        <div class="wl-actions">
+          <button class="btn-sm" data-edit-ci="${ci.id}">Edit</button>
+          <button class="btn-sm" style="color:var(--red)" data-del-ci="${ci.id}">Del</button>
+        </div>
+      </div>
+      <div class="mono" style="font-size:11px;color:var(--muted);word-break:break-word">${ci.symbols.join(', ')}</div>
+    </div>`).join('');
+  wrap.querySelectorAll('[data-edit-ci]').forEach(b => b.onclick = () => {
+    const ci = STATE.customIndustries.find(x => x.id === b.dataset.editCi);
+    if(!ci) return;
+    STATE.ciEditId = ci.id;
+    document.getElementById('ciNameInp').value = ci.name;
+    document.getElementById('ciSymsInp').value = ci.symbols.join(', ');
+    document.getElementById('ciSaveBtn').textContent = 'Update Industry';
+    document.getElementById('ciCancelBtn').style.display = '';
+  });
+  wrap.querySelectorAll('[data-del-ci]').forEach(b => b.onclick = () => {
+    STATE.customIndustries = STATE.customIndustries.filter(x => x.id !== b.dataset.delCi);
+    saveCustomIndustries(); computeSectors(); renderCiList();
+    if(STATE.tab === 'sectors') renderSectors();
+  });
+}
+document.getElementById('closeCiBtn').onclick = () => document.getElementById('ciModal').classList.remove('open');
+document.getElementById('ciModal').onclick = e => { if(e.target.id === 'ciModal') e.target.classList.remove('open'); };
+document.getElementById('ciCancelBtn').onclick = () => {
+  STATE.ciEditId = null;
+  document.getElementById('ciNameInp').value = '';
+  document.getElementById('ciSymsInp').value = '';
+  document.getElementById('ciSaveBtn').textContent = 'Add Industry';
+  document.getElementById('ciCancelBtn').style.display = 'none';
+};
+document.getElementById('ciSaveBtn').onclick = () => {
+  const name = document.getElementById('ciNameInp').value.trim();
+  const syms = parseSymbolsText(document.getElementById('ciSymsInp').value);
+  if(!name){ toast('Enter an industry name'); return; }
+  if(!syms.length){ toast('Add at least one symbol'); return; }
+  if(STATE.ciEditId){
+    const ci = STATE.customIndustries.find(x => x.id === STATE.ciEditId);
+    if(ci){ ci.name = name; ci.symbols = syms; }
+    STATE.ciEditId = null;
+    document.getElementById('ciSaveBtn').textContent = 'Add Industry';
+    document.getElementById('ciCancelBtn').style.display = 'none';
+  } else {
+    STATE.customIndustries.push({id:'ci_' + Date.now(), name, symbols: syms});
+  }
+  document.getElementById('ciNameInp').value = '';
+  document.getElementById('ciSymsInp').value = '';
+  saveCustomIndustries(); computeSectors(); renderCiList();
+  if(STATE.tab === 'sectors') renderSectors();
+  toast('Saved custom industry');
+};
+
+// ================= BACKUP, RESTORE & GITHUB GIST SYNC =================
+function buildBackupPayload(){
+  return {
+    app: 'SwingRaja',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    watchlists: STATE.watchlists,
+    customIndustries: STATE.customIndustries,
+    cf: STATE.cf,
+    marked: [...STATE.marked],
+    retRules: STATE.retRules,
+    alertScope: STATE.alertScope,
+    exFmt: STATE.exFmt,
+    chartOverrides: STATE.chartOverrides
+  };
+}
+function applyBackupPayload(data){
+  if(!data || typeof data !== 'object') throw new Error('Invalid backup file');
+  if(Array.isArray(data.watchlists) && data.watchlists.length){ STATE.watchlists = data.watchlists; saveWatchlists(); }
+  if(Array.isArray(data.customIndustries)){ STATE.customIndustries = data.customIndustries; saveCustomIndustries(); }
+  if(Array.isArray(data.cf)){ STATE.cf = data.cf; saveCF(); }
+  if(Array.isArray(data.marked)){ STATE.marked = new Set(data.marked); saveMarked(); }
+  if(Array.isArray(data.retRules) && data.retRules.length){ STATE.retRules = data.retRules; }
+  if(data.alertScope){ STATE.alertScope = data.alertScope; try{ localStorage.setItem('sr_alert_scope', data.alertScope); }catch(e){} }
+  if(data.exFmt){ STATE.exFmt = data.exFmt; try{ localStorage.setItem('sr_exfmt', data.exFmt); }catch(e){} }
+  if(data.chartOverrides && typeof data.chartOverrides === 'object'){ STATE.chartOverrides = data.chartOverrides; }
+  computeSectors();
+  renderCFPanel();
+  renderAll();
+}
+function openSyncModal(){
+  document.getElementById('ghTokenInp').value = STATE.ghSync.token || '';
+  document.getElementById('ghGistInp').value = STATE.ghSync.gistId || '';
+  document.getElementById('ghSyncStatus').textContent = STATE.ghSync.lastSync ? 'Last synced: ' + STATE.ghSync.lastSync : 'Not synced yet.';
+  document.getElementById('syncModal').classList.add('open');
+}
+document.getElementById('syncBtn').onclick = openSyncModal;
+document.getElementById('closeSyncBtn').onclick = () => document.getElementById('syncModal').classList.remove('open');
+document.getElementById('syncModal').onclick = e => { if(e.target.id === 'syncModal') e.target.classList.remove('open'); };
+
+document.getElementById('dlBackupBtn').onclick = () => {
+  const txt = JSON.stringify(buildBackupPayload(), null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], {type:'application/json'}));
+  a.download = 'swing-raja-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast('Backup downloaded');
+};
+document.getElementById('ulBackupBtn').onclick = () => document.getElementById('ulBackupFile').click();
+document.getElementById('ulBackupFile').onchange = e => {
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      applyBackupPayload(JSON.parse(reader.result));
+      toast('Backup restored successfully');
+      document.getElementById('syncModal').classList.remove('open');
+    }catch(err){ toast('Restore failed: ' + err.message); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+};
+
+document.getElementById('ghPushBtn').onclick = async () => {
+  const token = document.getElementById('ghTokenInp').value.trim();
+  let gistId = document.getElementById('ghGistInp').value.trim();
+  const statusEl = document.getElementById('ghSyncStatus');
+  if(!token){ toast('Enter GitHub token first'); return; }
+  STATE.ghSync.token = token; STATE.ghSync.gistId = gistId; saveGhSync();
+  statusEl.textContent = 'Pushing to GitHub Gist…';
+  try{
+    const body = {
+      description: 'Swing Raja Backup',
+      public: false,
+      files: { 'swing_raja_backup.json': { content: JSON.stringify(buildBackupPayload(), null, 2) } }
+    };
+    const url = gistId ? `https://api.github.com/gists/${encodeURIComponent(gistId)}` : 'https://api.github.com/gists';
+    const r = await fetch(url, {
+      method: gistId ? 'PATCH' : 'POST',
+      headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    STATE.ghSync.gistId = j.id;
+    STATE.ghSync.lastSync = new Date().toLocaleString();
+    saveGhSync();
+    document.getElementById('ghGistInp').value = j.id;
+    statusEl.textContent = 'Pushed! Gist ID: ' + j.id + ' • ' + STATE.ghSync.lastSync;
+    toast('Synced to GitHub Gist');
+  }catch(err){
+    statusEl.textContent = 'Push failed: ' + err.message;
+    toast('GitHub push failed');
+  }
+};
+
+document.getElementById('ghPullBtn').onclick = async () => {
+  const token = document.getElementById('ghTokenInp').value.trim();
+  const gistId = document.getElementById('ghGistInp').value.trim();
+  const statusEl = document.getElementById('ghSyncStatus');
+  if(!gistId){ toast('Enter Gist ID to pull'); return; }
+  STATE.ghSync.token = token; STATE.ghSync.gistId = gistId; saveGhSync();
+  statusEl.textContent = 'Pulling from GitHub Gist…';
+  try{
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if(token) headers['Authorization'] = 'Bearer ' + token;
+    const r = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, { headers, cache:'no-cache' });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const file = j.files && (j.files['swing_raja_backup.json'] || Object.values(j.files)[0]);
+    if(!file || !file.content) throw new Error('Backup file not found in Gist');
+    applyBackupPayload(JSON.parse(file.content));
+    STATE.ghSync.lastSync = new Date().toLocaleString();
+    saveGhSync();
+    statusEl.textContent = 'Pulled & restored • ' + STATE.ghSync.lastSync;
+    toast('Restored from GitHub Gist');
+  }catch(err){
+    statusEl.textContent = 'Pull failed: ' + err.message;
+    toast('GitHub pull failed');
+  }
 };
 
 loadIndustryMap();
