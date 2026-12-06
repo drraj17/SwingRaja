@@ -1,0 +1,28 @@
+name: Fetch Shareholding Pattern
+on:
+  schedule:
+    - cron: '30 4 * * 0' # Every Sunday 10:00 AM IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-shareholding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --upgrade pandas requests lxml html5lib
+      - name: Fetch FII/DII/Promoter Shareholding
+        run: python scripts/fetch_shareholding.py
+      - name: Commit & Push Shareholding Data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/shareholding.json
+          git diff --staged --quiet || git commit -m "chore: update shareholding data"
+          git push
