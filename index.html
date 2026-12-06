@@ -161,6 +161,8 @@ button{cursor:pointer;border:none;background:none}
 .card[data-rcard] .sh-cell{background:rgba(15,23,42,.88)}
 .card[data-rcard] .sh-cell .m-lbl{color:#94a3b8}
 .card[data-rcard] .sh-cell .m-val{color:#f1f5f9}
+.card[data-rcard] .pos{color:#34ff9a;text-shadow:0 0 10px rgba(52,255,154,.28)}
+.card[data-rcard] .neg{color:#ff5370;text-shadow:0 0 10px rgba(255,83,112,.28)}
 .res-exp-btn{padding:3px 9px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.45);color:#7dd3fc;transition:.12s}
 .res-exp-btn:hover,.card.res-exp .res-exp-btn{border-color:#a78bfa;color:#fff;background:var(--grad)}
 .saved-cf-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 10px;padding:7px 9px;background:rgba(11,16,28,.65);border:1px solid var(--border);border-radius:9px}
@@ -1961,8 +1963,8 @@ function evaluateStock(stock, niftyMap, marketRegime){
     }
 
 
-    // --- CANDLESTICK PATTERNS (7 patterns on latest completed bars) ---
-    if(n >= 4){
+    // --- CANDLESTICK PATTERNS (7 trend-aware reversal patterns on latest completed bars) ---
+    if(n >= 12){
       const b0 = bars[n-1], b1 = bars[n-2], b2 = bars[n-3];
       const o0 = b0[1], h0 = b0[2], l0 = b0[3], c0 = b0[4];
       const o1 = b1[1], h1 = b1[2], l1 = b1[3], c1 = b1[4];
@@ -1974,32 +1976,43 @@ function evaluateStock(stock, niftyMap, marketRegime){
       const bull1 = c1 > o1, bear1 = c1 < o1;
       const bear2 = c2 < o2;
 
-      // Morning Star: bearish b2, small-body b1, strong bullish b0 closing above midpoint of b2
-      if(r2 > 0 && r0 > 0 && bear2 && body2 >= r2 * 0.45 && body1 <= Math.max(r1, r2) * 0.35 && bull0 && body0 >= r0 * 0.45 && c0 > (o2 + c2) / 2){
+      // Prior short-term trend context (10-bar swing high/low & 5-bar / 10-EMA direction)
+      let lo10 = Infinity, hi10 = -Infinity;
+      for(let i = n - 10; i < n; i++){
+        if(lows[i] < lo10) lo10 = lows[i];
+        if(highs[i] > hi10) hi10 = highs[i];
+      }
+      const nearSwingLow = Math.min(l0, l1, l2) <= lo10 * 1.025;
+      const nearSwingHigh = Math.max(h0, h1) >= hi10 * 0.975;
+      const prevDown = nearSwingLow && (c1 < closes[n-7] * 0.985 || c1 < ema10[n-2]);
+      const prevUp   = nearSwingHigh && (c1 > closes[n-7] * 1.015 || c1 > ema10[n-2]);
+
+      // Morning Star (requires prior downtrend)
+      if(prevDown && r2 > 0 && r0 > 0 && bear2 && body2 >= r2 * 0.45 && body1 <= Math.max(r1, r2) * 0.35 && bull0 && body0 >= r0 * 0.45 && c0 > (o2 + c2) / 2){
         hits.push('cs_morning_star');
       }
-      // Shooting Star: small body near low, long upper wick >= 2x body, tiny lower wick
-      if(r0 > 0 && r0 >= avgRng14 * 0.6 && body0 <= r0 * 0.3 && uw0 >= Math.max(body0 * 2, r0 * 0.55) && lw0 <= r0 * 0.15){
+      // Shooting Star (requires prior uptrend)
+      if(prevUp && r0 > 0 && r0 >= avgRng14 * 0.6 && body0 <= r0 * 0.3 && uw0 >= Math.max(body0 * 2, r0 * 0.55) && lw0 <= r0 * 0.15){
         hits.push('cs_shooting_star');
       }
-      // Bullish Engulfing: bearish b1 followed by bullish b0 engulfing b1 body
-      if(bear1 && bull0 && body1 > 0 && o0 <= c1 && c0 >= o1 && body0 > body1){
+      // Bullish Engulfing (requires prior downtrend)
+      if(prevDown && bear1 && bull0 && body1 > 0 && o0 <= c1 && c0 >= o1 && body0 > body1){
         hits.push('cs_bull_engulf');
       }
-      // Dragonfly Bullish: tiny body at top, long lower wick >= 60% of range, tiny upper wick
-      if(r0 > 0 && r0 >= avgRng14 * 0.5 && body0 <= r0 * 0.2 && lw0 >= r0 * 0.6 && uw0 <= r0 * 0.15){
+      // Dragonfly Bullish (requires prior downtrend)
+      if(prevDown && r0 > 0 && r0 >= avgRng14 * 0.5 && body0 <= r0 * 0.2 && lw0 >= r0 * 0.6 && uw0 <= r0 * 0.15){
         hits.push('cs_dragonfly');
       }
-      // Bullish Harami: large bearish b1 followed by small bullish b0 inside b1 body
-      if(bear1 && bull0 && r1 > 0 && body1 >= r1 * 0.45 && o0 >= c1 && c0 <= o1 && body0 < body1 * 0.65){
+      // Bullish Harami (requires prior downtrend)
+      if(prevDown && bear1 && bull0 && r1 > 0 && body1 >= r1 * 0.45 && o0 >= c1 && c0 <= o1 && body0 < body1 * 0.65){
         hits.push('cs_bull_harami');
       }
-      // Bearish Harami: large bullish b1 followed by small bearish b0 inside b1 body
-      if(bull1 && bear0 && r1 > 0 && body1 >= r1 * 0.45 && o0 <= c1 && c0 >= o1 && body0 < body1 * 0.65){
+      // Bearish Harami (requires prior uptrend)
+      if(prevUp && bull1 && bear0 && r1 > 0 && body1 >= r1 * 0.45 && o0 <= c1 && c0 >= o1 && body0 < body1 * 0.65){
         hits.push('cs_bear_harami');
       }
-      // Piercing Line Bullish: bearish b1, b0 opens below b1 close/low and closes above b1 midpoint (below b1 open)
-      if(bear1 && bull0 && r1 > 0 && body1 >= r1 * 0.45 && o0 < c1 && c0 > (o1 + c1) / 2 && c0 < o1){
+      // Piercing Line Bullish (requires prior downtrend)
+      if(prevDown && bear1 && bull0 && r1 > 0 && body1 >= r1 * 0.45 && o0 < c1 && c0 > (o1 + c1) / 2 && c0 < o1){
         hits.push('cs_piercing');
       }
     }
@@ -2056,11 +2069,21 @@ function normalizePayload(raw){
   };
 }
 
+async function fetchWithTimeout(url, opts, ms=20000){
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+  try{
+    return await fetch(url, ctrl ? {...opts, signal: ctrl.signal} : opts);
+  } finally {
+    if(timer) clearTimeout(timer);
+  }
+}
+
 async function fetchLiveEOD(force){
   // No cache-busting query: lets the browser revalidate with ETag (304 = instant) instead of re-downloading every open
   const opts = {cache: force ? 'reload' : 'no-cache'};
   try{
-    const r = await fetch('./data/eod_data.json.gz', opts);
+    const r = await fetchWithTimeout('./data/eod_data.json.gz', opts, 20000);
     if(r.ok){
       const buf = await r.arrayBuffer();
       const u = new Uint8Array(buf);
@@ -2074,7 +2097,7 @@ async function fetchLiveEOD(force){
       return JSON.parse(txt);
     }
   }catch(e){}
-  const r2 = await fetch('./data/eod_data.json', opts);
+  const r2 = await fetchWithTimeout('./data/eod_data.json', opts, 20000);
   if(!r2.ok) throw new Error('No EOD data file found (data/eod_data.json.gz)');
   return await r2.json();
 }
@@ -2151,6 +2174,7 @@ async function initData(forceNetwork=false){
       if(cached && cached.stocks && cached.stocks.length){
         STATE.sig = cached.updatedAt || cached.tradingDate || '';
         await ingestData(cached);
+        btn.classList.remove('spinning');
       }
     }
     const res = await netP;
