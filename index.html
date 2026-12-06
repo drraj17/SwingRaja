@@ -224,6 +224,16 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 .sync-dot.remote{display:grid;background:#22d3ee}
 .sync-banner{display:none;max-width:1280px;margin:8px auto 0;padding:7px 12px;border-radius:10px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.4);color:#a5f3fc;font-size:12px;font-weight:600;align-items:center;justify-content:space-between;gap:8px}
 .sync-banner.show{display:flex}
+.pat-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
+.pat-cat{margin-bottom:12px}
+.pat-cat:last-child{margin-bottom:0}
+.pat-cat-title{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;margin-bottom:6px}
+.pat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+@media(min-width:768px){.pat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pat-opt{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text);cursor:pointer;padding:3px 4px;border-radius:6px;user-select:none}
+.pat-opt:hover{background:rgba(255,255,255,.04)}
+.pat-opt input[type=checkbox]{width:14px;height:14px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+.pat-opt .pcnt{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--dim)}
 .sync-box input:focus,.sync-box textarea:focus{border-color:var(--accent)}
 .chip[data-sub].active{border-color:var(--c,#a78bfa);color:var(--c,#ddd6fe)}
 .card{border-radius:16px;background:linear-gradient(180deg,rgba(29,41,68,.55),rgba(15,22,38,.96));box-shadow:0 6px 24px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s,border-color .15s}
@@ -314,6 +324,8 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 
   <!-- Custom Filters (Market Cap / RS Score / RVOL) -->
   <div id="cfPanel" class="ret-panel" style="display:none"></div>
+  <!-- Chart Patterns Checklist Panel -->
+  <div id="patPanel" class="pat-panel" style="display:none"></div>
 
   <!-- Setup Filter Bar (Shared across Patterns & Returns) -->
   <div id="setupBar" class="bar"></div>
@@ -606,6 +618,8 @@ const STATE = {
   retSetup: 'any',
   cf: loadCF(),
   cfOpen: false,
+  patSel: new Set(),
+  patOpen: false,
   alertScope: (function(){ try{ return localStorage.getItem('sr_alert_scope') || 'wl'; }catch(e){ return 'wl'; } })(),
   alertFresh: [],
   watchlists: loadWatchlists(),
@@ -804,6 +818,38 @@ function buildNiftyMap(market){
   }
   return map;
 }
+
+
+const CHART_PATTERNS = [
+  {cat:'BASES', items:[
+    {id:'long_base',  label:'Long Base'},
+    {id:'short_base', label:'Short Base'},
+    {id:'pullback',   label:'Pullback'}
+  ]},
+  {cat:'CONTINUATION', items:[
+    {id:'cup_handle',    label:'Cup & Handle'},
+    {id:'flag',          label:'Flag'},
+    {id:'rectangle',     label:'Rectangle'},
+    {id:'falling_wedge', label:'Falling Wedge'}
+  ]},
+  {cat:'REVERSAL', items:[
+    {id:'ihs',    label:'Inverse H&S'},
+    {id:'ihs_bo', label:'Inverse H&S - broken out'},
+    {id:'db_bo',  label:'Double Bottom - broken out'},
+    {id:'hs',     label:'Head & Shoulders', bear:true},
+    {id:'dt',     label:'Double Top', bear:true},
+    {id:'dt_br',  label:'Double Top - broken', bear:true}
+  ]},
+  {cat:'COMPRESSION', items:[
+    {id:'tight_d',    label:'Tight - daily'},
+    {id:'tight_w',    label:'Tight - weekly'},
+    {id:'ib2_w',      label:'2 Inside Bars - weekly'},
+    {id:'ib2_m',      label:'2 Inside Bars - monthly'},
+    {id:'ib2_m_form', label:'2 Inside Bars - monthly, forming'}
+  ]}
+];
+const CHART_PAT_MAP = {};
+for(const g of CHART_PATTERNS) for(const it of g.items) CHART_PAT_MAP[it.id] = it;
 
 function evaluateStock(stock, niftyMap, marketRegime){
   const bars = stock.bars;
@@ -1608,6 +1654,201 @@ function evaluateStock(stock, niftyMap, marketRegime){
     return old > 0 ? ((c - old)/old)*100 : NaN;
   }
 
+
+  // ==================== CHART PATTERNS (18 PATTERNS) ====================
+  function evalChartPatterns(){
+    const hits = [];
+    const wk = resampleBars(bars, 'W');
+    const mo = resampleBars(bars, 'M');
+    const wn = wk.length, mn = mo.length;
+
+    // --- BASES ---
+    if(n >= 50){
+      const lb0 = Math.max(0, n - 180);
+      let hiI = lb0;
+      for(let i = lb0; i <= n - 40; i++) if(highs[i] > highs[hiI]) hiI = i;
+      const piv = highs[hiI];
+      let lo = Infinity;
+      for(let i = hiI; i < n; i++) if(lows[i] < lo) lo = lows[i];
+      const depth = piv > 0 ? (piv - lo) / piv * 100 : 99;
+      const ext = piv > 0 ? (c - piv) / piv * 100 : -99;
+      if((n - 1 - hiI) >= 40 && depth <= 35 && ext >= -12 && ext <= 5) hits.push('long_base');
+    }
+    if(n >= 25){
+      const sb0 = Math.max(0, n - 35);
+      let hiI = sb0;
+      for(let i = sb0; i <= n - 10; i++) if(highs[i] > highs[hiI]) hiI = i;
+      const piv = highs[hiI];
+      let lo = Infinity;
+      for(let i = hiI; i < n; i++) if(lows[i] < lo) lo = lows[i];
+      const depth = piv > 0 ? (piv - lo) / piv * 100 : 99;
+      const ext = piv > 0 ? (c - piv) / piv * 100 : -99;
+      if((n - 1 - hiI) >= 10 && (n - 1 - hiI) <= 35 && depth <= 20 && ext >= -8 && ext <= 5) hits.push('short_base');
+    }
+    if(n >= 60){
+      const ma50Up = !isNaN(sma50[n-11]) && sma50[n-1] > sma50[n-11];
+      let rHi = -Infinity;
+      for(let i = Math.max(0, n - 65); i < n; i++) if(highs[i] > rHi) rHi = highs[i];
+      const pb = rHi > 0 ? (rHi - c) / rHi * 100 : 0;
+      const nearEma = Math.abs((c - ema10[n-1])/ema10[n-1]*100) <= 2.5 || Math.abs((c - ema20[n-1])/ema20[n-1]*100) <= 2.5 || Math.abs((c - ema50[n-1])/ema50[n-1]*100) <= 2.5;
+      if(setups.swing.corePass || (c > sma50[n-1] && ma50Up && ema10[n-1] > ema20[n-1] && pb >= 4 && pb <= 18 && nearEma)) hits.push('pullback');
+    }
+
+    // --- CONTINUATION ---
+    if(n >= 65){
+      const cStart = Math.max(0, n - 150);
+      let leftI = cStart;
+      for(let i = cStart; i <= n - 35; i++) if(highs[i] > highs[leftI]) leftI = i;
+      const leftHi = highs[leftI];
+      let cupLo = Infinity, cupLoI = leftI;
+      for(let i = leftI; i <= n - 10; i++) if(lows[i] < cupLo){ cupLo = lows[i]; cupLoI = i; }
+      const cupDepth = leftHi > 0 ? (leftHi - cupLo) / leftHi * 100 : 99;
+      if(cupDepth >= 12 && cupDepth <= 35 && cupLoI > leftI + 5 && cupLoI < n - 12){
+        let rHi = -Infinity, rHiI = cupLoI;
+        for(let i = cupLoI + 5; i <= n - 5; i++) if(highs[i] > rHi){ rHi = highs[i]; rHiI = i; }
+        const recPct = leftHi > 0 ? (rHi / leftHi) * 100 : 0;
+        if(recPct >= 88 && recPct <= 105){
+          let hLo = Infinity;
+          for(let i = rHiI; i < n; i++) if(lows[i] < hLo) hLo = lows[i];
+          const hDepth = rHi > 0 ? (rHi - hLo) / rHi * 100 : 99;
+          const midCup = (leftHi + cupLo) / 2;
+          if(hDepth >= 2 && hDepth <= 12 && hLo >= midCup && c >= hLo && c <= leftHi * 1.05) hits.push('cup_handle');
+        }
+      }
+    }
+    if(n >= 35){
+      const fLen = 8, fStart = n - fLen;
+      let pLo = Infinity, pHi = -Infinity;
+      for(let i = Math.max(0, fStart - 20); i <= fStart; i++){
+        if(lows[i] < pLo) pLo = lows[i];
+        if(highs[i] > pHi) pHi = highs[i];
+      }
+      const poleGain = pLo > 0 ? (pHi - pLo) / pLo * 100 : 0;
+      if(poleGain >= 15){
+        let fLo = Infinity, fHi = -Infinity;
+        for(let i = fStart; i < n; i++){
+          if(lows[i] < fLo) fLo = lows[i];
+          if(highs[i] > fHi) fHi = highs[i];
+        }
+        const retrace = (pHi - pLo) > 0 ? (pHi - fLo) / (pHi - pLo) : 1;
+        const fSpan = fLo > 0 ? (fHi - fLo) / fLo * 100 : 99;
+        if(retrace <= 0.38 && fSpan <= 12 && c >= fLo && c <= pHi * 1.04) hits.push('flag');
+      }
+    }
+    if(n >= 35){
+      const rLen = Math.min(40, n - 5), rStart = n - rLen;
+      let boxHi = -Infinity, boxLo = Infinity;
+      for(let i = rStart; i < n; i++){
+        if(highs[i] > boxHi) boxHi = highs[i];
+        if(lows[i] < boxLo) boxLo = lows[i];
+      }
+      const boxH = boxLo > 0 ? (boxHi - boxLo) / boxLo * 100 : 99;
+      if(boxH >= 5 && boxH <= 16){
+        let topT = 0, botT = 0, lastT = -9, lastB = -9;
+        for(let i = rStart; i < n; i++){
+          if(highs[i] >= boxHi * 0.98 && i - lastT >= 4){ topT++; lastT = i; }
+          if(lows[i] <= boxLo * 1.02 && i - lastB >= 4){ botT++; lastB = i; }
+        }
+        if(topT >= 2 && botT >= 2) hits.push('rectangle');
+      }
+    }
+    if(n >= 45){
+      const wLen = 25, wStart = n - wLen, wMid = wStart + 12;
+      let h1 = -Infinity, l1 = Infinity, h2 = -Infinity, l2 = Infinity;
+      for(let i = wStart; i < wMid; i++){ if(highs[i] > h1) h1 = highs[i]; if(lows[i] < l1) l1 = lows[i]; }
+      for(let i = wMid; i < n; i++){ if(highs[i] > h2) h2 = highs[i]; if(lows[i] < l2) l2 = lows[i]; }
+      if(h2 < h1 * 0.97 && l2 < l1 * 0.99 && (h1 - h2) > (l1 - l2) * 1.25 && (h2 - l2) < (h1 - l1) * 0.78){
+        hits.push('falling_wedge');
+      }
+    }
+
+    // --- REVERSAL ---
+    if(n >= 75){
+      const span = Math.min(90, n - 5), st = n - span, seg = Math.floor(span / 3);
+      let lsLo = Infinity, lsLoI = st, hdLo = Infinity, hdLoI = st + seg, rsLo = Infinity, rsLoI = st + 2*seg;
+      let lsHi = -Infinity, lsHiI = st, hdHi = -Infinity, hdHiI = st + seg, rsHi = -Infinity, rsHiI = st + 2*seg;
+      for(let i = st; i < st + seg; i++){
+        if(lows[i] < lsLo){ lsLo = lows[i]; lsLoI = i; }
+        if(highs[i] > lsHi){ lsHi = highs[i]; lsHiI = i; }
+      }
+      for(let i = st + seg; i < st + 2*seg; i++){
+        if(lows[i] < hdLo){ hdLo = lows[i]; hdLoI = i; }
+        if(highs[i] > hdHi){ hdHi = highs[i]; hdHiI = i; }
+      }
+      for(let i = st + 2*seg; i < n; i++){
+        if(lows[i] < rsLo){ rsLo = lows[i]; rsLoI = i; }
+        if(highs[i] > rsHi){ rsHi = highs[i]; rsHiI = i; }
+      }
+      if(hdLo < lsLo * 0.96 && hdLo < rsLo * 0.96 && Math.abs(lsLo - rsLo) / Math.max(1, lsLo) <= 0.08){
+        let nk1 = -Infinity, nk2 = -Infinity;
+        for(let i = lsLoI; i <= hdLoI; i++) if(highs[i] > nk1) nk1 = highs[i];
+        for(let i = hdLoI; i <= rsLoI; i++) if(highs[i] > nk2) nk2 = highs[i];
+        const neck = Math.max(nk1, nk2);
+        const ext = neck > 0 ? (c - neck) / neck * 100 : -99;
+        if(ext >= -8 && ext <= 0) hits.push('ihs');
+        else if(ext > 0 && ext <= 10) hits.push('ihs_bo');
+      }
+      if(hdHi > lsHi * 1.04 && hdHi > rsHi * 1.04 && Math.abs(lsHi - rsHi) / Math.max(1, lsHi) <= 0.08){
+        let nk1 = Infinity, nk2 = Infinity;
+        for(let i = lsHiI; i <= hdHiI; i++) if(lows[i] < nk1) nk1 = lows[i];
+        for(let i = hdHiI; i <= rsHiI; i++) if(lows[i] < nk2) nk2 = lows[i];
+        const neck = Math.min(nk1, nk2);
+        const ext = neck > 0 ? (c - neck) / neck * 100 : 99;
+        if(ext >= -6 && ext <= 8) hits.push('hs');
+      }
+
+      const half = Math.floor(span / 2);
+      let b1 = Infinity, b1I = st, b2 = Infinity, b2I = st + half;
+      for(let i = st; i < st + half; i++) if(lows[i] < b1){ b1 = lows[i]; b1I = i; }
+      for(let i = st + half; i < n; i++) if(lows[i] < b2){ b2 = lows[i]; b2I = i; }
+      if(b2I - b1I >= 15 && Math.abs(b1 - b2) / Math.max(1, b1) <= 0.04){
+        let midPk = -Infinity;
+        for(let i = b1I; i <= b2I; i++) if(highs[i] > midPk) midPk = highs[i];
+        const depth = midPk > 0 ? (midPk - Math.min(b1, b2)) / midPk * 100 : 0;
+        const ext = midPk > 0 ? (c - midPk) / midPk * 100 : -99;
+        if(depth >= 8 && ext > 0 && ext <= 10) hits.push('db_bo');
+      }
+
+      let t1 = -Infinity, t1I = st, t2 = -Infinity, t2I = st + half;
+      for(let i = st; i < st + half; i++) if(highs[i] > t1){ t1 = highs[i]; t1I = i; }
+      for(let i = st + half; i < n; i++) if(highs[i] > t2){ t2 = highs[i]; t2I = i; }
+      if(t2I - t1I >= 15 && Math.abs(t1 - t2) / Math.max(1, t1) <= 0.04){
+        let midTr = Infinity;
+        for(let i = t1I; i <= t2I; i++) if(lows[i] < midTr) midTr = lows[i];
+        const drop = t1 > 0 ? (Math.max(t1, t2) - midTr) / Math.max(t1, t2) * 100 : 0;
+        const ext = midTr > 0 ? (c - midTr) / midTr * 100 : 99;
+        if(drop >= 7){
+          if(ext >= 0 && ext <= 8) hits.push('dt');
+          else if(ext < 0 && ext >= -12) hits.push('dt_br');
+        }
+      }
+    }
+
+    // --- COMPRESSION ---
+    if(n >= 15){
+      const c3 = [closes[n-1], closes[n-2], closes[n-3]];
+      const band3 = (Math.max(...c3) - Math.min(...c3)) / Math.max(0.01, Math.min(...c3)) * 100;
+      if(band3 <= 2.5) hits.push('tight_d');
+    }
+    if(wn >= 10){
+      const w3 = [wk[wn-1][4], wk[wn-2][4], wk[wn-3][4]];
+      const wBand = (Math.max(...w3) - Math.min(...w3)) / Math.max(0.01, Math.min(...w3)) * 100;
+      if(wBand <= 3.5) hits.push('tight_w');
+    }
+    if(wn >= 4){
+      const w0 = wk[wn-1], w1 = wk[wn-2], w2 = wk[wn-3];
+      if(w0[2] <= w1[2] && w0[3] >= w1[3] && w1[2] <= w2[2] && w1[3] >= w2[3]) hits.push('ib2_w');
+    }
+    if(mn >= 4){
+      const m0 = mo[mn-1], m1 = mo[mn-2], m2 = mo[mn-3], m3 = mo[mn-4];
+      if(m1[2] <= m2[2] && m1[3] >= m2[3] && m2[2] <= m3[2] && m2[3] >= m3[3]) hits.push('ib2_m');
+      if(m0[2] <= m1[2] && m0[3] >= m1[3] && m1[2] <= m2[2] && m1[3] >= m2[3]) hits.push('ib2_m_form');
+    }
+
+    return hits;
+  }
+  const patterns = evalChartPatterns();
+
   return {
     ...stock,
     lastClose: c,
@@ -1621,6 +1862,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
     ret6m: retOver(126),
     ret1y: retOver(252),
     setups,
+    patterns,
     best,
     overallConf,
     overallReason,
@@ -2013,6 +2255,56 @@ function renderCFPanel(){
   document.getElementById('cfClear').onclick = ()=>{ STATE.cf = []; saveCF(); renderCFPanel(); renderAll(); };
 }
 
+
+function renderPatPanel(){
+  const el = document.getElementById('patPanel');
+  el.style.display = STATE.patOpen ? 'block' : 'none';
+  if(!STATE.patOpen) return;
+  // Count matches across current watchlist/search/custom-filter universe (before patSel)
+  let base = STATE.stocks;
+  if(STATE.activeWl !== 'all'){
+    const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
+    const set = new Set(wl ? wl.symbols : []);
+    base = base.filter(s => set.has(s.symbol));
+  }
+  if(STATE.search){
+    const q = STATE.search.toLowerCase();
+    base = base.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+  }
+  base = base.filter(passCF);
+  const counts = {};
+  for(const s of base) for(const p of (s.patterns || [])) counts[p] = (counts[p] || 0) + 1;
+
+  el.innerHTML = `
+    <div class="sec-title" style="margin:0 0 10px">
+      <span>Chart Patterns (match any selected)</span>
+      <div style="display:flex;gap:6px">
+        <button class="btn-sm" id="patClearBtn">Clear</button>
+        <button class="btn-sm" id="patCloseBtn">Done</button>
+      </div>
+    </div>
+    ${CHART_PATTERNS.map(g => `
+      <div class="pat-cat">
+        <div class="pat-cat-title">${g.cat}</div>
+        <div class="pat-grid">
+          ${g.items.map(it => `
+            <label class="pat-opt">
+              <input type="checkbox" data-pat="${it.id}" ${STATE.patSel.has(it.id)?'checked':''}>
+              <span>${it.label}</span>
+              <span class="pcnt">${counts[it.id] || 0}</span>
+            </label>`).join('')}
+        </div>
+      </div>`).join('')}`;
+
+  el.querySelectorAll('[data-pat]').forEach(cb => cb.onchange = () => {
+    if(cb.checked) STATE.patSel.add(cb.dataset.pat); else STATE.patSel.delete(cb.dataset.pat);
+    STATE.shownCount = 20;
+    renderAll();
+  });
+  document.getElementById('patClearBtn').onclick = () => { STATE.patSel.clear(); STATE.shownCount = 20; renderPatPanel(); renderAll(); };
+  document.getElementById('patCloseBtn').onclick = () => { STATE.patOpen = false; renderPatPanel(); };
+}
+
 // ---- Alerts: new "Valid" setups since the previous trading day's data (checked whenever the app loads / refreshes) ----
 const ALERT_KEY = 'sr_alerts_v1';
 const SETUP_IDS = ['vcp','mybo','ipo','coil','swing','emac'];
@@ -2092,7 +2384,11 @@ function baseStocks(){
     const q = STATE.search.toLowerCase();
     arr = arr.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
   }
-  return arr.filter(passCF);
+  arr = arr.filter(passCF);
+  if(STATE.patSel.size){
+    arr = arr.filter(s => s.patterns && s.patterns.some(p => STATE.patSel.has(p)));
+  }
+  return arr;
 }
 // Stage 1 (Returns tab): return rules
 function returnStage(arr){
@@ -2457,12 +2753,14 @@ function renderWatchlistBar(){
   }
   html += `<button class="chip chip-add" id="manageWlBtn">+ Watchlists</button>`;
   html += `<button class="chip" id="exportBtn"></button>`;
+  html += `<button class="chip ${STATE.patSel.size?'active':''}" id="patBtn">◫ Chart Patterns${STATE.patSel.size?` <span class="cnt">${STATE.patSel.size}</span>`:''}</button>`;
   html += `<button class="chip ${activeCfCount()?'active':''}" id="cfBtn">⚙ Filters${activeCfCount()?` <span class="cnt">${activeCfCount()}</span>`:''}</button>`;
   bar.innerHTML = html;
   bar.querySelectorAll('[data-wl]').forEach(b => b.onclick = ()=>{
     STATE.activeWl = b.dataset.wl; STATE.shownCount = 20; renderAll();
   });
   document.getElementById('manageWlBtn').onclick = ()=> openWlModal(null);
+  document.getElementById('patBtn').onclick = ()=>{ STATE.patOpen = !STATE.patOpen; renderPatPanel(); };
   document.getElementById('cfBtn').onclick = ()=>{ STATE.cfOpen = !STATE.cfOpen; renderCFPanel(); };
   document.getElementById('exportBtn').onclick = openExportModal;
   updateExportChip();
@@ -2542,6 +2840,10 @@ function cardHTML(s){
   }
   if(s.setups.swing.insideBar.pass) badges.push(`<span class="badge b-cyan">IB×${s.setups.swing.insideBar.count}</span>`);
   if(s.setups.swing.doji.pass) badges.push(`<span class="badge b-purple">${s.setups.swing.doji.type} Doji</span>`);
+  for(const pid of (s.patterns || [])){
+    const pm = CHART_PAT_MAP[pid];
+    if(pm) badges.push(`<span class="badge ${pm.bear?'b-red':'b-info'}">${pm.label}</span>`);
+  }
   if(!badges.length) badges.push(`<span class="badge b-dim">No Strict Match</span>`);
   if(s.hv) badges.push(hvChip(s));
 
@@ -2723,6 +3025,7 @@ function renderReturns(){
 function renderAll(){
   setupObserver();
   renderWatchlistBar();
+  if(STATE.patOpen) renderPatPanel();
   renderSetupBar();
   renderLegend();
   renderAlertBtn();
