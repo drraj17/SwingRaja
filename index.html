@@ -2325,7 +2325,7 @@ async function loadIndustryMap(){
     const r = await fetch('./data/industry.json', {cache:'no-cache'});
     if(!r.ok) return;
     const j = await r.json();
-    if(!j || !j.map) return;
+    if(!j || !j.map || !Object.keys(j.map).length) return;
     IND_MAP = j.map;
     if(STATE.stocks.length){ applyIndustry(STATE.stocks); computeSectors(); if(STATE.tab === 'sectors') renderSectors(); }
   }catch(e){}
@@ -2335,7 +2335,10 @@ function renderSecLevelBar(){
   el.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">Group by</span>' + LEVELS.map(([id,label]) => {
     const off = id !== 'sector' && !IND_MAP;
     return `<button class="chip ${STATE.secLevel===id?'active':''}" data-lv="${id}" ${off ? 'style="opacity:.45" title="Needs data/industry.json"' : ''}>${label}</button>`;
-  }).join('') + `<select id="secMinSel" class="sel">${[1,3,5,10].map(n => `<option value="${n}" ${STATE.secMin===n?'selected':''}>Min ${n} stocks</option>`).join('')}</select>`;
+  }).join('') + `<div style="flex-basis:100%;font-size:11px;color:var(--dim)">${(()=>{
+      const n = STATE.stocks.filter(s => s.cls && s.cls.basic).length;
+      return IND_MAP ? `Industry data: ${n} of ${STATE.stocks.length} stocks classified${n < STATE.stocks.length ? ' \u2014 the rest fill in as the fetch step runs' : ''}` : 'Industry data: not loaded (data/industry.json missing or empty) \u2014 only the Sector level has stocks';
+    })()}</div><select id="secMinSel" class="sel">${[1,3,5,10].map(n => `<option value="${n}" ${STATE.secMin===n?'selected':''}>Min ${n} stocks</option>`).join('')}</select>`;
   el.querySelectorAll('[data-lv]').forEach(b => b.onclick = ()=>{ STATE.secLevel = b.dataset.lv; STATE.openSecs.clear(); STATE.secQuad = 'all'; computeSectors(); renderSectors(); });
   document.getElementById('secMinSel').onchange = e => { STATE.secMin = +e.target.value; computeSectors(); renderSectors(); };
 }
