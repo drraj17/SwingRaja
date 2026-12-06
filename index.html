@@ -1604,7 +1604,10 @@ const CF_FIELDS = [
   {id:'diiQ',    label:'DII QoQ Δ%',        get:s=>s.sh?s.sh.diiQ:null},
   {id:'prom3y',  label:'Promoter 3Y Δ%',    get:s=>s.sh?s.sh.prom3y:null},
   {id:'fii3y',   label:'FII 3Y Δ%',         get:s=>s.sh?s.sh.fii3y:null},
-  {id:'dii3y',   label:'DII 3Y Δ%',         get:s=>s.sh?s.sh.dii3y:null}
+  {id:'dii3y',   label:'DII 3Y Δ%',         get:s=>s.sh?s.sh.dii3y:null},
+  {id:'inst',    label:'FII + DII %',       get:s=>s.sh?s.sh.inst:null},
+  {id:'instQ',   label:'FII + DII QoQ Δ%',  get:s=>s.sh?s.sh.instQ:null},
+  {id:'inst3y',  label:'FII + DII 3Y Δ%',   get:s=>s.sh?s.sh.inst3y:null}
 ];
 function loadCF(){
   try{ const r = JSON.parse(localStorage.getItem('sr_cf_v2') || 'null'); if(Array.isArray(r)) return r; }catch(e){}
@@ -1648,7 +1651,8 @@ function renderCFPanel(){
   const presets = [
     ['mc','>=',500,'Mcap \u2265 500 Cr'],['rs','>',70,'RS > 70'],['rs','>=',90,'RS \u2265 90'],['rvol','>=',1.5,'RVOL \u2265 1.5x'],
     ['baseWeeks','>=',1,'Base \u2265 1w'],['baseWeeks','>=',2,'Base \u2265 2w'],['baseWeeks','>=',4,'Base \u2265 4w'],['baseWeeks','>=',8,'Base \u2265 8w'],
-    ['baseDepth','<=',15,'Depth \u2264 15%'],['baseDepth','<=',25,'Depth \u2264 25%'],['offHigh','<=',15,'Within 15% of high'],['price','>=',50,'Price \u2265 50']
+    ['baseDepth','<=',15,'Depth \u2264 15%'],['baseDepth','<=',25,'Depth \u2264 25%'],['offHigh','<=',15,'Within 15% of high'],['price','>=',50,'Price \u2265 50'],
+    ['inst','>=',20,'FII+DII \u2265 20%'],['instQ','>',0,'FII+DII QoQ > 0']
   ];
   el.innerHTML = `
     <div class="sec-title" style="margin:0 0 8px"><span>Custom Filters (all must match)</span><button class="btn-sm" id="cfClear">Clear all</button></div>
@@ -2228,18 +2232,21 @@ function cardHTML(s){
       <div class="m-cell"><span class="m-lbl">Mkt Cap</span><span class="m-val">${fmtMC(s.mc)}</span></div>
     </div>
     ${s.sh ? `
-    <div class="sh-strip" title="Shareholding (${s.sh.qtr}) · QoQ & 3Y change in percentage points">
+    <div class="sh-strip" title="Shareholding (${s.sh.qtr}) · Current & QoQ change, plus 3Y change">
       <div class="sh-cell">
-        <div class="sh-top"><span class="m-lbl">Prom</span><span class="m-val">${s.sh.prom!=null?s.sh.prom.toFixed(1)+'%':'—'}</span></div>
-        <div class="sh-deltas"><span>Q:${fmtDelta(s.sh.promQ)}</span><span>3Y:${fmtDelta(s.sh.prom3y)}</span></div>
+        <span class="m-lbl">Prom</span>
+        <span class="m-val">${fmtSHCell(s.sh.prom, s.sh.promQ)}</span>
+        <div class="sh-deltas"><span>3Y: ${fmtDelta(s.sh.prom3y)}%</span></div>
       </div>
       <div class="sh-cell">
-        <div class="sh-top"><span class="m-lbl">FII</span><span class="m-val">${s.sh.fii!=null?s.sh.fii.toFixed(1)+'%':'—'}</span></div>
-        <div class="sh-deltas"><span>Q:${fmtDelta(s.sh.fiiQ)}</span><span>3Y:${fmtDelta(s.sh.fii3y)}</span></div>
+        <span class="m-lbl">FII</span>
+        <span class="m-val">${fmtSHCell(s.sh.fii, s.sh.fiiQ)}</span>
+        <div class="sh-deltas"><span>3Y: ${fmtDelta(s.sh.fii3y)}%</span></div>
       </div>
       <div class="sh-cell">
-        <div class="sh-top"><span class="m-lbl">DII</span><span class="m-val">${s.sh.dii!=null?s.sh.dii.toFixed(1)+'%':'—'}</span></div>
-        <div class="sh-deltas"><span>Q:${fmtDelta(s.sh.diiQ)}</span><span>3Y:${fmtDelta(s.sh.dii3y)}</span></div>
+        <span class="m-lbl">DII</span>
+        <span class="m-val">${fmtSHCell(s.sh.dii, s.sh.diiQ)}</span>
+        <div class="sh-deltas"><span>3Y: ${fmtDelta(s.sh.dii3y)}%</span></div>
       </div>
     </div>` : ''}
     <div class="card-foot">
@@ -2342,7 +2349,7 @@ function renderReturns(){
     feed.style.display = 'none'; tbl.style.display = 'block';
     if(!list.length){ tbl.innerHTML = `<div class="empty">No stocks match.</div>`; return; }
     tbl.innerHTML = `<table>
-      <thead><tr><th>Symbol</th><th>Close</th><th>1D%</th><th>1W%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>1Y%</th><th>RS</th><th>RVOL</th><th>Mkt Cap</th><th>Best Setup</th><th>Conf</th></tr></thead>
+      <thead><tr><th>Symbol</th><th>Close</th><th>1D%</th><th>1W%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>1Y%</th><th>RS</th><th>RVOL</th><th>Mkt Cap</th><th>Prom (QoQ)</th><th>FII (QoQ)</th><th>DII (QoQ)</th><th>Best Setup</th><th>Conf</th></tr></thead>
       <tbody>${list.slice(0,100).map(s=>`
         <tr style="cursor:pointer" data-open="${s.symbol}">
           <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${hvChip(s)} ${symTools(s.symbol)}</td>
@@ -2356,6 +2363,9 @@ function renderReturns(){
           <td class="mono">${s.rs!=null?s.rs:'—'}</td>
           <td class="mono">${s.rvol.toFixed(1)}x</td>
           <td class="mono">${fmtMC(s.mc)}</td>
+          <td class="mono">${s.sh?fmtSHCell(s.sh.prom, s.sh.promQ):'—'}</td>
+          <td class="mono">${s.sh?fmtSHCell(s.sh.fii, s.sh.fiiQ):'—'}</td>
+          <td class="mono">${s.sh?fmtSHCell(s.sh.dii, s.sh.diiQ):'—'}</td>
           <td>${s.best?`${s.best.name} (${s.best.verdict})`:'—'}</td>
           <td class="mono">${s.overallConf}/10</td>
         </tr>`).join('')}
@@ -2403,6 +2413,10 @@ async function loadIndustryMap(){
   }catch(e){}
 }
 let SH_MAP = null;
+function sumOpt(a, b){
+  if(a == null && b == null) return null;
+  return Math.round(((a || 0) + (b || 0)) * 100) / 100;
+}
 function applyShareholding(stocks){
   for(const s of stocks){
     const m = SH_MAP && SH_MAP[s.symbol];
@@ -2410,6 +2424,9 @@ function applyShareholding(stocks){
       prom:m[0], fii:m[1], dii:m[2],
       promQ:m[3], fiiQ:m[4], diiQ:m[5],
       prom3y:m[6], fii3y:m[7], dii3y:m[8],
+      inst:sumOpt(m[1], m[2]),
+      instQ:sumOpt(m[4], m[5]),
+      inst3y:sumOpt(m[7], m[8]),
       qtr:m[9] || ''
     } : null;
   }
@@ -2424,10 +2441,21 @@ async function loadShareholdingMap(){
     if(STATE.stocks.length){ applyShareholding(STATE.stocks); computeCfAvail(); renderAll(); }
   }catch(e){}
 }
+function fmtNum1(v){
+  return Number(v.toFixed(1)).toString();
+}
 function fmtDelta(v){
   if(v == null || isNaN(v)) return '—';
   const cls = v > 0 ? 'pos' : (v < 0 ? 'neg' : '');
-  return `<span class="${cls}">${v > 0 ? '+' : ''}${v.toFixed(1)}</span>`;
+  return `<span class="${cls}">${v > 0 ? '+' : ''}${fmtNum1(v)}</span>`;
+}
+function fmtSHCell(val, qoq){
+  if(val == null || isNaN(val)) return '—';
+  const base = fmtNum1(val);
+  if(qoq == null || isNaN(qoq)) return base + '%';
+  const cls = qoq > 0 ? 'pos' : (qoq < 0 ? 'neg' : '');
+  const sign = qoq > 0 ? '+' : '';
+  return `${base} <span class="${cls}">${sign}${fmtNum1(qoq)}%</span>`;
 }
 
 function renderSecLevelBar(){
@@ -2540,12 +2568,13 @@ function renderSectors(){
       if(q) st = st.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
       const sk = STATE.secStockSort; st = [...st].sort((a,b) => nz(b[sk]) - nz(a[sk]));
       body = `<div class="sec-body">${st.length ? `<table>
-        <thead><tr><th>Stock</th><th>Close</th><th>1D</th><th>1W</th><th>1M</th><th>3M</th><th>RS</th><th>RVOL</th><th>Setup</th></tr></thead>
+        <thead><tr><th>Stock</th><th>Close</th><th>1D</th><th>1W</th><th>1M</th><th>3M</th><th>RS</th><th>RVOL</th><th>Prom (QoQ)</th><th>FII (QoQ)</th><th>DII (QoQ)</th><th>Setup</th></tr></thead>
         <tbody>${st.map(s => `<tr data-open="${s.symbol}" style="cursor:pointer">
           <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${hvChip(s)} ${symTools(s.symbol)}</td><td class="mono">${fmtP(s.lastClose)}</td>
           <td class="mono" style="${heat(s.chg1d)}">${fmtPct(s.chg1d)}</td><td class="mono" style="${heat(s.ret1w)}">${fmtPct(s.ret1w)}</td>
           <td class="mono" style="${heat(s.ret1m)}">${fmtPct(s.ret1m)}</td><td class="mono" style="${heat(s.ret3m)}">${fmtPct(s.ret3m)}</td>
           <td class="mono">${s.rs != null ? s.rs : '\u2014'}</td><td class="mono">${s.rvol.toFixed(1)}x</td>
+          <td class="mono">${s.sh?fmtSHCell(s.sh.prom, s.sh.promQ):'—'}</td><td class="mono">${s.sh?fmtSHCell(s.sh.fii, s.sh.fiiQ):'—'}</td><td class="mono">${s.sh?fmtSHCell(s.sh.dii, s.sh.diiQ):'—'}</td>
           <td>${s.best ? `<span class="badge ${s.best.verdict==='Valid'?'b-valid':'b-watch'}">${s.best.name}</span>` : '\u2014'}</td></tr>`).join('')}</tbody></table>
         ${st.length < sc.count ? `<div style="padding:6px 12px;font-size:11px;color:var(--dim)">Showing ${st.length} of ${sc.count} (filters/search on)</div>` : ''}`
         : `<div style="padding:14px;color:var(--muted);font-size:12px">No stocks in this sector pass your filters.</div>`}</div>`;
@@ -2648,6 +2677,7 @@ function openReportModal(sym){
           <tr><td><strong>Promoters</strong></td><td class="mono">${s.sh.prom!=null?s.sh.prom.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.promQ)}%</td><td class="mono">${fmtDelta(s.sh.prom3y)}%</td></tr>
           <tr><td><strong>FIIs</strong></td><td class="mono">${s.sh.fii!=null?s.sh.fii.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.fiiQ)}%</td><td class="mono">${fmtDelta(s.sh.fii3y)}%</td></tr>
           <tr><td><strong>DIIs</strong></td><td class="mono">${s.sh.dii!=null?s.sh.dii.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.diiQ)}%</td><td class="mono">${fmtDelta(s.sh.dii3y)}%</td></tr>
+          <tr><td><strong>FII + DII</strong></td><td class="mono">${s.sh.inst!=null?s.sh.inst.toFixed(2)+'%':'—'}</td><td class="mono">${fmtDelta(s.sh.instQ)}%</td><td class="mono">${fmtDelta(s.sh.inst3y)}%</td></tr>
         </tbody>
       </table>
     </div>` : ''}
@@ -2919,4 +2949,4 @@ loadShareholdingMap();
 initData(false);
 </script>
 </body>
-</html>
+      </html>
