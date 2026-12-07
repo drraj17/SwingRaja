@@ -2916,11 +2916,17 @@ function drawChart(canvas, stock, opts={}){
   let barsToUse = STATE.ha ? toHeikinAshi(rawBars) : rawBars;
   const maxVisible = tf==='D' ? range : (tf==='W' ? Math.max(40, Math.round(range/5)) : Math.max(24, Math.round(range/21)));
   const maxPan = Math.max(0, barsToUse.length - maxVisible);
-  const pan = Math.max(0, Math.min(maxPan, Math.round(opts.pan != null ? opts.pan : (STATE.chartPan[stock.symbol] || 0))));
-  const endIdx = Math.max(1, barsToUse.length - pan);
-  const startIdx = Math.max(0, endIdx - maxVisible);
+  const minPan = -Math.max(12, Math.round(maxVisible * 0.35));
+  const rawPan = opts.pan != null ? opts.pan : (STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3);
+  const pan = Math.max(minPan, Math.min(maxPan, Math.round(rawPan)));
+  const rightBlank = pan < 0 ? -pan : 0;
+  const effPan = Math.max(0, pan);
+  const endIdx = Math.max(1, barsToUse.length - effPan);
+  const barsToShow = Math.max(1, maxVisible - rightBlank);
+  const startIdx = Math.max(0, endIdx - barsToShow);
   const vis = barsToUse.slice(startIdx, endIdx);
   if(!vis.length) return;
+  const totalSlots = vis.length + rightBlank;
 
   const padL = 6, padR = 54, padT = 10, padB = 18;
   const volH = STATE.showVol ? Math.round(H * 0.20) : 0;
@@ -2934,14 +2940,14 @@ function drawChart(canvas, stock, opts={}){
     if(vis[i][5] > maxV) maxV = vis[i][5];
   }
   const activeSetup = stock.setups[curSetup()] || stock.best;
-  if(STATE.showLvl && activeSetup && activeSetup.pivot && pan === 0){
+  if(STATE.showLvl && activeSetup && activeSetup.pivot && pan <= 0){
     if(activeSetup.pivot > maxP) maxP = activeSetup.pivot * 1.02;
     if(activeSetup.pivot < minP) minP = activeSetup.pivot * 0.98;
   }
   const pSpan = Math.max(0.01, maxP - minP);
   minP -= pSpan * 0.06; maxP += pSpan * 0.06;
 
-  const stepW = plotW / vis.length;
+  const stepW = plotW / totalSlots;
   const xOf = i => padL + (i + 0.5) * stepW;
   const yOf = p => padT + (1 - (p - minP)/(maxP - minP)) * plotH;
   const pOfY = y => maxP - ((y - padT) / plotH) * (maxP - minP);
@@ -3111,7 +3117,7 @@ function drawChart(canvas, stock, opts={}){
   }
 
   // Store metadata for panning & crosshair
-  canvas._meta = {vis, padL, padR, plotW, plotH, padT, H, xOf, yOf, pOfY, stepW, maxPan, pan};
+  canvas._meta = {vis, padL, padR, plotW, plotH, padT, H, xOf, yOf, pOfY, stepW, minPan, maxPan, pan, totalSlots};
 }
 
 function attachChartInteraction(cv, stock, hudEl){
@@ -3121,7 +3127,8 @@ function attachChartInteraction(cv, stock, hudEl){
 
   const redraw = (cross) => {
     const v = getChartView(stock.symbol);
-    drawChart(cv, stock, {tf:v.tf, range:v.range, pan: STATE.chartPan[stock.symbol] || 0, cross});
+    const curPan = STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3;
+    drawChart(cv, stock, {tf:v.tf, range:v.range, pan: curPan, cross});
   };
   const scheduleCross = (x, y) => {
     pendingCross = {x, y};
@@ -3132,7 +3139,7 @@ function attachChartInteraction(cv, stock, hudEl){
           redraw(pendingCross);
           if(hudEl && cv._meta){
             const m = cv._meta;
-            const idx = Math.max(0, Math.min(m.vis.length-1, Math.floor(((pendingCross.x - m.padL)/m.plotW)*m.vis.length)));
+            const idx = Math.max(0, Math.min(m.vis.length-1, Math.floor((pendingCross.x - m.padL)/m.stepW)));
             const b = m.vis[idx];
             const yp = m.pOfY(pendingCross.y);
             if(b) hudEl.textContent = `${fmtDate(b[0])}  O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}  • Line:${yp.toFixed(2)}`;
@@ -3146,7 +3153,7 @@ function attachChartInteraction(cv, stock, hudEl){
   cv.addEventListener('mousedown', e => {
     if(e.button !== 0) return;
     dragging = true; moved = false; startX = e.clientX;
-    startPan = STATE.chartPan[stock.symbol] || 0;
+    startPan = STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3;
   });
   window.addEventListener('mousemove', e => {
     if(!dragging) return;
@@ -3154,7 +3161,7 @@ function attachChartInteraction(cv, stock, hudEl){
     if(Math.abs(dx) > 4) moved = true;
     const m = cv._meta; if(!m) return;
     const deltaBars = Math.round(dx / Math.max(2, m.stepW));
-    STATE.chartPan[stock.symbol] = Math.max(0, Math.min(m.maxPan, startPan + deltaBars));
+    STATE.chartPan[stock.symbol] = Math.max(m.minPan, Math.min(m.maxPan, startPan + deltaBars));
     redraw(null);
   });
   window.addEventListener('mouseup', () => { dragging = false; });
@@ -3170,7 +3177,7 @@ function attachChartInteraction(cv, stock, hudEl){
   });
   cv.addEventListener('dblclick', e => {
     e.stopPropagation();
-    STATE.chartPan[stock.symbol] = 0;
+    STATE.chartPan[stock.symbol] = -3;
     redraw(null);
   });
   // Horizontal mouse wheel / trackpad scroll
@@ -3178,9 +3185,9 @@ function attachChartInteraction(cv, stock, hudEl){
     if(Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey){
       e.preventDefault();
       const m = cv._meta; if(!m) return;
-      const cur = STATE.chartPan[stock.symbol] || 0;
+      const cur = STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3;
       const delta = Math.round(((e.deltaX || e.deltaY) > 0 ? -1 : 1) * 4);
-      STATE.chartPan[stock.symbol] = Math.max(0, Math.min(m.maxPan, cur + delta));
+      STATE.chartPan[stock.symbol] = Math.max(m.minPan, Math.min(m.maxPan, cur + delta));
       redraw(null);
     }
   }, {passive:false});
@@ -3196,7 +3203,7 @@ function attachChartInteraction(cv, stock, hudEl){
     if(e.touches.length !== 1) return;
     const t = e.touches[0];
     tStartX = t.clientX; tStartY = t.clientY;
-    startPan = STATE.chartPan[stock.symbol] || 0;
+    startPan = STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3;
     moved = false;
     tMode = STATE.xhairLock ? 'xhair' : '';
     if(tMode === 'xhair'){
@@ -3216,7 +3223,7 @@ function attachChartInteraction(cv, stock, hudEl){
       moved = true;
       const m = cv._meta; if(!m) return;
       const deltaBars = Math.round(dx / Math.max(2, m.stepW));
-      STATE.chartPan[stock.symbol] = Math.max(0, Math.min(m.maxPan, startPan + deltaBars));
+      STATE.chartPan[stock.symbol] = Math.max(m.minPan, Math.min(m.maxPan, startPan + deltaBars));
       redraw(null);
     } else if(tMode === 'xhair'){
       e.preventDefault();
