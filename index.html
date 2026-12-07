@@ -83,6 +83,11 @@ button{cursor:pointer;border:none;background:none}
 .legend{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted);flex-wrap:wrap;padding:0 2px 8px}
 .leg-item{display:inline-flex;align-items:center;gap:4px}
 .leg-dot{width:8px;height:3px;border-radius:2px}
+.leg-btn{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:.15s;user-select:none}
+.leg-btn:hover{border-color:var(--accent)}
+.leg-btn.off{opacity:.38;text-decoration:line-through;background:transparent}
+.chart-wrap canvas,.rep-chart-box canvas{touch-action:pan-y;cursor:crosshair}
+.chart-wrap canvas.xhair-lock,.rep-chart-box canvas.xhair-lock{touch-action:none}
 
 /* Cards Feed */
 .feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px}
@@ -709,8 +714,11 @@ const STATE = {
   ha: false,
   area: false,
   showEma: true,
+  emaVis: loadEmaVis(),
   showLvl: true,
   showVol: true,
+  chartPan: {},
+  xhairLock: false,
   sort: 'conf',
   search: '',
   shownCount: 20,
@@ -748,7 +756,10 @@ function miniBarHTML(sym){
   const rngs = [[65,'3M'],[130,'6M'],[260,'1Y'],[780,'3Y'],[1300,'5Y']];
   return `<div class="chart-mini-bar" data-cbar="${sym}">
     <div class="mini-seg">${tfs.map(t=>`<button type="button" data-ctf="${t}" class="${v.tf===t?'active':''}">${t}</button>`).join('')}</div>
-    <div class="mini-seg">${rngs.map(([r,lbl])=>`<button type="button" data-cr="${r}" class="${v.range===r?'active':''}">${lbl}</button>`).join('')}</div>
+    <div style="display:flex;align-items:center;gap:4px">
+      <div class="mini-seg">${rngs.map(([r,lbl])=>`<button type="button" data-cr="${r}" class="${v.range===r?'active':''}">${lbl}</button>`).join('')}</div>
+      <div class="mini-seg"><button type="button" data-cxh="1" class="${STATE.xhairLock?'active':''}" title="Toggle touch crosshair line">┼</button></div>
+    </div>
   </div>`;
 }
 
@@ -907,6 +918,30 @@ function resampleBars(bars, mode){
   }
   if(cur) out.push(cur);
   return out;
+}
+function loadEmaVis(){
+  try{
+    const r = JSON.parse(localStorage.getItem('sr_emavis_v1') || 'null');
+    if(r && typeof r === 'object') return {e10:true, e20:true, e50:true, e200:true, w10:true, w40:true, ...r};
+  }catch(e){}
+  return {e10:true, e20:true, e50:true, e200:true, w10:true, w40:true};
+}
+function saveEmaVis(silent=false){
+  try{ localStorage.setItem('sr_emavis_v1', JSON.stringify(STATE.emaVis)); }catch(e){}
+  if(!silent) markSyncDirty();
+}
+function fmtDate(d){
+  if(!d) return '—';
+  const s = String(d).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return `${m[3]}/${m[2]}/${m[1]}`;
+  const m2 = s.match(/^(\d{4})-(\d{2})$/);
+  if(m2) return `${m2[2]}/${m2[1]}`;
+  return s;
+}
+function fmtDatesInText(txt){
+  if(!txt) return txt;
+  return String(txt).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3/$2/$1');
 }
 function daysBetween(d1, d2){
   return Math.round((new Date(d2+'T00:00:00Z') - new Date(d1+'T00:00:00Z'))/86400000);
@@ -2143,7 +2178,7 @@ async function ingestData(raw){
   computeSectors();
   computeCfAvail();
   computeAlerts();
-  setStatus('LIVE EOD \u2022 ' + STATE.tradingDate, 'live');
+  setStatus('LIVE EOD \u2022 ' + fmtDate(STATE.tradingDate), 'live');
 
   const mp = document.getElementById('mktPill');
   const mb = document.getElementById('mktBanner');
@@ -2634,7 +2669,7 @@ function openAlertModal(){
         <div style="font-size:11px;color:var(--muted);margin-top:3px">${a.st.keyReason}</div></div>
         <div class="mono" style="text-align:right;font-size:12px">${fmtP(a.s.lastClose)}<br><span style="color:var(--dim)">${a.st.conf}/10</span></div>
       </div>`).join('')
-    : `<div class="empty">No new Valid setups since the previous data day (${STATE.tradingDate || '\u2014'}) for this scope/filters.</div>`;
+    : `<div class="empty">No new Valid setups since the previous data day (${fmtDate(STATE.tradingDate) || '\u2014'}) for this scope/filters.</div>`;
   document.querySelectorAll('#alertList [data-open]').forEach(el => el.onclick = ()=>{
     document.getElementById('alertModal').classList.remove('open');
     openReportModal(el.dataset.open);
@@ -2864,28 +2899,31 @@ function drawChart(canvas, stock, opts={}){
   const rawBars = resampleBars(stock.bars, tf);
   const closesAll = rawBars.map(b=>b[4]);
 
-  // Exact EMAs per timeframe: Day=10/20/50/200, Week=10/40, Month=None
+  // Exact EMAs per timeframe with individual visibility toggles
   const emaSets = [];
   if(STATE.showEma){
     if(tf === 'D'){
-      emaSets.push({arr:calcEMA(closesAll,10), color:EMA_COL.e10});
-      emaSets.push({arr:calcEMA(closesAll,20), color:EMA_COL.e20});
-      emaSets.push({arr:calcEMA(closesAll,50), color:EMA_COL.e50});
-      emaSets.push({arr:calcEMA(closesAll,200), color:EMA_COL.e200});
+      if(STATE.emaVis.e10)  emaSets.push({arr:calcEMA(closesAll,10), color:EMA_COL.e10});
+      if(STATE.emaVis.e20)  emaSets.push({arr:calcEMA(closesAll,20), color:EMA_COL.e20});
+      if(STATE.emaVis.e50)  emaSets.push({arr:calcEMA(closesAll,50), color:EMA_COL.e50});
+      if(STATE.emaVis.e200) emaSets.push({arr:calcEMA(closesAll,200), color:EMA_COL.e200});
     } else if(tf === 'W'){
-      emaSets.push({arr:calcEMA(closesAll,10), color:EMA_COL.e10});
-      emaSets.push({arr:calcEMA(closesAll,40), color:EMA_COL.e200});
+      if(STATE.emaVis.w10)  emaSets.push({arr:calcEMA(closesAll,10), color:EMA_COL.e10});
+      if(STATE.emaVis.w40)  emaSets.push({arr:calcEMA(closesAll,40), color:EMA_COL.e200});
     }
   }
 
   let barsToUse = STATE.ha ? toHeikinAshi(rawBars) : rawBars;
   const maxVisible = tf==='D' ? range : (tf==='W' ? Math.max(40, Math.round(range/5)) : Math.max(24, Math.round(range/21)));
-  const startIdx = Math.max(0, barsToUse.length - maxVisible);
-  const vis = barsToUse.slice(startIdx);
+  const maxPan = Math.max(0, barsToUse.length - maxVisible);
+  const pan = Math.max(0, Math.min(maxPan, Math.round(opts.pan != null ? opts.pan : (STATE.chartPan[stock.symbol] || 0))));
+  const endIdx = Math.max(1, barsToUse.length - pan);
+  const startIdx = Math.max(0, endIdx - maxVisible);
+  const vis = barsToUse.slice(startIdx, endIdx);
   if(!vis.length) return;
 
-  const padL = 6, padR = 52, padT = 10, padB = 18;
-  const volH = STATE.showVol ? Math.round(H * 0.22) : 0;
+  const padL = 6, padR = 54, padT = 10, padB = 18;
+  const volH = STATE.showVol ? Math.round(H * 0.20) : 0;
   const plotH = H - padT - padB - volH;
   const plotW = W - padL - padR;
 
@@ -2896,33 +2934,39 @@ function drawChart(canvas, stock, opts={}){
     if(vis[i][5] > maxV) maxV = vis[i][5];
   }
   const activeSetup = stock.setups[curSetup()] || stock.best;
-  if(STATE.showLvl && activeSetup && activeSetup.pivot){
+  if(STATE.showLvl && activeSetup && activeSetup.pivot && pan === 0){
     if(activeSetup.pivot > maxP) maxP = activeSetup.pivot * 1.02;
     if(activeSetup.pivot < minP) minP = activeSetup.pivot * 0.98;
   }
   const pSpan = Math.max(0.01, maxP - minP);
-  minP -= pSpan * 0.05; maxP += pSpan * 0.05;
+  minP -= pSpan * 0.06; maxP += pSpan * 0.06;
 
-  const xOf = i => padL + (i + 0.5) * (plotW / vis.length);
+  const stepW = plotW / vis.length;
+  const xOf = i => padL + (i + 0.5) * stepW;
   const yOf = p => padT + (1 - (p - minP)/(maxP - minP)) * plotH;
+  const pOfY = y => maxP - ((y - padT) / plotH) * (maxP - minP);
 
-  ctx.fillStyle = '#0d1320';
+  // Clean dark background
+  ctx.fillStyle = '#0b111e';
   ctx.fillRect(0,0,W,H);
 
-  // Subtle horizontal grid
-  ctx.strokeStyle = 'rgba(51,65,85,.28)';
+  // Subtle horizontal grid & right-axis price ticks
+  ctx.strokeStyle = 'rgba(51,65,85,.24)';
   ctx.lineWidth = 1;
-  ctx.fillStyle = '#64748b';
+  ctx.fillStyle = '#7c8ea6';
   ctx.font = '10px ui-monospace,monospace';
-  for(let g=0;g<=3;g++){
-    const gy = padT + (g/3)*plotH;
-    const gp = maxP - (g/3)*(maxP-minP);
+  for(let g=0;g<=4;g++){
+    const gy = Math.round(padT + (g/4)*plotH) + 0.5;
+    const gp = maxP - (g/4)*(maxP-minP);
     ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W-padR, gy); ctx.stroke();
     ctx.fillText(gp.toFixed(gp>1000?0:1), W-padR+4, gy+3);
   }
+  // Right axis separator
+  ctx.strokeStyle = 'rgba(51,65,85,.45)';
+  ctx.beginPath(); ctx.moveTo(W-padR+0.5, padT); ctx.lineTo(W-padR+0.5, H-padB); ctx.stroke();
 
   // Volume bars
-  const cw = Math.max(1.2, (plotW / vis.length) * 0.66);
+  const cw = Math.max(1.5, Math.min(11, stepW * 0.72));
   if(STATE.showVol){
     const volBase = H - padB;
     const [wq, wy] = tf === 'D' ? [63,252] : (tf === 'W' ? [13,52] : [3,12]);
@@ -2936,24 +2980,24 @@ function drawChart(canvas, stock, opts={}){
       if(tier){
         const col = HV_COL[tier];
         ctx.fillStyle = col;
-        ctx.fillRect(xOf(i) - cw/2 - .4, volBase - vh, cw + .8, vh);
+        ctx.fillRect(xOf(i) - cw/2 - .3, volBase - vh, cw + .6, vh);
         if(xOf(i) - lastLbl > 20){ ctx.fillText(tier, xOf(i), volBase - vh - 2); lastLbl = xOf(i); }
       } else {
-        ctx.fillStyle = b[4] >= b[1] ? 'rgba(16,185,129,.35)' : 'rgba(244,63,94,.35)';
+        ctx.fillStyle = b[4] >= b[1] ? 'rgba(38,166,154,.32)' : 'rgba(239,83,80,.32)';
         ctx.fillRect(xOf(i) - cw/2, volBase - vh, cw, vh);
       }
     }
     ctx.restore();
   }
 
-  // Area chart or Candles
+  // Area chart or Crisp TradingView-style Candlesticks
   if(STATE.area){
     const baseLineY = padT + plotH;
     const isUp = vis[vis.length-1][4] >= vis[0][4];
-    const lineCol = isUp ? '#22d3ee' : '#f43f5e';
+    const lineCol = isUp ? '#22d3ee' : '#ef5350';
     const grad = ctx.createLinearGradient(0, padT, 0, baseLineY);
-    grad.addColorStop(0, isUp ? 'rgba(34,211,238,.36)' : 'rgba(244,63,94,.34)');
-    grad.addColorStop(1, 'rgba(13,19,32,0)');
+    grad.addColorStop(0, isUp ? 'rgba(34,211,238,.36)' : 'rgba(239,83,80,.34)');
+    grad.addColorStop(1, 'rgba(11,17,30,0)');
     ctx.beginPath();
     ctx.moveTo(xOf(0), baseLineY);
     for(let i=0;i<vis.length;i++) ctx.lineTo(xOf(i), yOf(vis[i][4]));
@@ -2967,29 +3011,33 @@ function drawChart(canvas, stock, opts={}){
       if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.strokeStyle = lineCol;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
   } else {
     for(let i=0;i<vis.length;i++){
       const b = vis[i];
-      const x = xOf(i);
+      const x = Math.round(xOf(i)) + 0.5;
       const up = b[4] >= b[1];
-      ctx.strokeStyle = up ? '#10b981' : '#f43f5e';
-      ctx.fillStyle = up ? '#10b981' : '#f43f5e';
+      const col = up ? '#26a69a' : '#ef5350';
+      const wickCol = up ? '#2dd4bf' : '#fb7185';
+      ctx.strokeStyle = wickCol;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x, yOf(b[2]));
       ctx.lineTo(x, yOf(b[3]));
       ctx.stroke();
       const y1 = yOf(b[1]), y2 = yOf(b[4]);
-      ctx.fillRect(x - cw/2, Math.min(y1,y2), cw, Math.max(1.2, Math.abs(y2-y1)));
+      const top = Math.min(y1, y2);
+      const bh = Math.max(1.5, Math.abs(y2 - y1));
+      ctx.fillStyle = col;
+      ctx.fillRect(x - cw/2, top, cw, bh);
     }
   }
 
-  // EMAs
+  // Thin crisp EMAs (1.0px)
   for(const e of emaSets){
     ctx.strokeStyle = e.color;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.0;
     ctx.beginPath();
     let started = false;
     for(let i=0;i<vis.length;i++){
@@ -3004,29 +3052,180 @@ function drawChart(canvas, stock, opts={}){
   // Pivot Line
   if(STATE.showLvl && activeSetup && activeSetup.pivot){
     const py = yOf(activeSetup.pivot);
-    ctx.save();
-    ctx.setLineDash([4,4]);
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(W-padR, py); ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(W-padR+1, py-7, padR-2, 14);
-    ctx.fillStyle = '#0b0f17';
-    ctx.font = 'bold 9.5px ui-monospace,monospace';
-    ctx.fillText(activeSetup.pivot.toFixed(activeSetup.pivot>1000?0:1), W-padR+4, py+3);
+    if(py >= padT && py <= padT + plotH){
+      ctx.save();
+      ctx.setLineDash([4,4]);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(W-padR, py); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(W-padR+1, py-7, padR-2, 14);
+      ctx.fillStyle = '#0b0f17';
+      ctx.font = 'bold 9.5px ui-monospace,monospace';
+      ctx.fillText(activeSetup.pivot.toFixed(activeSetup.pivot>1000?0:1), W-padR+4, py+3);
+    }
   }
 
-  // Date ticks
-  ctx.fillStyle = '#64748b';
-  ctx.font = '9.5px ui-monospace,monospace';
-  ctx.fillText(vis[0][0], padL, H-4);
-  const midDate = vis[Math.floor(vis.length/2)][0];
-  ctx.fillText(midDate, padL + plotW/2 - 26, H-4);
-  ctx.fillText(vis[vis.length-1][0], W - padR - 58, H-4);
+  // Latest visible close price pill on right axis
+  const lastVis = vis[vis.length-1];
+  const ly = yOf(lastVis[4]);
+  if(ly >= padT && ly <= padT + plotH){
+    const upL = lastVis[4] >= lastVis[1];
+    ctx.fillStyle = upL ? '#10b981' : '#f43f5e';
+    ctx.fillRect(W-padR+1, ly-7, padR-2, 14);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 9.5px ui-monospace,monospace';
+    ctx.fillText(lastVis[4].toFixed(lastVis[4]>1000?0:1), W-padR+4, ly+3);
+  }
 
-  // Store metadata for crosshair
-  canvas._meta = {vis, padL, padR, plotW, plotH, padT, H, xOf, yOf};
+  // Date ticks in DD/MM/YYYY
+  ctx.fillStyle = '#7c8ea6';
+  ctx.font = '9.5px ui-monospace,monospace';
+  ctx.fillText(fmtDate(vis[0][0]), padL, H-4);
+  const midDate = vis[Math.floor(vis.length/2)][0];
+  ctx.fillText(fmtDate(midDate), padL + plotW/2 - 28, H-4);
+  ctx.fillText(fmtDate(vis[vis.length-1][0]), W - padR - 60, H-4);
+
+  // Smooth Horizontal + Vertical Crosshair Overlay (when active)
+  if(opts.cross && opts.cross.y >= padT && opts.cross.y <= padT + plotH){
+    const cx = Math.max(padL, Math.min(W - padR, opts.cross.x));
+    const cy = opts.cross.y;
+    const cp = pOfY(cy);
+    ctx.save();
+    ctx.setLineDash([4,3]);
+    ctx.strokeStyle = 'rgba(226,232,240,.72)';
+    ctx.lineWidth = 1;
+    // Horizontal line across full plot
+    ctx.beginPath(); ctx.moveTo(padL, cy + 0.5); ctx.lineTo(W - padR, cy + 0.5); ctx.stroke();
+    // Vertical line
+    ctx.strokeStyle = 'rgba(148,163,184,.42)';
+    ctx.beginPath(); ctx.moveTo(cx + 0.5, padT); ctx.lineTo(cx + 0.5, H - padB); ctx.stroke();
+    ctx.restore();
+    // Live price badge on right axis
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(W - padR + 1, cy - 8, padR - 2, 16);
+    ctx.fillStyle = '#070b14';
+    ctx.font = 'bold 10px ui-monospace,monospace';
+    ctx.fillText(cp.toFixed(cp>1000?0:1), W - padR + 4, cy + 3.5);
+  }
+
+  // Store metadata for panning & crosshair
+  canvas._meta = {vis, padL, padR, plotW, plotH, padT, H, xOf, yOf, pOfY, stepW, maxPan, pan};
+}
+
+function attachChartInteraction(cv, stock, hudEl){
+  if(!cv || cv._bound) return;
+  cv._bound = true;
+  let dragging = false, startX = 0, startPan = 0, moved = false, rafId = 0, pendingCross = null;
+
+  const redraw = (cross) => {
+    const v = getChartView(stock.symbol);
+    drawChart(cv, stock, {tf:v.tf, range:v.range, pan: STATE.chartPan[stock.symbol] || 0, cross});
+  };
+  const scheduleCross = (x, y) => {
+    pendingCross = {x, y};
+    if(!rafId){
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if(pendingCross){
+          redraw(pendingCross);
+          if(hudEl && cv._meta){
+            const m = cv._meta;
+            const idx = Math.max(0, Math.min(m.vis.length-1, Math.floor(((pendingCross.x - m.padL)/m.plotW)*m.vis.length)));
+            const b = m.vis[idx];
+            const yp = m.pOfY(pendingCross.y);
+            if(b) hudEl.textContent = `${fmtDate(b[0])}  O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}  • Line:${yp.toFixed(2)}`;
+          }
+        }
+      });
+    }
+  };
+
+  // Mouse drag to pan left/right + smooth hover crosshair
+  cv.addEventListener('mousedown', e => {
+    if(e.button !== 0) return;
+    dragging = true; moved = false; startX = e.clientX;
+    startPan = STATE.chartPan[stock.symbol] || 0;
+  });
+  window.addEventListener('mousemove', e => {
+    if(!dragging) return;
+    const dx = e.clientX - startX;
+    if(Math.abs(dx) > 4) moved = true;
+    const m = cv._meta; if(!m) return;
+    const deltaBars = Math.round(dx / Math.max(2, m.stepW));
+    STATE.chartPan[stock.symbol] = Math.max(0, Math.min(m.maxPan, startPan + deltaBars));
+    redraw(null);
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+
+  cv.addEventListener('mousemove', e => {
+    if(dragging) return;
+    const rect = cv.getBoundingClientRect();
+    scheduleCross(e.clientX - rect.left, e.clientY - rect.top);
+  });
+  cv.addEventListener('mouseleave', () => {
+    pendingCross = null;
+    redraw(null);
+  });
+  cv.addEventListener('dblclick', e => {
+    e.stopPropagation();
+    STATE.chartPan[stock.symbol] = 0;
+    redraw(null);
+  });
+  // Horizontal mouse wheel / trackpad scroll
+  cv.addEventListener('wheel', e => {
+    if(Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey){
+      e.preventDefault();
+      const m = cv._meta; if(!m) return;
+      const cur = STATE.chartPan[stock.symbol] || 0;
+      const delta = Math.round(((e.deltaX || e.deltaY) > 0 ? -1 : 1) * 4);
+      STATE.chartPan[stock.symbol] = Math.max(0, Math.min(m.maxPan, cur + delta));
+      redraw(null);
+    }
+  }, {passive:false});
+
+  // Prevent opening modal if user just dragged to pan
+  cv.addEventListener('click', e => {
+    if(moved){ e.stopPropagation(); moved = false; }
+  }, true);
+
+  // Touch: horizontal swipe pans left/right; when crosshair-lock is active, smooth crosshair follows finger
+  let tStartX = 0, tStartY = 0, tMode = '';
+  cv.addEventListener('touchstart', e => {
+    if(e.touches.length !== 1) return;
+    const t = e.touches[0];
+    tStartX = t.clientX; tStartY = t.clientY;
+    startPan = STATE.chartPan[stock.symbol] || 0;
+    moved = false;
+    tMode = STATE.xhairLock ? 'xhair' : '';
+    if(tMode === 'xhair'){
+      const rect = cv.getBoundingClientRect();
+      scheduleCross(t.clientX - rect.left, t.clientY - rect.top);
+    }
+  }, {passive:true});
+  cv.addEventListener('touchmove', e => {
+    if(e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - tStartX, dy = t.clientY - tStartY;
+    if(!tMode && (Math.abs(dx) > 6 || Math.abs(dy) > 6)){
+      tMode = Math.abs(dx) > Math.abs(dy) ? 'pan' : 'scroll';
+    }
+    if(tMode === 'pan'){
+      e.preventDefault();
+      moved = true;
+      const m = cv._meta; if(!m) return;
+      const deltaBars = Math.round(dx / Math.max(2, m.stepW));
+      STATE.chartPan[stock.symbol] = Math.max(0, Math.min(m.maxPan, startPan + deltaBars));
+      redraw(null);
+    } else if(tMode === 'xhair'){
+      e.preventDefault();
+      moved = true;
+      const rect = cv.getBoundingClientRect();
+      scheduleCross(t.clientX - rect.left, t.clientY - rect.top);
+    }
+  }, {passive:false});
+  cv.addEventListener('touchend', () => { tMode = ''; });
 }
 
 // ================= RENDERING UI =================
@@ -3039,7 +3238,7 @@ function setupObserver(){
         const cv = en.target;
         const sym = cv.dataset.sym;
         const st = STATE.stocks.find(x=>x.symbol===sym);
-        if(st) drawChart(cv, st, getChartView(sym));
+        if(st){ drawChart(cv, st, getChartView(sym)); attachChartInteraction(cv, st, null); cv.classList.toggle('xhair-lock', STATE.xhairLock); }
         observer.unobserve(cv);
       }
     }
@@ -3119,16 +3318,23 @@ function renderSetupBar(){
 function renderLegend(){
   const el = document.getElementById('emaLegend');
   const dot = (c, t) => `<span class="leg-item"><i class="leg-dot" style="background:${c}"></i>${t}</span>`;
+  const ebtn = (k, c, t) => `<button type="button" class="leg-btn ${STATE.emaVis[k]?'':'off'}" data-etog="${k}" title="Click to show/hide ${t}"><i class="leg-dot" style="background:${c}"></i>${t}</button>`;
   const hv = STATE.showVol ? dot(HV_COL.HVQ,'HVQ') + dot(HV_COL.HVY,'HVY') + dot(HV_COL.HVE,'HVE') : '';
   if(!STATE.showEma || STATE.tf === 'M'){
     el.innerHTML = `<span>${STATE.tf === 'M' ? 'Monthly Chart \u2014 No EMAs' : 'EMAs Hidden'}</span>` + hv;
     return;
   }
   if(STATE.tf === 'D'){
-    el.innerHTML = dot(EMA_COL.e10,'10 EMA') + dot(EMA_COL.e20,'20 EMA') + dot(EMA_COL.e50,'50 EMA') + dot(EMA_COL.e200,'200 EMA') + dot('#f59e0b','Pivot') + hv;
+    el.innerHTML = ebtn('e10',EMA_COL.e10,'10 EMA') + ebtn('e20',EMA_COL.e20,'20 EMA') + ebtn('e50',EMA_COL.e50,'50 EMA') + ebtn('e200',EMA_COL.e200,'200 EMA') + dot('#f59e0b','Pivot') + hv;
   } else {
-    el.innerHTML = dot(EMA_COL.e10,'10W EMA') + dot(EMA_COL.e200,'40W EMA') + dot('#f59e0b','Pivot') + hv;
+    el.innerHTML = ebtn('w10',EMA_COL.e10,'10W EMA') + ebtn('w40',EMA_COL.e200,'40W EMA') + dot('#f59e0b','Pivot') + hv;
   }
+  el.querySelectorAll('[data-etog]').forEach(b => b.onclick = () => {
+    const k = b.dataset.etog;
+    STATE.emaVis[k] = !STATE.emaVis[k];
+    saveEmaVis();
+    renderAll();
+  });
 }
 
 function cardHTML(s){
@@ -3214,7 +3420,7 @@ function cardHTML(s){
       ${cardResHTML(s, STATE.cardResMode[s.symbol] || 'q')}
     </div>
     <div class="card-foot">
-      <span class="foot-reason">${reason}</span>
+      <span class="foot-reason">${fmtDatesInText(reason)}</span>
       <button class="report-btn" data-open="${s.symbol}">Analyst Report</button>
     </div>
   </article>`;
@@ -3245,6 +3451,14 @@ function bindCardEvents(container){
       bar.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', b === btn));
       if(st && cv) drawChart(cv, st, getChartView(sym));
     });
+    const xhBtn = bar.querySelector('[data-cxh]');
+    if(xhBtn) xhBtn.onclick = e => {
+      e.stopPropagation();
+      STATE.xhairLock = !STATE.xhairLock;
+      document.querySelectorAll('[data-cxh]').forEach(b => b.classList.toggle('active', STATE.xhairLock));
+      document.querySelectorAll('canvas[data-sym], #modalCanvas').forEach(c => c.classList.toggle('xhair-lock', STATE.xhairLock));
+      toast(STATE.xhairLock ? 'Crosshair mode ON — drag on chart to measure' : 'Crosshair mode OFF — swipe to pan chart');
+    };
   });
   container.querySelectorAll('.card-sw-bar').forEach(bar => {
     const sym = bar.dataset.swbar;
@@ -3486,7 +3700,7 @@ function cardResHTML(s, mode){
   if(mode === 'a'){
     const [sales, sY, opm, opmP, np, npY, eps, epsY] = r.a;
     return `<div class="res-strip">
-      <div class="res-meta"><span>Annual: ${r.yl || 'FY'}</span><span>${r.ad ? 'Ann: ' + r.ad : ''}</span></div>
+      <div class="res-meta"><span>Annual: ${r.yl || 'FY'}</span><span>${r.ad ? 'Ann: ' + fmtDate(r.ad) : ''}</span></div>
       <div class="res-cell"><span class="m-lbl">Sales</span><span class="m-val">${fmtCr(sales)}</span><div class="res-deltas"><span>YoY: ${fmtDeltaPct(sY)}</span></div></div>
       <div class="res-cell"><span class="m-lbl">OPM %</span><span class="m-val">${opm!=null?fmtNum1(opm)+'%':'—'}</span><div class="res-deltas"><span>Prev FY: ${opmP!=null?fmtNum1(opmP)+'%':'—'}</span></div></div>
       <div class="res-cell"><span class="m-lbl">Net Profit</span><span class="m-val">${fmtCr(np)}</span><div class="res-deltas"><span>YoY: ${fmtDeltaPct(npY)}</span></div></div>
@@ -3495,7 +3709,7 @@ function cardResHTML(s, mode){
   }
   const [sales, sQ, sY, opm, opmP, np, npQ, npY, eps, epsQ, epsY] = r.q;
   return `<div class="res-strip">
-    <div class="res-meta"><span>Qtr: ${r.ql || 'Latest'}</span><span>${r.ad ? 'Ann: ' + r.ad : ''}</span></div>
+    <div class="res-meta"><span>Qtr: ${r.ql || 'Latest'}</span><span>${r.ad ? 'Ann: ' + fmtDate(r.ad) : ''}</span></div>
     <div class="res-cell"><span class="m-lbl">Sales</span><span class="m-val">${fmtCr(sales)}</span><div class="res-deltas"><span>Q:${fmtDeltaPct(sQ)}</span><span>Y:${fmtDeltaPct(sY)}</span></div></div>
     <div class="res-cell"><span class="m-lbl">OPM %</span><span class="m-val">${opm!=null?fmtNum1(opm)+'%':'—'}</span><div class="res-deltas"><span>Prev Q: ${opmP!=null?fmtNum1(opmP)+'%':'—'}</span></div></div>
     <div class="res-cell"><span class="m-lbl">Net Profit</span><span class="m-val">${fmtCr(np)}</span><div class="res-deltas"><span>Q:${fmtDeltaPct(npQ)}</span><span>Y:${fmtDeltaPct(npY)}</span></div></div>
@@ -3712,7 +3926,7 @@ function openReportModal(sym){
   if(!s) return;
   STATE.modalSym = sym;
   document.getElementById('mSym').textContent = s.symbol;
-  document.getElementById('mName').textContent = `${s.name} • EOD ${s.lastDate}`;
+  document.getElementById('mName').textContent = `${s.name} • EOD ${fmtDate(s.lastDate)}`;
   document.getElementById('mPrice').textContent = fmtP(s.lastClose);
   const mc = document.getElementById('mChg');
   mc.textContent = fmtPct(s.chg1d); mc.className = 'mono chg ' + (s.chg1d>=0?'pos':'neg');
@@ -3748,7 +3962,7 @@ function openReportModal(sym){
     </div>` : ''}
 
     ${s.res ? `
-    <div class="sec-title"><span>Financial Results (${s.res.ql || 'Latest'}${s.res.ad ? ' · Ann ' + s.res.ad : ''})</span></div>
+    <div class="sec-title"><span>Financial Results (${s.res.ql || 'Latest'}${s.res.ad ? ' · Ann ' + fmtDate(s.res.ad) : ''})</span></div>
     <div class="tbl-wrap" style="margin-bottom:12px">
       <table>
         <thead><tr><th>Period</th><th>Sales</th><th>Sales Δ</th><th>OPM % (Prev)</th><th>Net Profit</th><th>Profit Δ</th><th>EPS</th><th>EPS Δ</th></tr></thead>
@@ -3772,7 +3986,7 @@ function openReportModal(sym){
             return `<tr>
               <td><strong>${r.name}</strong></td>
               <td><span class="badge ${vCls}">${r.verdict}</span></td>
-              <td style="white-space:normal;min-width:190px">${r.keyReason}</td>
+              <td style="white-space:normal;min-width:190px">${fmtDatesInText(r.keyReason)}</td>
               <td class="mono">${r.pivot?fmtP(r.pivot):'—'}</td>
               <td class="mono"><strong>${r.conf}/10</strong></td>
               <td>${swCol}</td>
@@ -3794,7 +4008,7 @@ function openReportModal(sym){
       <div class="plan-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <strong>${r.name} — ${r.verdict}</strong>
-          <span class="mono" style="font-size:12px;color:var(--accent)">Pivot: ${fmtP(r.pivot)} (${r.pivotDate||s.lastDate})</span>
+          <span class="mono" style="font-size:12px;color:var(--accent)">Pivot: ${fmtP(r.pivot)} (${fmtDate(r.pivotDate||s.lastDate)})</span>
         </div>
         <div class="plan-grid">
           <div class="p-item"><div class="p-k">Entry</div><div class="p-v" style="font-size:11.5px">${r.plan.entry}</div></div>
@@ -3804,7 +4018,7 @@ function openReportModal(sym){
         </div>
         <div style="font-size:12px;color:var(--muted)"><strong>Invalidation:</strong> ${r.plan.invalidation}</div>
         <div class="risk-list">
-          ${r.riskChecks.map(rc=>`<div class="${rc.status==='Fail'?'r-flag':(rc.status==='Unclear'?'r-unclear':'r-ok')}"><strong>[${rc.status}] ${rc.label}:</strong> ${rc.detail}</div>`).join('')}
+          ${r.riskChecks.map(rc=>`<div class="${rc.status==='Fail'?'r-flag':(rc.status==='Unclear'?'r-unclear':'r-ok')}"><strong>[${rc.status}] ${rc.label}:</strong> ${fmtDatesInText(rc.detail)}</div>`).join('')}
         </div>
       </div>
     `).join('') : `<div class="fail-line">No Valid or Watchlist setups to build a trade plan.</div>`}
@@ -3820,7 +4034,7 @@ function openReportModal(sym){
               ${r.criteria.map(c=>`<tr>
                 <td style="white-space:normal;min-width:140px">${c.name}</td>
                 <td class="${c.status==='Pass'?'st-pass':(c.status==='Fail'?'st-fail':'st-unclear')}">${c.status}</td>
-                <td style="white-space:normal;min-width:220px;color:var(--muted)">${c.detail}</td>
+                <td style="white-space:normal;min-width:220px;color:var(--muted)">${fmtDatesInText(c.detail)}</td>
               </tr>`).join('')}
             </tbody>
           </table>
@@ -3871,16 +4085,16 @@ function openReportModal(sym){
       });
     }
     const hud = document.getElementById('crossHud');
-    const handleMove = e => {
-      const m = cv._meta; if(!m) return;
-      const rect = cv.getBoundingClientRect();
-      const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
-      const idx = Math.max(0, Math.min(m.vis.length-1, Math.floor(((cx - m.padL)/m.plotW)*m.vis.length)));
-      const b = m.vis[idx];
-      if(b) hud.textContent = `${b[0]}  O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}  V:${b[5].toLocaleString('en-IN')}`;
+    cv.classList.toggle('xhair-lock', STATE.xhairLock);
+    attachChartInteraction(cv, s, hud);
+    const mXh = mBar && mBar.querySelector('[data-cxh]');
+    if(mXh) mXh.onclick = e => {
+      e.stopPropagation();
+      STATE.xhairLock = !STATE.xhairLock;
+      document.querySelectorAll('[data-cxh]').forEach(b => b.classList.toggle('active', STATE.xhairLock));
+      document.querySelectorAll('canvas[data-sym], #modalCanvas').forEach(c => c.classList.toggle('xhair-lock', STATE.xhairLock));
+      toast(STATE.xhairLock ? 'Crosshair mode ON — drag on chart to measure' : 'Crosshair mode OFF — swipe to pan chart');
     };
-    cv.onmousemove = handleMove;
-    cv.ontouchmove = handleMove;
   });
 }
 
@@ -4177,7 +4391,8 @@ function buildBackupPayload(){
     retRules: STATE.retRules,
     alertScope: STATE.alertScope,
     exFmt: STATE.exFmt,
-    chartOverrides: STATE.chartOverrides
+    chartOverrides: STATE.chartOverrides,
+    emaVis: STATE.emaVis
   };
 }
 function applyBackupPayload(data){
@@ -4191,6 +4406,7 @@ function applyBackupPayload(data){
   if(data.alertScope){ STATE.alertScope = data.alertScope; try{ localStorage.setItem('sr_alert_scope', data.alertScope); }catch(e){} }
   if(data.exFmt){ STATE.exFmt = data.exFmt; try{ localStorage.setItem('sr_exfmt', data.exFmt); }catch(e){} }
   if(data.chartOverrides && typeof data.chartOverrides === 'object'){ STATE.chartOverrides = data.chartOverrides; }
+  if(data.emaVis && typeof data.emaVis === 'object'){ STATE.emaVis = {...STATE.emaVis, ...data.emaVis}; saveEmaVis(true); }
   clearSyncDirty();
   computeSectors();
   renderCFPanel();
@@ -4557,7 +4773,7 @@ function resultCardHTML(s){
           <span class="sym">${s.symbol}</span>
           <button class="star-btn ${isStarred(s.symbol)?'starred':''}" data-star="${s.symbol}">${isStarred(s.symbol)?'★':'☆'}</button>
           ${symTools(s.symbol)}
-          ${r.ad ? `<span class="badge b-dim">${r.ad}</span>` : ''}
+          ${r.ad ? `<span class="badge b-dim">${fmtDate(r.ad)}</span>` : ''}
         </div>
         <div class="sub-name">${s.name}</div>
       </div>
@@ -4683,7 +4899,7 @@ function renderUpcomingResults(){
         : (u.diff === 1 ? '<span class="badge b-watch">TOMORROW</span>'
         : `<span class="badge b-info">in ${u.diff}d</span>`);
       return `<tr style="cursor:pointer" data-open="${s.symbol}">
-        <td class="mono"><strong>${u.d}</strong></td>
+        <td class="mono"><strong>${fmtDate(u.d)}</strong></td>
         <td>${badge}</td>
         <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${symTools(s.symbol)}</td>
         <td style="max-width:170px;overflow:hidden;text-overflow:ellipsis">${s.name}</td>
