@@ -147,6 +147,13 @@ button{cursor:pointer;border:none;background:none}
 .fs-nav-btn:hover{border-color:var(--accent);color:#ddd6fe}
 .fs-nav-btn:disabled{opacity:.35;cursor:not-allowed}
 .fs-cnt{font-family:var(--mono);font-size:11px;color:var(--muted);padding:0 4px}
+#wlModal{z-index:125}
+#flagPop{z-index:140}
+.toast{z-index:150}
+.fs-info-float{position:absolute;top:8px;left:8px;z-index:5;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 9px;border-radius:9px;background:rgba(11,15,23,.82);backdrop-filter:blur(6px);border:1px solid rgba(51,65,85,.7)}
+.fs-hud-float{position:absolute;top:46px;left:8px;z-index:5;display:none;gap:8px;flex-wrap:wrap;font-size:11px;font-family:var(--mono);pointer-events:none;background:rgba(11,15,23,.84);border:1px solid rgba(56,189,248,.35);padding:3px 8px;border-radius:6px;color:#e2e8f0}
+.fs-hud-float.show{display:flex}
+.fs-nav-float{position:absolute;right:62px;bottom:24px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:10px;background:rgba(11,15,23,.84);backdrop-filter:blur(6px);border:1px solid rgba(51,65,85,.75)}
 
 /* Cards Feed */
 .feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px}
@@ -470,6 +477,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       <button id="emaBtn" class="tbtn active">EMAs</button>
       <button id="lvlBtn" class="tbtn active">Pivot</button>
       <button id="volBtn" class="tbtn active">Vol</button>
+      <button id="dotBtn" class="tbtn active" title="Show/hide purple dot (Vol > 5L &amp; +5% on Day chart)">● Dot</button>
       <button id="wideBtn" class="tbtn active" title="Split layout: large chart left, data right (wide screens &amp; mobile landscape)">◧ Split</button>
       <select id="sortSel" class="sel">
         <option value="conf">Sort: Confidence</option>
@@ -735,17 +743,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 <!-- FULLSCREEN CHART MODAL -->
 <div id="fsModal" class="fs-modal">
   <div class="fs-top">
-    <div class="fs-left">
-      <button id="fsPrevBtn" class="fs-nav-btn" title="Previous chart (←)">‹ Prev</button>
-      <span id="fsIdx" class="fs-cnt"></span>
-      <button id="fsNextBtn" class="fs-nav-btn" title="Next chart (→)">Next ›</button>
-      <span id="fsSym" class="sym" style="font-size:16px;margin-left:4px"></span>
-      <span id="fsFlagWrap"></span>
-      <button id="fsStar" class="star-btn">☆</button>
-      <span id="fsPrice" class="mono" style="font-weight:800"></span>
-      <span id="fsChg" class="mono chg"></span>
-    </div>
-    <div class="fs-controls">
+    <div class="fs-controls" style="flex:1">
       <div class="seg" id="fsTfSeg">
         <button data-fstf="D">D</button>
         <button data-fstf="W">W</button>
@@ -765,12 +763,25 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       <button id="fsAreaBtn" class="tbtn">Area</button>
       <button id="fsEmaBtn" class="tbtn">EMAs</button>
       <button id="fsVolBtn" class="tbtn">Vol</button>
+      <button id="fsDotBtn" class="tbtn" title="Show/hide purple dot (Day chart)">● Dot</button>
       <button id="fsXhBtn" class="tbtn" title="Toggle touch crosshair">┼</button>
-      <button id="fsCloseBtn" class="close-btn" title="Close (Esc)">✕</button>
     </div>
+    <button id="fsCloseBtn" class="close-btn" title="Close (Esc)">✕</button>
   </div>
   <div class="fs-canvas-wrap">
-    <div id="fsHud" class="crosshair-hud">Pinch / scroll wheel to zoom · Drag to pan · Hover/┼ for crosshair</div>
+    <div class="fs-info-float">
+      <span id="fsSym" class="sym" style="font-size:15px"></span>
+      <span id="fsFlagWrap"></span>
+      <button id="fsStar" class="star-btn" title="Add to Watchlist">☆</button>
+      <span id="fsPrice" class="mono" style="font-weight:800;font-size:13px"></span>
+      <span id="fsChg" class="mono chg"></span>
+    </div>
+    <div id="fsHud" class="fs-hud-float"></div>
+    <div class="fs-nav-float">
+      <button id="fsPrevBtn" class="fs-nav-btn" title="Previous chart (←)">‹ Prev</button>
+      <span id="fsIdx" class="fs-cnt"></span>
+      <button id="fsNextBtn" class="fs-nav-btn" title="Next chart (→)">Next ›</button>
+    </div>
     <canvas id="fsCanvas"></canvas>
   </div>
 </div>
@@ -826,6 +837,7 @@ const STATE = {
   emaVis: loadEmaVis(),
   showLvl: true,
   showVol: true,
+  showDot: true,
   chartPan: {},
   chartZoom: {},
   xhairLock: false,
@@ -3287,7 +3299,8 @@ function drawChart(canvas, stock, opts={}){
     }
   }
 
-  // Purple dot above candle when Volume > 500,000 AND Change > +5%
+  // Purple dot above candle ONLY in Day chart when Volume > 500,000 AND Change > +5%
+  if(tf === 'D' && STATE.showDot)
   for(let i=0;i<vis.length;i++){
     const gi = startIdx + i;
     if(gi <= 0) continue;
@@ -3362,6 +3375,29 @@ function drawChart(canvas, stock, opts={}){
   ctx.fillText(fmtDate(midDate), padL + plotW/2 - 28, H-4);
   ctx.fillText(fmtDate(vis[vis.length-1][0]), W - padR - 60, H-4);
 
+  // RS Score badge on top-most right of plot (every chart & fullscreen)
+  if(stock.rs != null){
+    const rsTxt = 'RS ' + stock.rs;
+    ctx.save();
+    ctx.font = 'bold 10px ui-monospace,monospace';
+    const tw = ctx.measureText(rsTxt).width;
+    const bw = tw + 10, bh = 17;
+    const bx = W - padR - bw - 6, by = padT + 2;
+    const bgCol = stock.rs >= 80 ? 'rgba(16,185,129,.22)' : (stock.rs >= 60 ? 'rgba(56,189,248,.18)' : 'rgba(148,163,184,.16)');
+    const bdCol = stock.rs >= 80 ? '#10b981' : (stock.rs >= 60 ? '#38bdf8' : '#64748b');
+    const txCol = stock.rs >= 80 ? '#34ff9a' : (stock.rs >= 60 ? '#7dd3fc' : '#cbd5e1');
+    ctx.fillStyle = bgCol;
+    ctx.strokeStyle = bdCol;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 5); else ctx.rect(bx, by, bw, bh);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = txCol;
+    ctx.fillText(rsTxt, bx + 5, by + 12);
+    ctx.restore();
+  }
+
   // Smooth Horizontal + Vertical Crosshair Overlay (when active)
   if(opts.cross && opts.cross.y >= padT && opts.cross.y <= padT + plotH){
     const cx = Math.max(padL, Math.min(W - padR, opts.cross.x));
@@ -3425,7 +3461,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
             const idx = Math.max(0, Math.min(m.vis.length-1, Math.floor((pendingCross.x - m.padL)/m.stepW)));
             const b = m.vis[idx];
             const yp = m.pOfY(pendingCross.y);
-            if(b) cv._hud.textContent = `${fmtDate(b[0])}  O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}  V:${b[5].toLocaleString('en-IN')}  • Line:${yp.toFixed(2)}`;
+            if(b){ cv._hud.textContent = `${fmtDate(b[0])}  O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}  V:${b[5].toLocaleString('en-IN')}  • Line:${yp.toFixed(2)}`; if(cv._isFs) cv._hud.classList.add('show'); }
           }
         }
       });
@@ -3456,6 +3492,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
   cv.addEventListener('mouseleave', () => {
     pendingCross = null;
     redraw(null);
+    if(cv._hud && cv._isFs) cv._hud.classList.remove('show');
   });
   cv.addEventListener('dblclick', e => {
     e.stopPropagation();
@@ -3490,11 +3527,13 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(moved){ e.stopPropagation(); moved = false; }
   }, true);
 
-  // Touch: 2-finger pinch-to-zoom, 1-finger horizontal pan, or smooth crosshair when locked
-  let tStartX = 0, tStartY = 0, tMode = '', pinchStartDist = 0, pinchStartZoom = 130;
+  // Touch: 2-finger pinch-to-zoom, 1-finger horizontal pan, or long-press (320ms) for auto-off crosshair
+  let tStartX = 0, tStartY = 0, tMode = '', pinchStartDist = 0, pinchStartZoom = 130, lpTimer = null;
   const touchDist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+  const clearLP = () => { if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; } };
 
   cv.addEventListener('touchstart', e => {
+    clearLP();
     if(e.touches.length === 2){
       tMode = 'pinch';
       moved = true;
@@ -3512,11 +3551,24 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(tMode === 'xhair'){
       const rect = cv.getBoundingClientRect();
       scheduleCross(t.clientX - rect.left, t.clientY - rect.top);
+    } else {
+      const lx = t.clientX, ly = t.clientY;
+      lpTimer = setTimeout(() => {
+        lpTimer = null;
+        if(!tMode){
+          tMode = 'lp_xhair';
+          moved = true;
+          if(navigator.vibrate) try{ navigator.vibrate(14); }catch(err){}
+          const rect = cv.getBoundingClientRect();
+          scheduleCross(lx - rect.left, ly - rect.top);
+        }
+      }, 320);
     }
   }, {passive:true});
 
   cv.addEventListener('touchmove', e => {
     if(e.touches.length === 2 && tMode === 'pinch'){
+      clearLP();
       e.preventDefault();
       const dist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
       const ratio = pinchStartDist / dist;
@@ -3527,7 +3579,8 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(e.touches.length !== 1) return;
     const t = e.touches[0];
     const dx = t.clientX - tStartX, dy = t.clientY - tStartY;
-    if(!tMode && (Math.abs(dx) > 6 || Math.abs(dy) > 6)){
+    if(!tMode && (Math.abs(dx) > 7 || Math.abs(dy) > 7)){
+      clearLP();
       tMode = Math.abs(dx) > Math.abs(dy) ? 'pan' : 'scroll';
     }
     if(tMode === 'pan'){
@@ -3537,17 +3590,28 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       const deltaBars = Math.round(dx / Math.max(2, m.stepW));
       STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, startPan + deltaBars));
       redraw(null);
-    } else if(tMode === 'xhair'){
+    } else if(tMode === 'xhair' || tMode === 'lp_xhair'){
       e.preventDefault();
       moved = true;
       const rect = cv.getBoundingClientRect();
       scheduleCross(t.clientX - rect.left, t.clientY - rect.top);
     }
   }, {passive:false});
-  cv.addEventListener('touchend', e => {
+
+  const endTouch = e => {
+    clearLP();
     if(e.touches.length < 2 && tMode === 'pinch') tMode = '';
-    if(e.touches.length === 0) tMode = '';
-  });
+    if(e.touches.length === 0){
+      if(tMode === 'lp_xhair'){
+        pendingCross = null;
+        redraw(null);
+        if(cv._hud && cv._isFs) cv._hud.classList.remove('show');
+      }
+      tMode = '';
+    }
+  };
+  cv.addEventListener('touchend', endTouch);
+  cv.addEventListener('touchcancel', endTouch);
 }
 
 // ================= RENDERING UI =================
@@ -3643,7 +3707,7 @@ function renderLegend(){
   const el = document.getElementById('emaLegend');
   const dot = (c, t) => `<span class="leg-item"><i class="leg-dot" style="background:${c}"></i>${t}</span>`;
   const ebtn = (k, c, t) => `<button type="button" class="leg-btn ${STATE.emaVis[k]?'':'off'}" data-etog="${k}" title="Click to show/hide ${t}"><i class="leg-dot" style="background:${c}"></i>${t}</button>`;
-  const pDot = `<span class="leg-item"><i style="width:7px;height:7px;border-radius:50%;background:#c084fc;border:1px solid #fff;display:inline-block"></i>Vol&gt;5L &amp; +5%</span>`;
+  const pDot = (STATE.tf === 'D' && STATE.showDot) ? `<span class="leg-item"><i style="width:7px;height:7px;border-radius:50%;background:#c084fc;border:1px solid #fff;display:inline-block"></i>Vol&gt;5L &amp; +5%</span>` : '';
   const hv = pDot + (STATE.showVol ? dot(HV_COL.HVQ,'HVQ') + dot(HV_COL.HVY,'HVY') + dot(HV_COL.HVE,'HVE') : '');
   if(!STATE.showEma || STATE.tf === 'M'){
     el.innerHTML = `<span>${STATE.tf === 'M' ? 'Monthly Chart \u2014 No EMAs' : 'EMAs Hidden'}</span>` + hv;
@@ -4513,6 +4577,10 @@ function renderWlModalList(){
       const ms = document.getElementById('mStar');
       ms.textContent = isStarred(sym)?'★':'☆'; ms.className = 'star-btn ' + (isStarred(sym)?'starred':'');
     }
+    if(STATE.fsIndex >= 0 && STATE.fsList[STATE.fsIndex] && STATE.fsList[STATE.fsIndex].symbol === sym){
+      const fs = document.getElementById('fsStar');
+      fs.textContent = isStarred(sym)?'★':'☆'; fs.className = 'star-btn ' + (isStarred(sym)?'starred':'');
+    }
   });
   wrap.querySelectorAll('[data-ren-wl]').forEach(b => b.onclick = ()=>{
     const w = STATE.watchlists.find(x=>x.id===b.dataset.renWl);
@@ -4616,6 +4684,7 @@ document.getElementById('areaBtn').onclick = e => {
 document.getElementById('emaBtn').onclick = e => { STATE.showEma = !STATE.showEma; e.target.classList.toggle('active', STATE.showEma); renderAll(); };
 document.getElementById('lvlBtn').onclick = e => { STATE.showLvl = !STATE.showLvl; e.target.classList.toggle('active', STATE.showLvl); renderAll(); };
 document.getElementById('volBtn').onclick = e => { STATE.showVol = !STATE.showVol; e.target.classList.toggle('active', STATE.showVol); renderAll(); };
+document.getElementById('dotBtn').onclick = e => { STATE.showDot = !STATE.showDot; e.target.classList.toggle('active', STATE.showDot); renderAll(); };
 document.getElementById('sortSel').onchange = e => { STATE.sort = e.target.value; renderAll(); };
 
 document.querySelectorAll('#presetRow button').forEach(b => b.onclick = ()=>{
@@ -5431,6 +5500,7 @@ function renderFullscreenChart(){
   document.getElementById('fsAreaBtn').classList.toggle('active', STATE.area);
   document.getElementById('fsEmaBtn').classList.toggle('active', STATE.showEma);
   document.getElementById('fsVolBtn').classList.toggle('active', STATE.showVol);
+  document.getElementById('fsDotBtn').classList.toggle('active', STATE.showDot);
   document.getElementById('fsXhBtn').classList.toggle('active', STATE.xhairLock);
 
   const cv = document.getElementById('fsCanvas');
@@ -5438,7 +5508,8 @@ function renderFullscreenChart(){
   const curPan = STATE.chartPan[sym] != null ? STATE.chartPan[sym] : -3;
   drawChart(cv, s, {tf:v.tf, range:v.range, pan:curPan});
   attachChartInteraction(cv, s, hud, true);
-  hud.textContent = `${sym} (${s.name}) • Pinch/Wheel to Zoom · Drag to Pan · ┼ Crosshair`;
+  hud.textContent = '';
+  hud.classList.remove('show');
 }
 
 document.getElementById('fsCloseBtn').onclick = closeFullscreenChart;
@@ -5493,6 +5564,11 @@ document.getElementById('fsEmaBtn').onclick = () => {
 document.getElementById('fsVolBtn').onclick = () => {
   STATE.showVol = !STATE.showVol;
   document.getElementById('volBtn').classList.toggle('active', STATE.showVol);
+  renderFullscreenChart();
+};
+document.getElementById('fsDotBtn').onclick = () => {
+  STATE.showDot = !STATE.showDot;
+  document.getElementById('dotBtn').classList.toggle('active', STATE.showDot);
   renderFullscreenChart();
 };
 document.getElementById('fsXhBtn').onclick = () => {
