@@ -316,7 +316,9 @@ tr:hover td{background:rgba(255,255,255,.02)}
 
 /* ===== Modern colourful theme ===== */
 :root{--bg:#070b14;--surface:#0f1626;--surface2:#151e33;--surface3:#1d2944;--border:#22304d;--border2:#34466b;--accent:#a78bfa;--accent-bg:rgba(167,139,250,.16);--grad:linear-gradient(135deg,#8b5cf6 0%,#ec4899 55%,#f59e0b 100%)}
-body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),transparent 60%),radial-gradient(800px 400px at 100% 0,rgba(34,211,238,.14),transparent 60%),radial-gradient(700px 400px at 50% 110%,rgba(236,72,153,.10),transparent 60%),var(--bg);background-attachment:fixed}
+body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),transparent 60%),radial-gradient(800px 400px at 100% 0,rgba(34,211,238,.14),transparent 60%),radial-gradient(700px 400px at 50% 110%,rgba(236,72,153,.10),transparent 60%),var(--bg)}
+.card{content-visibility:auto;contain-intrinsic-size:auto 390px;contain:layout style}
+.sec-card{content-visibility:auto;contain-intrinsic-size:auto 76px;contain:layout style}
 .header{background:rgba(7,11,20,.82);border-bottom:2px solid transparent;border-image:linear-gradient(90deg,#8b5cf6,#ec4899,#f59e0b,#22d3ee) 1}
 .brand span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand-icon{background:var(--grad);color:#fff;box-shadow:0 4px 14px rgba(139,92,246,.5)}
@@ -959,7 +961,7 @@ function openFlagPicker(e, sym){
     }
     if(STATE.fsIndex >= 0 && STATE.fsList[STATE.fsIndex] && STATE.fsList[STATE.fsIndex].symbol === sym){
       const ff = document.getElementById('fsFlagWrap');
-      if(ff) ff.innerHTML = flagBtnHTML(sym);
+      if(ff) ff.innerHTML = symTools(sym);
     }
   });
 }
@@ -2365,7 +2367,7 @@ async function ingestData(raw){
   const regime = norm.market?.regime || 'UPTREND';
   const niftyMap = buildNiftyMap(norm.market);
   computeRS(norm.stocks);                         // RS first: the VCP rule needs it
-  const total = norm.stocks.length, CH = 80, out = [];
+  const total = norm.stocks.length, CH = 120, out = [];
   const hadData = STATE.stocks.length > 0;
   for(let i = 0; i < total; i += CH){
     for(let j = i; j < Math.min(total, i + CH); j++) out.push(evaluateStock(norm.stocks[j], niftyMap, regime));
@@ -2377,6 +2379,7 @@ async function ingestData(raw){
     }
   }
   STATE.stocks = out;
+  STATE.stockMap = new Map(out.map(s => [s.symbol, s]));
   applyIndustry(STATE.stocks);
   applyShareholding(STATE.stocks);
   applyResults(STATE.stocks);
@@ -3155,24 +3158,40 @@ function drawChart(canvas, stock, opts={}){
   const tf = opts.tf || STATE.tf;
   const baseRange = opts.range || STATE.range;
   const range = Math.max(18, Math.min(1500, Math.round(opts.zoom != null ? opts.zoom : (STATE.chartZoom[stock.symbol] || baseRange))));
-  const rawBars = resampleBars(stock.bars, tf);
-  const closesAll = rawBars.map(b=>b[4]);
+  if(!stock._tfCache) stock._tfCache = {};
+  let tc = stock._tfCache[tf];
+  if(!tc){
+    const raw = resampleBars(stock.bars, tf);
+    tc = {raw, ha:null, w10:null, w40:null};
+    stock._tfCache[tf] = tc;
+  }
+  const rawBars = tc.raw;
 
-  // Exact EMAs per timeframe with individual visibility toggles
+  // Exact EMAs per timeframe (reuse precomputed Daily EMAs & cache Weekly EMAs)
   const emaSets = [];
   if(STATE.showEma){
     if(tf === 'D'){
-      if(STATE.emaVis.e10)  emaSets.push({arr:calcEMA(closesAll,10), color:EMA_COL.e10});
-      if(STATE.emaVis.e20)  emaSets.push({arr:calcEMA(closesAll,20), color:EMA_COL.e20});
-      if(STATE.emaVis.e50)  emaSets.push({arr:calcEMA(closesAll,50), color:EMA_COL.e50});
-      if(STATE.emaVis.e200) emaSets.push({arr:calcEMA(closesAll,200), color:EMA_COL.e200});
+      if(STATE.emaVis.e10)  emaSets.push({arr:stock.ema10, color:EMA_COL.e10});
+      if(STATE.emaVis.e20)  emaSets.push({arr:stock.ema20, color:EMA_COL.e20});
+      if(STATE.emaVis.e50)  emaSets.push({arr:stock.ema50, color:EMA_COL.e50});
+      if(STATE.emaVis.e200) emaSets.push({arr:stock.ema200, color:EMA_COL.e200});
     } else if(tf === 'W'){
-      if(STATE.emaVis.w10)  emaSets.push({arr:calcEMA(closesAll,10), color:EMA_COL.e10});
-      if(STATE.emaVis.w40)  emaSets.push({arr:calcEMA(closesAll,40), color:EMA_COL.e200});
+      if(STATE.emaVis.w10){
+        if(!tc.w10) tc.w10 = calcEMA(rawBars.map(b=>b[4]), 10);
+        emaSets.push({arr:tc.w10, color:EMA_COL.e10});
+      }
+      if(STATE.emaVis.w40){
+        if(!tc.w40) tc.w40 = calcEMA(rawBars.map(b=>b[4]), 40);
+        emaSets.push({arr:tc.w40, color:EMA_COL.e200});
+      }
     }
   }
 
-  let barsToUse = STATE.ha ? toHeikinAshi(rawBars) : rawBars;
+  let barsToUse = rawBars;
+  if(STATE.ha){
+    if(!tc.ha) tc.ha = toHeikinAshi(rawBars);
+    barsToUse = tc.ha;
+  }
   const maxVisible = tf==='D' ? range : (tf==='W' ? Math.max(40, Math.round(range/5)) : Math.max(24, Math.round(range/21)));
   const maxPan = Math.max(0, barsToUse.length - maxVisible);
   const minPan = -Math.max(12, Math.round(maxVisible * 0.35));
@@ -3425,14 +3444,28 @@ function drawChart(canvas, stock, opts={}){
   canvas._meta = {vis, padL, padR, plotW, plotH, padT, H, xOf, yOf, pOfY, stepW, minPan, maxPan, pan, totalSlots};
 }
 
+let _activeDrag = null;
+window.addEventListener('mousemove', e => {
+  if(!_activeDrag) return;
+  const d = _activeDrag, cv = d.cv;
+  const dx = e.clientX - d.startX;
+  if(Math.abs(dx) > 4) d.setMoved();
+  const m = cv._meta; if(!m) return;
+  const deltaBars = Math.round(dx / Math.max(2, m.stepW));
+  STATE.chartPan[cv._stock.symbol] = Math.max(m.minPan, Math.min(m.maxPan, d.startPan + deltaBars));
+  d.redraw(null);
+});
+window.addEventListener('mouseup', () => { _activeDrag = null; });
+
 function attachChartInteraction(cv, stock, hudEl, isFs=false){
   if(!cv) return;
   cv._stock = stock;
   cv._hud = hudEl;
   cv._isFs = isFs;
+  cv._pinnedCross = null;
   if(cv._bound) return;
   cv._bound = true;
-  let dragging = false, startX = 0, startPan = 0, moved = false, rafId = 0, pendingCross = null;
+  let moved = false, rafId = 0, pendingCross = null;
 
   const getSym = () => cv._stock.symbol;
   const redraw = (cross) => {
@@ -3447,6 +3480,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     const cur = STATE.chartZoom[s.symbol] || v.range;
     const next = Math.max(20, Math.min(1500, Math.round(cur * factor)));
     STATE.chartZoom[s.symbol] = next;
+    cv._pinnedCross = null;
     redraw(null);
   };
   const scheduleCross = (x, y) => {
@@ -3470,26 +3504,19 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
 
   cv.addEventListener('mousedown', e => {
     if(e.button !== 0) return;
-    dragging = true; moved = false; startX = e.clientX;
-    startPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
+    moved = false;
+    cv._pinnedCross = null;
+    const startPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
+    _activeDrag = {cv, startX: e.clientX, startPan, redraw, setMoved: () => { moved = true; }};
   });
-  window.addEventListener('mousemove', e => {
-    if(!dragging) return;
-    const dx = e.clientX - startX;
-    if(Math.abs(dx) > 4) moved = true;
-    const m = cv._meta; if(!m) return;
-    const deltaBars = Math.round(dx / Math.max(2, m.stepW));
-    STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, startPan + deltaBars));
-    redraw(null);
-  });
-  window.addEventListener('mouseup', () => { dragging = false; });
 
   cv.addEventListener('mousemove', e => {
-    if(dragging) return;
+    if(_activeDrag && _activeDrag.cv === cv) return;
     const rect = cv.getBoundingClientRect();
     scheduleCross(e.clientX - rect.left, e.clientY - rect.top);
   });
   cv.addEventListener('mouseleave', () => {
+    if(cv._pinnedCross) return;
     pendingCross = null;
     redraw(null);
     if(cv._hud && cv._isFs) cv._hud.classList.remove('show');
@@ -3498,7 +3525,9 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     e.stopPropagation();
     STATE.chartPan[getSym()] = -3;
     delete STATE.chartZoom[getSym()];
+    cv._pinnedCross = null;
     redraw(null);
+    if(cv._hud && cv._isFs) cv._hud.classList.remove('show');
   });
 
   // Mouse wheel: zoom in/out (plain wheel in fullscreen, Ctrl+wheel on cards) or horizontal pan
@@ -3516,6 +3545,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     }
     if(Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey){
       e.preventDefault();
+      cv._pinnedCross = null;
       const cur = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
       const delta = Math.round(((e.deltaX || e.deltaY) > 0 ? -1 : 1) * 4);
       STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, cur + delta));
@@ -3524,11 +3554,18 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
   }, {passive:false});
 
   cv.addEventListener('click', e => {
-    if(moved){ e.stopPropagation(); moved = false; }
+    if(moved){ e.stopPropagation(); moved = false; return; }
+    if(cv._pinnedCross){
+      e.stopPropagation();
+      cv._pinnedCross = null;
+      pendingCross = null;
+      redraw(null);
+      if(cv._hud && cv._isFs) cv._hud.classList.remove('show');
+    }
   }, true);
 
-  // Touch: 2-finger pinch-to-zoom, 1-finger horizontal pan, or long-press (320ms) for auto-off crosshair
-  let tStartX = 0, tStartY = 0, tMode = '', pinchStartDist = 0, pinchStartZoom = 130, lpTimer = null;
+  // Touch: 2-finger pinch-to-zoom, 1-finger horizontal pan, or long-press (320ms) for crosshair that STAYS at released position
+  let tStartX = 0, tStartY = 0, tStartPan = -3, tMode = '', pinchStartDist = 0, pinchStartZoom = 130, lpTimer = null;
   const touchDist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
   const clearLP = () => { if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; } };
 
@@ -3537,6 +3574,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(e.touches.length === 2){
       tMode = 'pinch';
       moved = true;
+      cv._pinnedCross = null;
       pinchStartDist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
       const v = getChartView(getSym());
       pinchStartZoom = STATE.chartZoom[getSym()] || v.range;
@@ -3545,7 +3583,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(e.touches.length !== 1) return;
     const t = e.touches[0];
     tStartX = t.clientX; tStartY = t.clientY;
-    startPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
+    tStartPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
     moved = false;
     tMode = STATE.xhairLock ? 'xhair' : '';
     if(tMode === 'xhair'){
@@ -3586,9 +3624,10 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(tMode === 'pan'){
       e.preventDefault();
       moved = true;
+      cv._pinnedCross = null;
       const m = cv._meta; if(!m) return;
       const deltaBars = Math.round(dx / Math.max(2, m.stepW));
-      STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, startPan + deltaBars));
+      STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, tStartPan + deltaBars));
       redraw(null);
     } else if(tMode === 'xhair' || tMode === 'lp_xhair'){
       e.preventDefault();
@@ -3602,10 +3641,10 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     clearLP();
     if(e.touches.length < 2 && tMode === 'pinch') tMode = '';
     if(e.touches.length === 0){
-      if(tMode === 'lp_xhair'){
-        pendingCross = null;
-        redraw(null);
-        if(cv._hud && cv._isFs) cv._hud.classList.remove('show');
+      if((tMode === 'lp_xhair' || tMode === 'xhair') && pendingCross){
+        // Keep crosshair line pinned at the released position! Tap once to clear.
+        cv._pinnedCross = {...pendingCross};
+        redraw(cv._pinnedCross);
       }
       tMode = '';
     }
@@ -3615,20 +3654,38 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
 }
 
 // ================= RENDERING UI =================
-let observer = null;
+let observer = null, _drawQueue = [], _drawRaf = 0;
+function _flushDrawQueue(){
+  _drawRaf = 0;
+  let budget = 2;
+  while(_drawQueue.length && budget-- > 0){
+    const cv = _drawQueue.shift();
+    if(!cv.isConnected) continue;
+    const sym = cv.dataset.sym;
+    const st = (STATE.stockMap && STATE.stockMap.get(sym)) || STATE.stocks.find(x=>x.symbol===sym);
+    if(st){
+      drawChart(cv, st, getChartView(sym));
+      attachChartInteraction(cv, st, null);
+      cv.classList.toggle('xhair-lock', STATE.xhairLock);
+    }
+  }
+  if(_drawQueue.length) _drawRaf = requestAnimationFrame(_flushDrawQueue);
+}
 function setupObserver(){
   if(observer) observer.disconnect();
+  _drawQueue.length = 0;
+  if(_drawRaf){ cancelAnimationFrame(_drawRaf); _drawRaf = 0; }
   observer = new IntersectionObserver(entries => {
+    let added = false;
     for(const en of entries){
       if(en.isIntersecting){
-        const cv = en.target;
-        const sym = cv.dataset.sym;
-        const st = STATE.stocks.find(x=>x.symbol===sym);
-        if(st){ drawChart(cv, st, getChartView(sym)); attachChartInteraction(cv, st, null); cv.classList.toggle('xhair-lock', STATE.xhairLock); }
-        observer.unobserve(cv);
+        _drawQueue.push(en.target);
+        observer.unobserve(en.target);
+        added = true;
       }
     }
-  }, {rootMargin:'120px'});
+    if(added && !_drawRaf) _drawRaf = requestAnimationFrame(_flushDrawQueue);
+  }, {rootMargin:'180px'});
 }
 
 function renderWatchlistBar(){
@@ -5483,7 +5540,7 @@ function renderFullscreenChart(){
   document.getElementById('fsPrevBtn').disabled = STATE.fsIndex <= 0;
   document.getElementById('fsNextBtn').disabled = STATE.fsIndex >= STATE.fsList.length - 1;
   document.getElementById('fsSym').textContent = sym;
-  document.getElementById('fsFlagWrap').innerHTML = flagBtnHTML(sym);
+  document.getElementById('fsFlagWrap').innerHTML = symTools(sym);
   document.getElementById('fsPrice').textContent = fmtP(s.lastClose);
   const ch = document.getElementById('fsChg');
   ch.textContent = fmtPct(s.chg1d);
