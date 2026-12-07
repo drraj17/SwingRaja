@@ -1,15 +1,20 @@
 name: Fetch NSE EOD Data
 on:
   schedule:
-    - cron: '45 10 * * 1-5' # 4:15 PM IST (Mon-Fri)
+    - cron: '7 13 * * 1-5' # 6:37 PM IST (13:07 UTC, Mon-Fri)
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: nse-eod
+  cancel-in-progress: false
+
 jobs:
   update-eod:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,5 +33,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/eod_data.json.gz
           git add data/industry.json || true
-          git diff --staged --quiet || git commit -m "chore: update 5Y NSE EOD data"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update 5Y NSE EOD data"
+            git pull --rebase
+            git push
+          fi
