@@ -151,6 +151,10 @@ button{cursor:pointer;border:none;background:none}
 #flagPop{z-index:140}
 .toast{z-index:150}
 .fs-info-float{position:absolute;top:8px;left:8px;z-index:5;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 9px;border-radius:9px;background:rgba(11,15,23,.82);backdrop-filter:blur(6px);border:1px solid rgba(51,65,85,.7)}
+.fs-info-float .fs-tools{display:inline-flex;align-items:center;gap:6px}
+.fs-info-float .star-btn{width:22px;height:22px;display:inline-grid;place-items:center;padding:0;font-size:16px;line-height:1}
+.fs-info-float .flag-btn,.fs-info-float .copy-btn{width:22px;height:22px}
+.fs-info-float .mark-cb{width:20px;height:20px;margin:0}
 .fs-hud-float{position:absolute;top:46px;left:8px;z-index:5;display:none;gap:8px;flex-wrap:wrap;font-size:11px;font-family:var(--mono);pointer-events:none;background:rgba(11,15,23,.84);border:1px solid rgba(56,189,248,.35);padding:3px 8px;border-radius:6px;color:#e2e8f0}
 .fs-hud-float.show{display:flex}
 .fs-nav-float{position:absolute;right:62px;bottom:24px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:10px;background:rgba(11,15,23,.84);backdrop-filter:blur(6px);border:1px solid rgba(51,65,85,.75)}
@@ -773,8 +777,8 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   <div class="fs-canvas-wrap">
     <div class="fs-info-float">
       <span id="fsSym" class="sym" style="font-size:15px"></span>
-      <span id="fsFlagWrap"></span>
       <button id="fsStar" class="star-btn" title="Add to Watchlist">☆</button>
+      <span id="fsFlagWrap" class="fs-tools"></span>
       <span id="fsPrice" class="mono" style="font-weight:800;font-size:13px"></span>
       <span id="fsChg" class="mono chg"></span>
     </div>
