@@ -106,6 +106,39 @@ button{cursor:pointer;border:none;background:none}
 .flag-fchip.active{border-color:var(--fc,var(--accent));color:#fff;background:rgba(255,255,255,.09)}
 .flag-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
 
+/* Modern Dropdown Boxes (Watchlist, Saved Filters, Favourite Setups) */
+.dd-chip{gap:6px;padding:6px 11px;border-radius:10px;background:linear-gradient(180deg,rgba(30,41,59,.92),rgba(15,23,42,.96));border:1px solid var(--border2);color:var(--text);font-weight:700}
+.dd-chip:hover{border-color:var(--accent)}
+.dd-chip .dd-caret{font-size:10px;opacity:.75;margin-left:1px}
+.dd-chip.wl-on{background:linear-gradient(135deg,rgba(250,204,21,.22),rgba(245,158,11,.14));border-color:#facc15;color:#fde047;box-shadow:0 0 12px rgba(250,204,21,.18)}
+.dd-chip.cf-on{background:linear-gradient(135deg,rgba(139,92,246,.28),rgba(34,211,238,.18));border-color:#a78bfa;color:#f3e8ff;box-shadow:0 0 14px rgba(139,92,246,.28)}
+.chip-clear{color:var(--muted);border-color:var(--border)}
+.chip-clear.has-active{color:#fda4af;border-color:rgba(244,63,94,.5);background:rgba(244,63,94,.14)}
+.chip-clear.has-active:hover{background:rgba(244,63,94,.24);color:#fff}
+.chip-fav-add{width:30px;height:30px;padding:0;justify-content:center;border-radius:999px;font-size:16px;font-weight:800;border:1px dashed rgba(167,139,250,.6);color:#c4b5fd;background:rgba(167,139,250,.1)}
+.chip-fav-add:hover{border-style:solid;border-color:var(--accent);color:#fff;background:rgba(167,139,250,.22)}
+.dd-pop{position:fixed;z-index:135;min-width:255px;max-width:340px;max-height:72vh;overflow-y:auto;background:linear-gradient(180deg,#131d33,#0c1322);border:1px solid var(--border2);border-radius:14px;padding:8px;display:none;flex-direction:column;gap:5px;box-shadow:0 16px 42px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.04) inset}
+.dd-pop.open{display:flex}
+.dd-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 6px;border-bottom:1px solid var(--border);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#c4b5fd}
+.dd-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;border:1px solid transparent;background:rgba(255,255,255,.03);cursor:pointer;transition:.12s}
+.dd-row:hover{background:rgba(255,255,255,.07);border-color:var(--border)}
+.dd-row.active{background:linear-gradient(90deg,rgba(139,92,246,.26),rgba(34,211,238,.12));border-color:#a78bfa;box-shadow:0 0 12px rgba(139,92,246,.22)}
+.dd-row.active.wl-row{background:linear-gradient(90deg,rgba(250,204,21,.22),rgba(245,158,11,.10));border-color:#facc15}
+.dd-row-main{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--text)}
+.dd-row-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-chk{color:#34ff9a;font-size:12px;font-weight:900;flex-shrink:0}
+.dd-row.wl-row.active .dd-chk{color:#fde047}
+.dd-acts{display:flex;align-items:center;gap:3px;flex-shrink:0}
+.dd-mini{width:22px;height:22px;border-radius:6px;display:inline-grid;place-items:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--muted);transition:.12s}
+.dd-mini:hover:not(:disabled){border-color:var(--accent);color:#fff;background:rgba(167,139,250,.2)}
+.dd-mini:disabled{opacity:.25;cursor:not-allowed}
+.dd-mini.del:hover{border-color:var(--red);color:var(--red);background:rgba(244,63,94,.16)}
+.dd-foot{display:flex;gap:6px;padding-top:6px;border-top:1px solid var(--border);margin-top:2px}
+.dd-foot input{flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px;outline:none}
+.dd-foot input:focus{border-color:var(--accent)}
+.dd-empty{padding:10px 6px;text-align:center;font-size:11.5px;color:var(--dim)}
+.dd-sec-lbl{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);padding:4px 4px 1px}
+
 /* Per-symbol Note box below data box */
 .note-wrap{border-top:1px solid var(--border);background:rgba(11,16,28,.75);padding:7px 10px;flex-shrink:0}
 .note-wrap textarea{width:100%;min-height:52px;resize:vertical;background:rgba(15,23,42,.92);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.4;outline:none}
@@ -444,16 +477,16 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   <!-- Watchlist Bar (Shared across Patterns & Returns) -->
   <div id="wlBar" class="bar"></div>
 
-  <!-- Custom Filters (Market Cap / RS Score / RVOL) -->
-  <div id="cfPanel" class="ret-panel" style="display:none"></div>
-  <!-- Chart Patterns Checklist Panel -->
-  <div id="patPanel" class="pat-panel" style="display:none"></div>
   <!-- Colour Flag Filter Panel -->
   <div id="flagPanel" class="flag-bar" style="display:none"></div>
+  <!-- Custom Filters (Market Cap / RS Score / RVOL) -->
+  <div id="cfPanel" class="ret-panel" style="display:none"></div>
 
-  <!-- Setup Filter Bar (Shared across Patterns & Returns) -->
+  <!-- Setup & Patterns Row -->
   <div id="setupBar" class="bar"></div>
   <div id="subBar" class="bar" style="display:none"></div>
+  <!-- Setups, Patterns & Candlesticks Checklist Panel -->
+  <div id="patPanel" class="pat-panel" style="display:none"></div>
 
   <!-- Verdict Sub-Filter & Chart Toolbar -->
   <div class="toolbar">
@@ -745,6 +778,10 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 
 <!-- TRADINGVIEW-STYLE 8-COLOUR FLAG POPOVER -->
 <div id="flagPop" class="flag-pop"></div>
+<!-- MODERN DROPDOWN POPOVERS -->
+<div id="wlDropPop" class="dd-pop"></div>
+<div id="cfDropPop" class="dd-pop"></div>
+<div id="favSetupPop" class="dd-pop"></div>
 
 <!-- FULLSCREEN CHART MODAL -->
 <div id="fsModal" class="fs-modal">
@@ -816,7 +853,9 @@ const STATE = {
   tradingDate: '',
   tab: 'patterns',
   activeWl: 'all',
-  setup: 'any',
+  setupSel: new Set(),
+  retSetupSel: new Set(),
+  favSetups: loadFavSetups(),
   swingSub: {patterns:'any', returns:'any'},
   emacSub: {patterns:'any', returns:'any'},
   customIndustries: loadCustomIndustries(),
@@ -860,7 +899,6 @@ const STATE = {
   shownCount: 20,
   retView: 'charts',
   retRules: [{op:'>=',val:30,val2:100,period:63}],
-  retSetup: 'any',
   cf: loadCF(),
   savedCf: loadSavedCF(),
   activeSavedCfId: null,
@@ -940,6 +978,7 @@ function flagBtnHTML(sym){
 }
 function openFlagPicker(e, sym){
   e.stopPropagation();
+  closeAllPopovers('flagPop');
   const pop = document.getElementById('flagPop');
   const cur = STATE.flags[sym] || '';
   pop.innerHTML = FLAG_COLORS.map(fc =>
@@ -969,10 +1008,59 @@ function openFlagPicker(e, sym){
     }
   });
 }
-document.addEventListener('click', () => {
-  const pop = document.getElementById('flagPop');
-  if(pop) pop.classList.remove('open');
+document.addEventListener('click', () => closeAllPopovers());
+['wlDropPop','cfDropPop','favSetupPop'].forEach(id => {
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('click', e => e.stopPropagation());
 });
+
+const SETUP_ITEMS = [
+  {id:'vcp',   label:'VCP'},
+  {id:'mybo',  label:'Multi-Year BO'},
+  {id:'ipo',   label:'IPO Base'},
+  {id:'coil',  label:'Coiling'},
+  {id:'swing', label:'Swing Pullback'},
+  {id:'emac',  label:'EMA Conv.'}
+];
+const SETUP_ITEM_MAP = {};
+for(const it of SETUP_ITEMS) SETUP_ITEM_MAP[it.id] = it;
+
+function loadFavSetups(){
+  try{
+    const r = JSON.parse(localStorage.getItem('sr_fav_setups_v1') || 'null');
+    if(Array.isArray(r)) return r;
+  }catch(e){}
+  return [];
+}
+function saveFavSetups(silent=false){
+  try{ localStorage.setItem('sr_fav_setups_v1', JSON.stringify(STATE.favSetups)); }catch(e){}
+  if(!silent) markSyncDirty();
+}
+function moveInArray(arr, idx, dir){
+  const target = idx + dir;
+  if(target < 0 || target >= arr.length) return false;
+  const tmp = arr[idx];
+  arr[idx] = arr[target];
+  arr[target] = tmp;
+  return true;
+}
+function closeAllPopovers(exceptId=''){
+  ['flagPop','wlDropPop','cfDropPop','favSetupPop'].forEach(id => {
+    if(id === exceptId) return;
+    const p = document.getElementById(id);
+    if(p) p.classList.remove('open');
+  });
+}
+function positionPopover(pop, anchorEl){
+  pop.classList.add('open');
+  const rect = anchorEl.getBoundingClientRect();
+  const pw = pop.offsetWidth || 270;
+  const ph = Math.min(pop.offsetHeight || 260, window.innerHeight * 0.72);
+  const left = Math.max(8, Math.min(window.innerWidth - pw - 8, rect.left));
+  const top = (rect.bottom + ph + 10 < window.innerHeight) ? rect.bottom + 6 : Math.max(8, rect.top - ph - 6);
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+}
 
 function loadWatchlists(){
   try{
@@ -2704,7 +2792,7 @@ function renderCFPanel(){
     </div>
     ${STATE.savedCf.length ? `<div class="saved-cf-bar">
       <span style="font-size:10.5px;color:var(--dim);font-weight:700;text-transform:uppercase">Saved Sets:</span>
-      ${STATE.savedCf.map(sf => `<span class="saved-cf-chip ${STATE.activeSavedCfId===sf.id?'active':''}" data-load-cf="${sf.id}">${sf.name} <small style="color:var(--dim)">(${sf.rules.length})</small><button type="button" class="saved-cf-del" data-del-cf="${sf.id}" title="Delete">✕</button></span>`).join('')}
+      ${STATE.savedCf.map((sf, idx) => `<span class="saved-cf-chip ${STATE.activeSavedCfId===sf.id?'active':''}" data-load-cf="${sf.id}">${sf.name} <small style="color:var(--dim)">(${sf.rules.length})</small><button type="button" class="saved-cf-del" data-mv-cf="${idx}" data-dir="-1" title="Move left" ${idx===0?'disabled':''}>‹</button><button type="button" class="saved-cf-del" data-mv-cf="${idx}" data-dir="1" title="Move right" ${idx===STATE.savedCf.length-1?'disabled':''}>›</button><button type="button" class="saved-cf-del" data-del-cf="${sf.id}" title="Delete">✕</button></span>`).join('')}
     </div>` : ''}
     ${STATE.cf.length ? STATE.cf.map(rowHTML).join('') : `<div style="font-size:12px;color:var(--dim);margin-bottom:8px">No filters yet — click <strong>+ Add filter</strong> to build a set.</div>`}
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px">
@@ -2732,8 +2820,14 @@ function renderCFPanel(){
     row.querySelector('.cf-del').onclick = ()=>{ STATE.cf.splice(i,1); saveCF(); renderCFPanel(); };
   });
 
+  el.querySelectorAll('[data-mv-cf]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    if(moveInArray(STATE.savedCf, +b.dataset.mvCf, +b.dataset.dir)){
+      saveSavedCF(); renderCFPanel();
+    }
+  });
   el.querySelectorAll('[data-load-cf]').forEach(ch => ch.onclick = e => {
-    if(e.target.dataset.delCf) return;
+    if(e.target.dataset.delCf || e.target.dataset.mvCf) return;
     const sf = STATE.savedCf.find(x => x.id === ch.dataset.loadCf);
     if(!sf) return;
     STATE.activeSavedCfId = sf.id;
@@ -2828,29 +2922,43 @@ function renderFlagPanel(){
 
 function renderPatPanel(){
   const el = document.getElementById('patPanel');
+  const isRet = STATE.tab === 'returns';
+  const anchor = document.getElementById(isRet ? 'retSubBar' : 'subBar');
+  if(anchor && el.previousElementSibling !== anchor) anchor.after(el);
+  if(STATE.tab === 'sectors' || STATE.tab === 'results'){ el.style.display = 'none'; return; }
   el.style.display = STATE.patOpen ? 'block' : 'none';
   if(!STATE.patOpen) return;
-  // Count matches across current watchlist/search/custom-filter universe (before patSel)
-  let base = STATE.stocks;
-  if(STATE.activeWl !== 'all'){
-    const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
-    const set = new Set(wl ? wl.symbols : []);
-    base = base.filter(s => set.has(s.symbol));
+
+  const selSet = activeSetupSel(isRet);
+  const tabKey = isRet ? 'returns' : 'patterns';
+  // Universe before setup/pattern selection (respects watchlist, search, flags, custom filters, and returns on Returns tab)
+  let base = baseStocks(true);
+  if(isRet) base = returnStage(base);
+
+  const setupCounts = {};
+  for(const it of SETUP_ITEMS){
+    setupCounts[it.id] = base.filter(s => matchSingleSetup(s, it.id, tabKey)).length;
   }
-  if(STATE.search){
-    const q = STATE.search.toLowerCase();
-    base = base.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
-  }
-  base = base.filter(passCF);
-  const counts = {};
-  for(const s of base) for(const p of (s.patterns || [])) counts[p] = (counts[p] || 0) + 1;
+  const patCounts = {};
+  for(const s of base) for(const p of (s.patterns || [])) patCounts[p] = (patCounts[p] || 0) + 1;
 
   el.innerHTML = `
     <div class="sec-title" style="margin:0 0 10px">
-      <span>Chart Patterns (match any selected)</span>
+      <span>Setups, Patterns &amp; Candlesticks</span>
       <div style="display:flex;gap:6px">
         <button class="btn-sm" id="patClearBtn">Clear</button>
         <button class="btn-sm primary" id="patCloseBtn">Apply &amp; Show Results</button>
+      </div>
+    </div>
+    <div class="pat-cat">
+      <div class="pat-cat-title">SETUP</div>
+      <div class="pat-grid">
+        ${SETUP_ITEMS.map(it => `
+          <label class="pat-opt">
+            <input type="checkbox" data-stp="${it.id}" ${selSet.has(it.id)?'checked':''}>
+            <span>${it.label}</span>
+            <span class="pcnt">${setupCounts[it.id] || 0}</span>
+          </label>`).join('')}
       </div>
     </div>
     ${CHART_PATTERNS.map(g => `
@@ -2861,17 +2969,36 @@ function renderPatPanel(){
             <label class="pat-opt">
               <input type="checkbox" data-pat="${it.id}" ${STATE.patSel.has(it.id)?'checked':''}>
               <span>${it.label}</span>
-              <span class="pcnt">${counts[it.id] || 0}</span>
+              <span class="pcnt">${patCounts[it.id] || 0}</span>
             </label>`).join('')}
         </div>
       </div>`).join('')}`;
 
-  el.querySelectorAll('[data-pat]').forEach(cb => cb.onchange = () => {
-    if(cb.checked) STATE.patSel.add(cb.dataset.pat); else STATE.patSel.delete(cb.dataset.pat);
+  el.querySelectorAll('[data-stp]').forEach(cb => cb.onchange = () => {
+    if(cb.checked) selSet.add(cb.dataset.stp); else selSet.delete(cb.dataset.stp);
+    renderSetupBar();
     renderWatchlistBar();
   });
-  document.getElementById('patClearBtn').onclick = () => { STATE.patSel.clear(); STATE.shownCount = 20; renderPatPanel(); renderAll(); };
-  document.getElementById('patCloseBtn').onclick = () => { STATE.patOpen = false; STATE.shownCount = 20; renderPatPanel(); renderAll(); };
+  el.querySelectorAll('[data-pat]').forEach(cb => cb.onchange = () => {
+    if(cb.checked) STATE.patSel.add(cb.dataset.pat); else STATE.patSel.delete(cb.dataset.pat);
+    renderSetupBar();
+    renderWatchlistBar();
+  });
+  document.getElementById('patClearBtn').onclick = () => {
+    selSet.clear();
+    STATE.patSel.clear();
+    STATE.swingSub[tabKey] = 'any';
+    STATE.emacSub[tabKey] = 'any';
+    STATE.shownCount = 20;
+    renderPatPanel();
+    renderAll();
+  };
+  document.getElementById('patCloseBtn').onclick = () => {
+    STATE.patOpen = false;
+    STATE.shownCount = 20;
+    renderPatPanel();
+    renderAll();
+  };
 }
 
 // ---- Alerts: new "Valid" setups since the previous trading day's data (checked whenever the app loads / refreshes) ----
@@ -2939,10 +3066,55 @@ function openAlertModal(){
 function isStarred(sym){
   return STATE.watchlists.some(w => w.symbols.includes(sym));
 }
-function curSetup(){ return STATE.tab === 'returns' ? STATE.retSetup : STATE.setup; }
+function activeSetupSel(forReturns){
+  const isRet = forReturns != null ? forReturns : (STATE.tab === 'returns');
+  return isRet ? STATE.retSetupSel : STATE.setupSel;
+}
+function bestSelectedSetup(s, forReturns){
+  const sel = activeSetupSel(forReturns);
+  if(sel.size === 1){
+    const id = [...sel][0];
+    return s.setups[id] || s.best;
+  }
+  if(sel.size > 1){
+    let best = null, bestScore = -1;
+    for(const id of sel){
+      const st = s.setups[id];
+      if(!st) continue;
+      const sc = (st.verdict==='Valid'?200:(st.verdict==='Watchlist'?100:0)) + st.conf;
+      if(sc > bestScore){ bestScore = sc; best = st; }
+    }
+    return best || s.best;
+  }
+  return s.best;
+}
+function curSetup(){
+  const sel = activeSetupSel();
+  return sel.size === 1 ? [...sel][0] : 'any';
+}
+function matchSingleSetup(s, id, tabKey){
+  const st = s.setups[id];
+  if(!st) return false;
+  if(id === 'swing'){
+    const sub = STATE.swingSub[tabKey];
+    if(sub === 'ib' && !st.insideBar.pass) return false;
+    if(sub === 'doji' && !st.doji.pass) return false;
+  }
+  if(id === 'emac'){
+    const sub = STATE.emacSub[tabKey];
+    if(sub === '4ema' && !st.conv4) return false;
+    if(sub === '3ema' && !st.conv3) return false;
+    if(sub === '2ema' && !st.conv2) return false;
+  }
+  const v = STATE.verdict;
+  if(v === 'valid') return st.verdict === 'Valid';
+  if(v === 'watch') return st.verdict === 'Watchlist';
+  if(v === 'vw') return st.verdict === 'Valid' || st.verdict === 'Watchlist';
+  return true;
+}
 
-// Stage 0: watchlist + search + custom filters (Market Cap / RS / RVOL)
-function baseStocks(){
+// Stage 0: watchlist + search + custom filters + flags (+ optional patterns)
+function baseStocks(skipPatterns=false){
   let arr = STATE.stocks;
   if(STATE.activeWl !== 'all'){
     const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
@@ -2954,7 +3126,7 @@ function baseStocks(){
     arr = arr.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
   }
   arr = arr.filter(passCF);
-  if(STATE.patSel.size){
+  if(!skipPatterns && STATE.patSel.size){
     arr = arr.filter(s => s.patterns && s.patterns.some(p => STATE.patSel.has(p)));
   }
   if(STATE.flagSel.size){
@@ -2980,39 +3152,22 @@ function returnStage(arr){
     return true;
   }));
 }
-// Stage 2: setup + verdict
-function setupFilter(arr, setup, sub='any'){
-  if(setup === 'any') return arr;
-  if(setup === 'insidebar') return arr.filter(s => s.setups.swing.insideBar.pass);
-  if(setup === 'doji') return arr.filter(s => s.setups.swing.doji.pass);
-  const v = STATE.verdict;
-  if(setup === 'all'){
-    if(v === 'valid') return arr.filter(s => s.best && s.best.verdict === 'Valid');
-    if(v === 'watch') return arr.filter(s => s.best && s.best.verdict === 'Watchlist');
-    if(v === 'vw') return arr.filter(s => !!s.best);
-    return arr;
-  }
+// Stage 2: multi-select setups + verdict
+function setupFilter(arr, selSet, tabKey='patterns'){
+  if(!selSet || !selSet.size) return arr;
   return arr.filter(s => {
-    const st = s.setups[setup];
-    if(!st) return false;
-    if(setup === 'swing' && sub === 'ib' && !st.insideBar.pass) return false;
-    if(setup === 'swing' && sub === 'doji' && !st.doji.pass) return false;
-    if(setup === 'emac' && sub === '4ema' && !st.conv4) return false;
-    if(setup === 'emac' && sub === '3ema' && !st.conv3) return false;
-    if(setup === 'emac' && sub === '2ema' && !st.conv2) return false;
-    if(v === 'valid') return st.verdict === 'Valid';
-    if(v === 'watch') return st.verdict === 'Watchlist';
-    if(v === 'vw') return st.verdict === 'Valid' || st.verdict === 'Watchlist';
-    return true;
+    for(const id of selSet){
+      if(matchSingleSetup(s, id, tabKey)) return true;
+    }
+    return false;
   });
 }
 function getFilteredStocks(forReturns=false){
   let arr = baseStocks();
   if(forReturns) arr = returnStage(arr);          // Returns tab: returns first...
-  const setup = forReturns ? STATE.retSetup : STATE.setup;
+  const selSet = activeSetupSel(forReturns);
   const tabKey = forReturns ? 'returns' : 'patterns';
-  const activeSub = setup === 'emac' ? STATE.emacSub[tabKey] : STATE.swingSub[tabKey];
-  arr = [...setupFilter(arr, setup, activeSub)];              // ...then setup
+  arr = [...setupFilter(arr, selSet, tabKey)];    // ...then selected setups
   arr.sort((a,b)=>{
     if(STATE.sort === 'sym') return a.symbol.localeCompare(b.symbol);
     if(STATE.sort === 'chg') return b.chg1d - a.chg1d;
@@ -3020,8 +3175,9 @@ function getFilteredStocks(forReturns=false){
     if(STATE.sort === 'rs') return (b.rs||0) - (a.rs||0);
     if(STATE.sort === 'rvol') return b.rvol - a.rvol;
     if(STATE.sort === 'mc') return (b.mc||0) - (a.mc||0);
-    const sa = a.setups[setup] ? a.setups[setup].conf : a.overallConf;
-    const sb = b.setups[setup] ? b.setups[setup].conf : b.overallConf;
+    const ba = bestSelectedSetup(a, forReturns), bb = bestSelectedSetup(b, forReturns);
+    const sa = ba ? ba.conf : a.overallConf;
+    const sb = bb ? bb.conf : b.overallConf;
     if(sb !== sa) return sb - sa;
     return b.chg1d - a.chg1d;
   });
@@ -3221,7 +3377,7 @@ function drawChart(canvas, stock, opts={}){
     if(vis[i][2] > maxP) maxP = vis[i][2];
     if(vis[i][5] > maxV) maxV = vis[i][5];
   }
-  const activeSetup = stock.setups[curSetup()] || stock.best;
+  const activeSetup = bestSelectedSetup(stock);
   if(STATE.showLvl && activeSetup && activeSetup.pivot && pan <= 0){
     if(activeSetup.pivot > maxP) maxP = activeSetup.pivot * 1.02;
     if(activeSetup.pivot < minP) minP = activeSetup.pivot * 0.98;
@@ -3692,74 +3848,405 @@ function setupObserver(){
   }, {rootMargin:'180px'});
 }
 
+function hasAnyActiveFilter(){
+  return activeCfCount() > 0 || STATE.flagSel.size > 0 || STATE.patSel.size > 0
+    || STATE.setupSel.size > 0 || STATE.retSetupSel.size > 0
+    || STATE.swingSub.patterns !== 'any' || STATE.swingSub.returns !== 'any'
+    || STATE.emacSub.patterns !== 'any' || STATE.emacSub.returns !== 'any'
+    || activeResFilterCount() > 0;
+}
+
+function clearAllFiltersAndSetups(){
+  STATE.cf = [];
+  STATE.activeSavedCfId = null;
+  saveCF();
+  STATE.flagSel.clear();
+  STATE.patSel.clear();
+  STATE.setupSel.clear();
+  STATE.retSetupSel.clear();
+  STATE.swingSub = {patterns:'any', returns:'any'};
+  STATE.emacSub = {patterns:'any', returns:'any'};
+  STATE.resF = {datePreset:'all', dateFrom:'', dateTo:'', mcMin:'', promMin:'', fiiMin:'', diiMin:'', sChgMin:'', npChgMin:'', epsChgMin:'', chgBasis:'qoq'};
+  STATE.cfOpen = false;
+  STATE.patOpen = false;
+  STATE.flagOpen = false;
+  STATE.resFilterOpen = false;
+  STATE.shownCount = 20;
+  STATE.resShown = 24;
+  closeAllPopovers();
+  renderCFPanel();
+  renderFlagPanel();
+  renderPatPanel();
+  renderAll();
+  toast('Cleared all filters & setups');
+}
+
+function openWlDropPop(anchorEl){
+  const pop = document.getElementById('wlDropPop');
+  const already = pop.classList.contains('open');
+  closeAllPopovers();
+  if(already) return;
+  const renderPop = () => {
+    pop.innerHTML = `
+      <div class="dd-head">
+        <span>Watchlists</span>
+        <button type="button" class="btn-sm" id="ddManageWlBtn" style="padding:3px 8px;font-size:11px">Manage / Bulk</button>
+      </div>
+      ${STATE.watchlists.map((w, idx) => {
+        const isAct = STATE.activeWl === w.id;
+        return `<div class="dd-row wl-row ${isAct?'active':''}" data-pick-wl="${w.id}">
+          <div class="dd-row-main">
+            <span class="dd-chk">${isAct?'✓':'★'}</span>
+            <span class="dd-row-name">${w.name}</span>
+            <span class="cnt" style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">${w.symbols.length}</span>
+          </div>
+          <div class="dd-acts">
+            <button type="button" class="dd-mini" data-mv-wl="${idx}" data-dir="-1" title="Move up" ${idx===0?'disabled':''}>↑</button>
+            <button type="button" class="dd-mini" data-mv-wl="${idx}" data-dir="1" title="Move down" ${idx===STATE.watchlists.length-1?'disabled':''}>↓</button>
+          </div>
+        </div>`;
+      }).join('')}
+      <div class="dd-foot">
+        <input id="ddNewWlInp" type="text" placeholder="Create new watchlist...">
+        <button type="button" class="btn-sm primary" id="ddNewWlBtn" style="padding:5px 10px;font-size:11.5px">+ Create</button>
+      </div>`;
+    pop.querySelectorAll('[data-pick-wl]').forEach(row => row.onclick = e => {
+      if(e.target.closest('.dd-acts')) return;
+      STATE.activeWl = row.dataset.pickWl;
+      STATE.shownCount = 20;
+      pop.classList.remove('open');
+      renderAll();
+    });
+    pop.querySelectorAll('[data-mv-wl]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      if(moveInArray(STATE.watchlists, +btn.dataset.mvWl, +btn.dataset.dir)){
+        saveWatchlists();
+        renderPop();
+        renderWatchlistBar();
+      }
+    });
+    document.getElementById('ddManageWlBtn').onclick = () => {
+      pop.classList.remove('open');
+      openWlModal(null);
+    };
+    const createFn = () => {
+      const inp = document.getElementById('ddNewWlInp');
+      const name = inp.value.trim();
+      if(!name) return;
+      const id = 'wl_' + Date.now();
+      STATE.watchlists.push({id, name, symbols:[]});
+      STATE.activeWl = id;
+      saveWatchlists();
+      pop.classList.remove('open');
+      renderAll();
+      toast('Created & switched to "' + name + '"');
+    };
+    document.getElementById('ddNewWlBtn').onclick = createFn;
+    document.getElementById('ddNewWlInp').onkeydown = e => { if(e.key === 'Enter') createFn(); };
+  };
+  renderPop();
+  positionPopover(pop, anchorEl);
+}
+
+function openCfDropPop(anchorEl){
+  const pop = document.getElementById('cfDropPop');
+  const already = pop.classList.contains('open');
+  closeAllPopovers();
+  if(already) return;
+  const renderPop = () => {
+    const cfCnt = activeCfCount();
+    pop.innerHTML = `
+      <div class="dd-head">
+        <span>Saved Filters</span>
+        <button type="button" class="btn-sm primary" id="ddOpenBuilderBtn" style="padding:3px 8px;font-size:11px">+ Custom Builder</button>
+      </div>
+      ${STATE.savedCf.length ? STATE.savedCf.map((sf, idx) => {
+        const isAct = STATE.activeSavedCfId === sf.id && cfCnt > 0;
+        return `<div class="dd-row ${isAct?'active':''}" data-pick-cf="${sf.id}">
+          <div class="dd-row-main">
+            <span class="dd-chk">${isAct?'✓':'⚙'}</span>
+            <span class="dd-row-name">${sf.name}</span>
+            <span class="cnt" style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">${sf.rules.length}</span>
+          </div>
+          <div class="dd-acts">
+            <button type="button" class="dd-mini" data-mv-sf="${idx}" data-dir="-1" title="Move up" ${idx===0?'disabled':''}>↑</button>
+            <button type="button" class="dd-mini" data-mv-sf="${idx}" data-dir="1" title="Move down" ${idx===STATE.savedCf.length-1?'disabled':''}>↓</button>
+            <button type="button" class="dd-mini" data-edit-sf="${sf.id}" title="Edit rules">✎</button>
+            <button type="button" class="dd-mini del" data-del-sf="${sf.id}" title="Delete">✕</button>
+          </div>
+        </div>`;
+      }).join('') : `<div class="dd-empty">No saved filters yet.<br>Click <strong>+ Custom Builder</strong> to create &amp; save filters.</div>`}
+      <div class="dd-foot" style="justify-content:space-between">
+        <button type="button" class="btn-sm" id="ddEditCurCfBtn" style="flex:1;font-size:11.5px">⚙ Edit Active Rules${cfCnt?` (${cfCnt})`:''}</button>
+        ${cfCnt ? `<button type="button" class="btn-sm" id="ddClrCfBtn" style="color:var(--red);font-size:11.5px">Clear</button>` : ''}
+      </div>`;
+
+    pop.querySelectorAll('[data-pick-cf]').forEach(row => row.onclick = e => {
+      if(e.target.closest('.dd-acts')) return;
+      const id = row.dataset.pickCf;
+      const sf = STATE.savedCf.find(x => x.id === id);
+      if(!sf) return;
+      if(STATE.activeSavedCfId === id && activeCfCount() > 0){
+        STATE.cf = [];
+        STATE.activeSavedCfId = null;
+        saveCF();
+        toast('Cleared filter: ' + sf.name);
+      } else {
+        STATE.activeSavedCfId = sf.id;
+        STATE.cf = JSON.parse(JSON.stringify(sf.rules));
+        saveCF();
+        toast('Applied filter: ' + sf.name);
+      }
+      STATE.shownCount = 20;
+      pop.classList.remove('open');
+      renderCFPanel();
+      renderAll();
+    });
+    pop.querySelectorAll('[data-mv-sf]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      if(moveInArray(STATE.savedCf, +btn.dataset.mvSf, +btn.dataset.dir)){
+        saveSavedCF();
+        renderPop();
+        if(STATE.cfOpen) renderCFPanel();
+      }
+    });
+    pop.querySelectorAll('[data-edit-sf]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      const sf = STATE.savedCf.find(x => x.id === btn.dataset.editSf);
+      if(!sf) return;
+      STATE.activeSavedCfId = sf.id;
+      STATE.cf = JSON.parse(JSON.stringify(sf.rules));
+      saveCF();
+      STATE.cfOpen = true;
+      pop.classList.remove('open');
+      renderCFPanel();
+      renderWatchlistBar();
+    });
+    pop.querySelectorAll('[data-del-sf]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      const id = btn.dataset.delSf;
+      STATE.savedCf = STATE.savedCf.filter(x => x.id !== id);
+      if(STATE.activeSavedCfId === id){ STATE.activeSavedCfId = null; STATE.cf = []; saveCF(); }
+      saveSavedCF();
+      renderPop();
+      renderCFPanel();
+      renderAll();
+      toast('Deleted saved filter');
+    });
+    document.getElementById('ddOpenBuilderBtn').onclick = () => {
+      STATE.cfOpen = true;
+      pop.classList.remove('open');
+      renderCFPanel();
+    };
+    document.getElementById('ddEditCurCfBtn').onclick = () => {
+      STATE.cfOpen = !STATE.cfOpen;
+      pop.classList.remove('open');
+      renderCFPanel();
+    };
+    const clrBtn = document.getElementById('ddClrCfBtn');
+    if(clrBtn) clrBtn.onclick = () => {
+      STATE.cf = []; STATE.activeSavedCfId = null; saveCF();
+      STATE.shownCount = 20;
+      pop.classList.remove('open');
+      renderCFPanel();
+      renderAll();
+    };
+  };
+  renderPop();
+  positionPopover(pop, anchorEl);
+}
+
+function openFavSetupPop(anchorEl){
+  const pop = document.getElementById('favSetupPop');
+  const already = pop.classList.contains('open');
+  closeAllPopovers();
+  if(already) return;
+  const renderPop = () => {
+    const favSet = new Set(STATE.favSetups);
+    const labelOf = id => (SETUP_ITEM_MAP[id] && SETUP_ITEM_MAP[id].label) || (CHART_PAT_MAP[id] && CHART_PAT_MAP[id].label) || id;
+    pop.innerHTML = `
+      <div class="dd-head">
+        <span>Pin Favourite Setups</span>
+        ${STATE.favSetups.length ? `<button type="button" class="btn-sm" id="favClrBtn" style="padding:2px 7px;font-size:10.5px;color:var(--red)">Clear</button>` : ''}
+      </div>
+      ${STATE.favSetups.length ? `
+        <div class="dd-sec-lbl">Pinned Order</div>
+        ${STATE.favSetups.map((fid, idx) => `
+          <div class="dd-row active">
+            <div class="dd-row-main"><span class="dd-chk">★</span><span class="dd-row-name">${labelOf(fid)}</span></div>
+            <div class="dd-acts">
+              <button type="button" class="dd-mini" data-mv-fav="${idx}" data-dir="-1" ${idx===0?'disabled':''}>↑</button>
+              <button type="button" class="dd-mini" data-mv-fav="${idx}" data-dir="1" ${idx===STATE.favSetups.length-1?'disabled':''}>↓</button>
+              <button type="button" class="dd-mini del" data-rm-fav="${fid}">✕</button>
+            </div>
+          </div>`).join('')}
+      ` : ''}
+      <div class="dd-sec-lbl">Setups</div>
+      ${SETUP_ITEMS.map(it => {
+        const on = favSet.has(it.id);
+        return `<div class="dd-row ${on?'active':''}" data-tog-fav="${it.id}">
+          <div class="dd-row-main"><span class="dd-chk">${on?'✓':'+'}</span><span class="dd-row-name">${it.label}</span></div>
+        </div>`;
+      }).join('')}
+      <div class="dd-sec-lbl">Patterns &amp; Candlesticks</div>
+      ${CHART_PATTERNS.flatMap(g => g.items).map(it => {
+        const on = favSet.has(it.id);
+        return `<div class="dd-row ${on?'active':''}" data-tog-fav="${it.id}">
+          <div class="dd-row-main"><span class="dd-chk">${on?'✓':'+'}</span><span class="dd-row-name">${it.label}</span></div>
+        </div>`;
+      }).join('')}`;
+
+    pop.querySelectorAll('[data-tog-fav]').forEach(row => row.onclick = () => {
+      const id = row.dataset.togFav;
+      const i = STATE.favSetups.indexOf(id);
+      if(i >= 0) STATE.favSetups.splice(i, 1); else STATE.favSetups.push(id);
+      saveFavSetups();
+      renderPop();
+      renderSetupBar();
+    });
+    pop.querySelectorAll('[data-mv-fav]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      if(moveInArray(STATE.favSetups, +btn.dataset.mvFav, +btn.dataset.dir)){
+        saveFavSetups();
+        renderPop();
+        renderSetupBar();
+      }
+    });
+    pop.querySelectorAll('[data-rm-fav]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      STATE.favSetups = STATE.favSetups.filter(x => x !== btn.dataset.rmFav);
+      saveFavSetups();
+      renderPop();
+      renderSetupBar();
+    });
+    const clr = document.getElementById('favClrBtn');
+    if(clr) clr.onclick = () => { STATE.favSetups = []; saveFavSetups(); renderPop(); renderSetupBar(); };
+  };
+  renderPop();
+  positionPopover(pop, anchorEl);
+}
+
 function renderWatchlistBar(){
   const bar = document.getElementById('wlBar');
+  const activeWlObj = STATE.activeWl !== 'all' ? STATE.watchlists.find(w => w.id === STATE.activeWl) : null;
+  if(STATE.activeWl !== 'all' && !activeWlObj) STATE.activeWl = 'all';
+
+  const cfCnt = activeCfCount();
+  const activeSaved = (STATE.activeSavedCfId && cfCnt > 0) ? STATE.savedCf.find(x => x.id === STATE.activeSavedCfId) : null;
+  const cfLabel = activeSaved ? activeSaved.name : 'Filters';
+  const anyActive = hasAnyActiveFilter();
+
+  // Exact Order: All NSE, Watchlist (dropdown), Flags, Filters (dropdown), Clear button, Export
   let html = `<button class="chip wl ${STATE.activeWl==='all'?'active':''}" data-wl="all">All NSE <span class="cnt">${STATE.stocks.length}</span></button>`;
-  for(const w of STATE.watchlists){
-    html += `<button class="chip wl ${STATE.activeWl===w.id?'active':''}" data-wl="${w.id}">★ ${w.name} <span class="cnt">${w.symbols.length}</span></button>`;
-  }
-  html += `<button class="chip chip-add" id="manageWlBtn">+ Watchlists</button>`;
-  html += `<button class="chip" id="exportBtn"></button>`;
+  html += `<button class="chip dd-chip ${activeWlObj?'wl-on':''}" id="wlDropBtn" title="Switch, create or reorder watchlists">★ ${activeWlObj ? activeWlObj.name + ` <span class="cnt">${activeWlObj.symbols.length}</span>` : 'Watchlists'} <span class="dd-caret">▾</span></button>`;
   html += `<button class="chip ${STATE.flagSel.size?'active':''}" id="flagFilterBtn">⚑ Flags${STATE.flagSel.size?` <span class="cnt">${STATE.flagSel.size}</span>`:''}</button>`;
-  html += `<button class="chip ${STATE.patSel.size?'active':''}" id="patBtn">◫ Patterns & Candles${STATE.patSel.size?` <span class="cnt">${STATE.patSel.size}</span>`:''}</button>`;
-  html += `<button class="chip ${activeCfCount()?'active':''}" id="cfBtn">⚙ Filters${activeCfCount()?` <span class="cnt">${activeCfCount()}</span>`:''}</button>`;
+  html += `<button class="chip dd-chip ${cfCnt?'cf-on':''}" id="cfBtn" title="Select saved filters or build custom rules">⚙ ${cfLabel}${cfCnt?` <span class="cnt">${cfCnt}</span>`:''} <span class="dd-caret">▾</span></button>`;
+  html += `<button class="chip chip-clear ${anyActive?'has-active':''}" id="clearAllBtn" title="Clear all active filters, flags &amp; setups">✕ Clear</button>`;
+  html += `<button class="chip" id="exportBtn"></button>`;
   bar.innerHTML = html;
-  bar.querySelectorAll('[data-wl]').forEach(b => b.onclick = ()=>{
-    STATE.activeWl = b.dataset.wl; STATE.shownCount = 20; renderAll();
-  });
-  document.getElementById('manageWlBtn').onclick = ()=> openWlModal(null);
-  document.getElementById('flagFilterBtn').onclick = ()=>{ STATE.flagOpen = !STATE.flagOpen; renderFlagPanel(); };
-  document.getElementById('patBtn').onclick = ()=>{ STATE.patOpen = !STATE.patOpen; renderPatPanel(); };
-  document.getElementById('cfBtn').onclick = ()=>{ STATE.cfOpen = !STATE.cfOpen; renderCFPanel(); };
+
+  bar.querySelector('[data-wl="all"]').onclick = () => {
+    STATE.activeWl = 'all'; STATE.shownCount = 20; renderAll();
+  };
+  document.getElementById('wlDropBtn').onclick = e => { e.stopPropagation(); openWlDropPop(e.currentTarget); };
+  document.getElementById('flagFilterBtn').onclick = () => { STATE.flagOpen = !STATE.flagOpen; renderFlagPanel(); };
+  document.getElementById('cfBtn').onclick = e => { e.stopPropagation(); openCfDropPop(e.currentTarget); };
+  document.getElementById('clearAllBtn').onclick = clearAllFiltersAndSetups;
   document.getElementById('exportBtn').onclick = openExportModal;
   updateExportChip();
 }
 
 function renderSetupBar(){
   const patterns = STATE.tab === 'patterns';
-  const tabKey = patterns ? 'patterns' : 'returns';
+  const isRet = STATE.tab === 'returns';
+  const tabKey = isRet ? 'returns' : 'patterns';
   document.getElementById('setupBar').style.display = patterns ? 'flex' : 'none';
   document.getElementById('subBar').style.display = 'none';
   document.getElementById('retSubBar').style.display = 'none';
+  if(!patterns && !isRet) return;
+
   const bar = document.getElementById(patterns ? 'setupBar' : 'retSetupBar');
   const subEl = document.getElementById(patterns ? 'subBar' : 'retSubBar');
-  const key = patterns ? 'setup' : 'retSetup';
-  // Returns tab: counts are computed AFTER the return filter
-  const base = patterns ? baseStocks() : returnStage(baseStocks());
-  const defs = [['any','All Stocks'],['all','Any Setup'],['vcp','VCP'],['mybo','Multi-Year BO'],['ipo','IPO Base'],['coil','Coiling'],['swing','Swing Pullback'],['emac','EMA Conv.']];
-  bar.innerHTML = defs.map(([id,label])=>{
-    let cnt = 0;
-    if(id==='any') cnt = base.length;
-    else if(id==='all') cnt = base.filter(s=>!!s.best).length;
-    else cnt = base.filter(s=>s.setups[id].verdict==='Valid'||s.setups[id].verdict==='Watchlist').length;
-    return `<button class="chip ${STATE[key]===id?'active':''}" data-setup="${id}">${label} <span class="cnt">${cnt}</span></button>`;
-  }).join('');
-  bar.querySelectorAll('[data-setup]').forEach(b => b.onclick = ()=>{
-    STATE[key] = b.dataset.setup; STATE.shownCount = 20; renderAll();
+  const selSet = activeSetupSel(isRet);
+  const totalSel = selSet.size + STATE.patSel.size;
+
+  // Base universe for counts on favourite chips
+  let base = baseStocks(true);
+  if(isRet) base = returnStage(base);
+
+  let html = `<button class="chip ${totalSel?'active':''}" id="${patterns?'patRowBtn':'retPatRowBtn'}">◫ Patterns &amp; Candles${totalSel?` <span class="cnt">${totalSel}</span>`:''}</button>`;
+  html += `<button class="chip chip-fav-add" id="${patterns?'favAddBtn':'retFavAddBtn'}" title="Add / reorder favourite setups for quick select">+</button>`;
+
+  for(const fid of STATE.favSetups){
+    if(SETUP_ITEM_MAP[fid]){
+      const cnt = base.filter(s => matchSingleSetup(s, fid, tabKey)).length;
+      const isAct = selSet.has(fid);
+      html += `<button class="chip ${isAct?'active':''}" data-setup="${fid}" data-fav-stp="${fid}">${SETUP_ITEM_MAP[fid].label} <span class="cnt">${cnt}</span></button>`;
+    } else if(CHART_PAT_MAP[fid]){
+      const cnt = base.filter(s => s.patterns && s.patterns.includes(fid)).length;
+      const isAct = STATE.patSel.has(fid);
+      html += `<button class="chip ${isAct?'active':''}" data-fav-pat="${fid}">${CHART_PAT_MAP[fid].label} <span class="cnt">${cnt}</span></button>`;
+    }
+  }
+  bar.innerHTML = html;
+
+  const patBtn = document.getElementById(patterns ? 'patRowBtn' : 'retPatRowBtn');
+  if(patBtn) patBtn.onclick = () => { STATE.patOpen = !STATE.patOpen; renderPatPanel(); };
+  const favBtn = document.getElementById(patterns ? 'favAddBtn' : 'retFavAddBtn');
+  if(favBtn) favBtn.onclick = e => { e.stopPropagation(); openFavSetupPop(e.currentTarget); };
+
+  bar.querySelectorAll('[data-fav-stp]').forEach(b => b.onclick = () => {
+    const id = b.dataset.favStp;
+    if(selSet.has(id)) selSet.delete(id); else selSet.add(id);
+    STATE.shownCount = 20;
+    renderAll();
   });
-  // Swing sub-filters: Inside Bar / Doji
-  if(STATE[key] === 'swing'){
-    const sw = setupFilter(base, 'swing', 'any');
-    const subs = [['any','All Swing',sw.length],['ib','Inside Bar',sw.filter(s=>s.setups.swing.insideBar.pass).length],['doji','Doji',sw.filter(s=>s.setups.swing.doji.pass).length]];
-    subEl.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">Swing filter:</span>' + subs.map(([id,label,cnt])=>
-      `<button class="chip ${STATE.swingSub[tabKey]===id?'active':''}" data-sub="${id}">${label} <span class="cnt">${cnt}</span></button>`).join('');
-    subEl.style.display = 'flex';
-    subEl.querySelectorAll('[data-sub]').forEach(b => b.onclick = ()=>{
-      STATE.swingSub[tabKey] = b.dataset.sub; STATE.shownCount = 20; renderAll();
+  bar.querySelectorAll('[data-fav-pat]').forEach(b => b.onclick = () => {
+    const id = b.dataset.favPat;
+    if(STATE.patSel.has(id)) STATE.patSel.delete(id); else STATE.patSel.add(id);
+    STATE.shownCount = 20;
+    renderAll();
+  });
+
+  // Sub-filters when Swing Pullback or EMA Conv. is selected
+  const subParts = [];
+  if(selSet.has('swing')){
+    const sw = base.filter(s => {
+      const st = s.setups.swing;
+      if(STATE.verdict === 'valid') return st.verdict === 'Valid';
+      if(STATE.verdict === 'watch') return st.verdict === 'Watchlist';
+      if(STATE.verdict === 'vw') return st.verdict === 'Valid' || st.verdict === 'Watchlist';
+      return true;
     });
-  } else if(STATE[key] === 'emac'){
-    const em = setupFilter(base, 'emac', 'any');
+    const subs = [['any','All Swing',sw.length],['ib','Inside Bar',sw.filter(s=>s.setups.swing.insideBar.pass).length],['doji','Doji',sw.filter(s=>s.setups.swing.doji.pass).length]];
+    subParts.push('<span style="font-size:11px;color:var(--dim);flex-shrink:0">Swing:</span>' + subs.map(([id,label,cnt])=>
+      `<button class="chip ${STATE.swingSub[tabKey]===id?'active':''}" data-sub-sw="${id}" data-sub="${id}">${label} <span class="cnt">${cnt}</span></button>`).join(''));
+  }
+  if(selSet.has('emac')){
+    const em = base.filter(s => {
+      const st = s.setups.emac;
+      if(STATE.verdict === 'valid') return st.verdict === 'Valid';
+      if(STATE.verdict === 'watch') return st.verdict === 'Watchlist';
+      if(STATE.verdict === 'vw') return st.verdict === 'Valid' || st.verdict === 'Watchlist';
+      return true;
+    });
     const subs = [
       ['any','All Conv.', em.length],
       ['4ema','All 4 EMA', em.filter(s=>s.setups.emac.conv4).length],
       ['3ema','3 EMA', em.filter(s=>s.setups.emac.conv3).length],
       ['2ema','2 EMA', em.filter(s=>s.setups.emac.conv2).length]
     ];
-    subEl.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">EMA tier:</span>' + subs.map(([id,label,cnt])=>
-      `<button class="chip ${STATE.emacSub[tabKey]===id?'active':''}" data-sub="${id}">${label} <span class="cnt">${cnt}</span></button>`).join('');
+    subParts.push('<span style="font-size:11px;color:var(--dim);flex-shrink:0">EMA:</span>' + subs.map(([id,label,cnt])=>
+      `<button class="chip ${STATE.emacSub[tabKey]===id?'active':''}" data-sub-em="${id}" data-sub="${id}">${label} <span class="cnt">${cnt}</span></button>`).join(''));
+  }
+  if(subParts.length){
+    subEl.innerHTML = subParts.join('');
     subEl.style.display = 'flex';
-    subEl.querySelectorAll('[data-sub]').forEach(b => b.onclick = ()=>{
-      STATE.emacSub[tabKey] = b.dataset.sub; STATE.shownCount = 20; renderAll();
+    subEl.querySelectorAll('[data-sub-sw]').forEach(b => b.onclick = () => {
+      STATE.swingSub[tabKey] = b.dataset.subSw; STATE.shownCount = 20; renderAll();
+    });
+    subEl.querySelectorAll('[data-sub-em]').forEach(b => b.onclick = () => {
+      STATE.emacSub[tabKey] = b.dataset.subEm; STATE.shownCount = 20; renderAll();
     });
   }
 }
@@ -3788,7 +4275,7 @@ function renderLegend(){
 }
 
 function cardHTML(s){
-  const activeSetup = s.setups[curSetup()] || s.best;
+  const activeSetup = bestSelectedSetup(s);
   const badges = [];
   for(const k of ['vcp','mybo','ipo','coil','swing','emac']){
     const st = s.setups[k];
@@ -3912,9 +4399,13 @@ function bindCardEvents(container){
     });
     bar.querySelectorAll('[data-cr]').forEach(btn => btn.onclick = e => {
       e.stopPropagation();
-      STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), range: +btn.dataset.cr};
+      const r = +btn.dataset.cr;
+      const ov = {...(STATE.chartOverrides[sym]||{}), range: r};
+      if(r >= 780) ov.tf = 'W';
+      STATE.chartOverrides[sym] = ov;
       delete STATE.chartZoom[sym];
       bar.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', b === btn));
+      if(r >= 780) bar.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b.dataset.ctf === 'W'));
       if(st && cv) drawChart(cv, st, getChartView(sym));
     });
     const fsBtn = bar.querySelector('[data-cfs]');
@@ -4083,7 +4574,7 @@ function renderAll(){
   setupObserver();
   renderWatchlistBar();
   if(STATE.flagOpen) renderFlagPanel();
-  if(STATE.patOpen) renderPatPanel();
+  renderPatPanel();
   renderSetupBar();
   renderLegend();
   renderAlertBtn();
@@ -4582,8 +5073,13 @@ function openReportModal(sym){
         syncCard();
       });
       mBar.querySelectorAll('[data-cr]').forEach(btn => btn.onclick = () => {
-        STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), range: +btn.dataset.cr};
+        const r = +btn.dataset.cr;
+        const ov = {...(STATE.chartOverrides[sym]||{}), range: r};
+        if(r >= 780) ov.tf = 'W';
+        STATE.chartOverrides[sym] = ov;
+        delete STATE.chartZoom[sym];
         mBar.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', b === btn));
+        if(r >= 780) mBar.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b.dataset.ctf === 'W'));
         drawChart(cv, s, getChartView(sym));
         syncCard();
       });
@@ -4614,7 +5110,7 @@ function openWlModal(sym){
 function renderWlModalList(){
   const wrap = document.getElementById('wlListWrap');
   const sym = STATE.wlPickerSym;
-  wrap.innerHTML = STATE.watchlists.map(w=>{
+  wrap.innerHTML = STATE.watchlists.map((w, idx)=>{
     const checked = sym && w.symbols.includes(sym);
     return `<div class="wl-item">
       <label>
@@ -4622,6 +5118,8 @@ function renderWlModalList(){
         <span>${w.name} <small style="color:var(--dim)">(${w.symbols.length})</small></span>
       </label>
       <div class="wl-actions">
+        <button class="dd-mini" data-mv-wlm="${idx}" data-dir="-1" title="Move up" ${idx===0?'disabled':''}>↑</button>
+        <button class="dd-mini" data-mv-wlm="${idx}" data-dir="1" title="Move down" ${idx===STATE.watchlists.length-1?'disabled':''}>↓</button>
         <button class="btn-sm" data-ren-wl="${w.id}">Rename</button>
         ${STATE.watchlists.length>1?`<button class="btn-sm" style="color:var(--red)" data-del-wl="${w.id}">Del</button>`:''}
       </div>
@@ -4641,6 +5139,11 @@ function renderWlModalList(){
     if(STATE.fsIndex >= 0 && STATE.fsList[STATE.fsIndex] && STATE.fsList[STATE.fsIndex].symbol === sym){
       const fs = document.getElementById('fsStar');
       fs.textContent = isStarred(sym)?'★':'☆'; fs.className = 'star-btn ' + (isStarred(sym)?'starred':'');
+    }
+  });
+  wrap.querySelectorAll('[data-mv-wlm]').forEach(b => b.onclick = () => {
+    if(moveInArray(STATE.watchlists, +b.dataset.mvWlm, +b.dataset.dir)){
+      saveWatchlists(); renderWlModalList(); renderWatchlistBar();
     }
   });
   wrap.querySelectorAll('[data-ren-wl]').forEach(b => b.onclick = ()=>{
@@ -4730,6 +5233,11 @@ document.querySelectorAll('#rangeSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); STATE.range = +b.dataset.r;
   for(const k in STATE.chartOverrides) delete STATE.chartOverrides[k].range;
+  if(STATE.range >= 780){
+    STATE.tf = 'W';
+    document.querySelectorAll('#tfSeg button').forEach(x => x.classList.toggle('active', x.dataset.tf === 'W'));
+    for(const k in STATE.chartOverrides) delete STATE.chartOverrides[k].tf;
+  }
   renderAll();
 });
 document.getElementById('haBtn').onclick = e => {
@@ -4905,7 +5413,8 @@ function buildBackupPayload(){
     chartOverrides: STATE.chartOverrides,
     emaVis: STATE.emaVis,
     flags: STATE.flags,
-    notes: STATE.notes
+    notes: STATE.notes,
+    favSetups: STATE.favSetups
   };
 }
 function applyBackupPayload(data){
@@ -4922,6 +5431,7 @@ function applyBackupPayload(data){
   if(data.emaVis && typeof data.emaVis === 'object'){ STATE.emaVis = {...STATE.emaVis, ...data.emaVis}; saveEmaVis(true); }
   if(data.flags && typeof data.flags === 'object'){ STATE.flags = data.flags; saveFlags(true); }
   if(data.notes && typeof data.notes === 'object'){ STATE.notes = data.notes; saveNotes(true); }
+  if(Array.isArray(data.favSetups)){ STATE.favSetups = data.favSetups; saveFavSetups(true); }
   clearSyncDirty();
   computeSectors();
   renderCFPanel();
@@ -5583,7 +6093,10 @@ document.querySelectorAll('#fsTfSeg button').forEach(b => b.onclick = () => {
 });
 document.querySelectorAll('#fsRngSeg button').forEach(b => b.onclick = () => {
   const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
-  STATE.chartOverrides[s.symbol] = {...(STATE.chartOverrides[s.symbol]||{}), range: +b.dataset.fsr};
+  const r = +b.dataset.fsr;
+  const ov = {...(STATE.chartOverrides[s.symbol]||{}), range: r};
+  if(r >= 780) ov.tf = 'W';
+  STATE.chartOverrides[s.symbol] = ov;
   delete STATE.chartZoom[s.symbol];
   renderFullscreenChart();
 });
