@@ -89,6 +89,65 @@ button{cursor:pointer;border:none;background:none}
 .chart-wrap canvas,.rep-chart-box canvas{touch-action:pan-y;cursor:crosshair}
 .chart-wrap canvas.xhair-lock,.rep-chart-box canvas.xhair-lock{touch-action:none}
 
+/* TradingView-style 8-Colour Flags */
+.flag-btn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid var(--border);vertical-align:middle;flex-shrink:0;transition:.12s}
+.flag-btn:hover{border-color:var(--accent);color:var(--text)}
+.flag-btn.flagged{background:rgba(255,255,255,.08)}
+.flag-pop{position:fixed;z-index:130;background:#111827;border:1px solid var(--border2);border-radius:11px;padding:7px 8px;display:none;align-items:center;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.flag-pop.open{display:flex}
+.flag-sw{width:22px;height:22px;border-radius:999px;border:2px solid rgba(255,255,255,.22);cursor:pointer;transition:transform .12s,border-color .12s;flex-shrink:0}
+.flag-sw:hover{transform:scale(1.16);border-color:#fff}
+.flag-sw.active{box-shadow:0 0 0 2px #fff}
+.flag-clr{padding:3px 7px;border-radius:6px;font-size:11px;font-weight:700;background:var(--surface3);color:var(--muted);border:1px solid var(--border)}
+.flag-clr:hover{color:#fff}
+.flag-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 11px;margin-bottom:10px}
+.flag-fchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--surface2);border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:.12s}
+.flag-fchip:hover{color:var(--text);border-color:var(--border2)}
+.flag-fchip.active{border-color:var(--fc,var(--accent));color:#fff;background:rgba(255,255,255,.09)}
+.flag-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
+
+/* Per-symbol Note box below data box */
+.note-wrap{border-top:1px solid var(--border);background:rgba(11,16,28,.75);padding:7px 10px;flex-shrink:0}
+.note-wrap textarea{width:100%;min-height:52px;resize:vertical;background:rgba(15,23,42,.92);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.4;outline:none}
+.note-wrap textarea:focus{border-color:var(--accent)}
+.note-head{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:700;color:#c4b5fd;margin-bottom:4px}
+.note-btn{padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid rgba(51,65,85,.65);transition:.12s}
+.note-btn:hover,.note-btn.has-note{color:#ddd6fe;border-color:var(--accent);background:var(--accent-bg)}
+
+/* Wide / Split Layout (Desktop >=900px & Mobile Landscape >=560px) */
+.card-body{display:flex;flex-direction:column;flex:1;min-height:0}
+.card-left{display:flex;flex-direction:column;min-width:0}
+.card-right{display:flex;flex-direction:column;min-width:0}
+@media (min-width:900px), (orientation:landscape) and (min-width:560px){
+  body.wide-layout #patternsFeed.feed,
+  body.wide-layout #returnsFeed.feed{grid-template-columns:1fr}
+  body.wide-layout .card.split-card .card-body{flex-direction:row;align-items:stretch}
+  body.wide-layout .card.split-card .card-left{flex:1 1 auto;border-right:1px solid var(--border)}
+  body.wide-layout .card.split-card .card-left .chart-wrap{height:310px;flex:1 1 auto}
+  body.wide-layout .card.split-card .card-right{width:300px;flex:0 0 300px;justify-content:space-between;background:rgba(11,16,28,.45)}
+  body.wide-layout .card.split-card .card-right .card-sw-bar{border-top:none}
+  body.wide-layout .card.split-card .card-right .metrics-strip{grid-template-columns:repeat(2,1fr)}
+  body.wide-layout .card.split-card .card-right .note-wrap{flex:1 1 auto;display:flex;flex-direction:column}
+  body.wide-layout .card.split-card .card-right .note-wrap textarea{flex:1 1 auto;min-height:64px}
+}
+@media (orientation:landscape) and (max-width:899px) and (min-width:560px){
+  body.wide-layout .card.split-card .card-left .chart-wrap{height:230px}
+  body.wide-layout .card.split-card .card-right{width:245px;flex:0 0 245px}
+}
+
+/* Fullscreen Interactive Chart Modal */
+.fs-modal{position:fixed;inset:0;z-index:110;background:#070b14;display:none;flex-direction:column}
+.fs-modal.open{display:flex}
+.fs-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:rgba(15,22,38,.96);border-bottom:1px solid var(--border)}
+.fs-left{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.fs-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.fs-canvas-wrap{position:relative;flex:1 1 auto;min-height:0;background:#0b111e;overflow:hidden}
+.fs-canvas-wrap canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.fs-nav-btn{padding:4px 10px;border-radius:7px;font-size:12px;font-weight:800;background:var(--surface3);border:1px solid var(--border2);color:#fff}
+.fs-nav-btn:hover{border-color:var(--accent);color:#ddd6fe}
+.fs-nav-btn:disabled{opacity:.35;cursor:not-allowed}
+.fs-cnt{font-family:var(--mono);font-size:11px;color:var(--muted);padding:0 4px}
+
 /* Cards Feed */
 .feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px}
 @media(max-width:420px){.feed{grid-template-columns:1fr}}
@@ -376,6 +435,8 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   <div id="cfPanel" class="ret-panel" style="display:none"></div>
   <!-- Chart Patterns Checklist Panel -->
   <div id="patPanel" class="pat-panel" style="display:none"></div>
+  <!-- Colour Flag Filter Panel -->
+  <div id="flagPanel" class="flag-bar" style="display:none"></div>
 
   <!-- Setup Filter Bar (Shared across Patterns & Returns) -->
   <div id="setupBar" class="bar"></div>
@@ -409,6 +470,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       <button id="emaBtn" class="tbtn active">EMAs</button>
       <button id="lvlBtn" class="tbtn active">Pivot</button>
       <button id="volBtn" class="tbtn active">Vol</button>
+      <button id="wideBtn" class="tbtn active" title="Split layout: large chart left, data right (wide screens &amp; mobile landscape)">◧ Split</button>
       <select id="sortSel" class="sel">
         <option value="conf">Sort: Confidence</option>
         <option value="chg">Sort: 1D Chg %</option>
@@ -524,6 +586,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       <div>
         <div style="display:flex;align-items:center;gap:8px">
           <span id="mSym" class="sym" style="font-size:17px"></span>
+          <span id="mFlagWrap"></span>
           <button id="mStar" class="star-btn">☆</button>
           <span id="mPrice" class="mono" style="font-weight:800"></span>
           <span id="mChg" class="mono chg"></span>
@@ -666,6 +729,52 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   </div>
 </div>
 
+<!-- TRADINGVIEW-STYLE 8-COLOUR FLAG POPOVER -->
+<div id="flagPop" class="flag-pop"></div>
+
+<!-- FULLSCREEN CHART MODAL -->
+<div id="fsModal" class="fs-modal">
+  <div class="fs-top">
+    <div class="fs-left">
+      <button id="fsPrevBtn" class="fs-nav-btn" title="Previous chart (←)">‹ Prev</button>
+      <span id="fsIdx" class="fs-cnt"></span>
+      <button id="fsNextBtn" class="fs-nav-btn" title="Next chart (→)">Next ›</button>
+      <span id="fsSym" class="sym" style="font-size:16px;margin-left:4px"></span>
+      <span id="fsFlagWrap"></span>
+      <button id="fsStar" class="star-btn">☆</button>
+      <span id="fsPrice" class="mono" style="font-weight:800"></span>
+      <span id="fsChg" class="mono chg"></span>
+    </div>
+    <div class="fs-controls">
+      <div class="seg" id="fsTfSeg">
+        <button data-fstf="D">D</button>
+        <button data-fstf="W">W</button>
+        <button data-fstf="M">M</button>
+      </div>
+      <div class="seg" id="fsRngSeg">
+        <button data-fsr="65">3M</button>
+        <button data-fsr="130">6M</button>
+        <button data-fsr="260">1Y</button>
+        <button data-fsr="780">3Y</button>
+        <button data-fsr="1300">5Y</button>
+      </div>
+      <button id="fsZoomOut" class="tbtn" title="Zoom out (-)">−</button>
+      <button id="fsZoomIn" class="tbtn" title="Zoom in (+)">+</button>
+      <button id="fsZoomRst" class="tbtn" title="Reset pan & zoom">↺</button>
+      <button id="fsHaBtn" class="tbtn">HA</button>
+      <button id="fsAreaBtn" class="tbtn">Area</button>
+      <button id="fsEmaBtn" class="tbtn">EMAs</button>
+      <button id="fsVolBtn" class="tbtn">Vol</button>
+      <button id="fsXhBtn" class="tbtn" title="Toggle touch crosshair">┼</button>
+      <button id="fsCloseBtn" class="close-btn" title="Close (Esc)">✕</button>
+    </div>
+  </div>
+  <div class="fs-canvas-wrap">
+    <div id="fsHud" class="crosshair-hud">Pinch / scroll wheel to zoom · Drag to pan · Hover/┼ for crosshair</div>
+    <canvas id="fsCanvas"></canvas>
+  </div>
+</div>
+
 <button id="fabTop" class="fab-top" title="Back to top" aria-label="Back to top"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
 <div id="toast" class="toast"></div>
 
@@ -718,7 +827,16 @@ const STATE = {
   showLvl: true,
   showVol: true,
   chartPan: {},
+  chartZoom: {},
   xhairLock: false,
+  wideLayout: (function(){ try{ const v = localStorage.getItem('sr_wide_v1'); return v === null ? true : v === '1'; }catch(e){ return true; } })(),
+  flags: loadFlags(),
+  flagSel: new Set(),
+  flagOpen: false,
+  notes: loadNotes(),
+  noteOpen: new Set(),
+  fsList: [],
+  fsIndex: -1,
   sort: 'conf',
   search: '',
   shownCount: 20,
@@ -758,10 +876,85 @@ function miniBarHTML(sym){
     <div class="mini-seg">${tfs.map(t=>`<button type="button" data-ctf="${t}" class="${v.tf===t?'active':''}">${t}</button>`).join('')}</div>
     <div style="display:flex;align-items:center;gap:4px">
       <div class="mini-seg">${rngs.map(([r,lbl])=>`<button type="button" data-cr="${r}" class="${v.range===r?'active':''}">${lbl}</button>`).join('')}</div>
-      <div class="mini-seg"><button type="button" data-cxh="1" class="${STATE.xhairLock?'active':''}" title="Toggle touch crosshair line">┼</button></div>
+      <div class="mini-seg">
+        <button type="button" data-cxh="1" class="${STATE.xhairLock?'active':''}" title="Toggle touch crosshair line">┼</button>
+        <button type="button" data-cfs="${sym}" title="Fullscreen chart">⛶</button>
+      </div>
     </div>
   </div>`;
 }
+
+const FLAG_COLORS = [
+  {id:'red',    name:'Red',    hex:'#ef4444'},
+  {id:'orange', name:'Orange', hex:'#f97316'},
+  {id:'yellow', name:'Yellow', hex:'#eab308'},
+  {id:'green',  name:'Green',  hex:'#10b981'},
+  {id:'cyan',   name:'Cyan',   hex:'#06b6d4'},
+  {id:'blue',   name:'Blue',   hex:'#3b82f6'},
+  {id:'purple', name:'Purple', hex:'#a855f7'},
+  {id:'pink',   name:'Pink',   hex:'#ec4899'}
+];
+const FLAG_MAP = {};
+for(const fc of FLAG_COLORS) FLAG_MAP[fc.id] = fc;
+
+function loadFlags(){
+  try{ const r = JSON.parse(localStorage.getItem('sr_flags_v1') || 'null'); if(r && typeof r === 'object') return r; }catch(e){}
+  return {};
+}
+function saveFlags(silent=false){
+  try{ localStorage.setItem('sr_flags_v1', JSON.stringify(STATE.flags)); }catch(e){}
+  if(!silent) markSyncDirty();
+}
+function loadNotes(){
+  try{ const r = JSON.parse(localStorage.getItem('sr_notes_v1') || 'null'); if(r && typeof r === 'object') return r; }catch(e){}
+  return {};
+}
+function saveNotes(silent=false){
+  try{ localStorage.setItem('sr_notes_v1', JSON.stringify(STATE.notes)); }catch(e){}
+  if(!silent) markSyncDirty();
+}
+function flagBtnHTML(sym){
+  const fid = STATE.flags[sym];
+  const fc = fid && FLAG_MAP[fid];
+  const col = fc ? fc.hex : 'currentColor';
+  const fill = fc ? fc.hex : 'none';
+  return `<button type="button" class="flag-btn ${fc?'flagged':''}" data-flag="${sym}" title="${fc ? fc.name + ' flag (click to change)' : 'Add colour flag'}" style="${fc?`color:${col};border-color:${col}`:''}" onclick="openFlagPicker(event,'${sym}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="${fill}" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></button>`;
+}
+function openFlagPicker(e, sym){
+  e.stopPropagation();
+  const pop = document.getElementById('flagPop');
+  const cur = STATE.flags[sym] || '';
+  pop.innerHTML = FLAG_COLORS.map(fc =>
+    `<button type="button" class="flag-sw ${cur===fc.id?'active':''}" data-set-flag="${fc.id}" title="${fc.name}" style="background:${fc.hex}"></button>`
+  ).join('') + (cur ? `<button type="button" class="flag-clr" data-set-flag="">Clear</button>` : '');
+  const rect = e.currentTarget.getBoundingClientRect();
+  pop.classList.add('open');
+  const pw = pop.offsetWidth || 240, ph = pop.offsetHeight || 38;
+  const left = Math.max(8, Math.min(window.innerWidth - pw - 8, rect.left));
+  const top = (rect.bottom + ph + 10 < window.innerHeight) ? rect.bottom + 6 : Math.max(8, rect.top - ph - 6);
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+  pop.querySelectorAll('[data-set-flag]').forEach(b => b.onclick = ev => {
+    ev.stopPropagation();
+    const val = b.dataset.setFlag;
+    if(val) STATE.flags[sym] = val; else delete STATE.flags[sym];
+    saveFlags();
+    pop.classList.remove('open');
+    renderAll();
+    if(STATE.modalSym === sym){
+      const mf = document.getElementById('mFlagWrap');
+      if(mf) mf.innerHTML = flagBtnHTML(sym);
+    }
+    if(STATE.fsIndex >= 0 && STATE.fsList[STATE.fsIndex] && STATE.fsList[STATE.fsIndex].symbol === sym){
+      const ff = document.getElementById('fsFlagWrap');
+      if(ff) ff.innerHTML = flagBtnHTML(sym);
+    }
+  });
+}
+document.addEventListener('click', () => {
+  const pop = document.getElementById('flagPop');
+  if(pop) pop.classList.remove('open');
+});
 
 function loadWatchlists(){
   try{
@@ -2568,6 +2761,52 @@ function renderCFPanel(){
 }
 
 
+function renderFlagPanel(){
+  const el = document.getElementById('flagPanel');
+  el.style.display = STATE.flagOpen ? 'flex' : 'none';
+  if(!STATE.flagOpen) return;
+  let base = STATE.stocks;
+  if(STATE.activeWl !== 'all'){
+    const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
+    const set = new Set(wl ? wl.symbols : []);
+    base = base.filter(s => set.has(s.symbol));
+  }
+  if(STATE.search){
+    const q = STATE.search.toLowerCase();
+    base = base.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+  }
+  base = base.filter(passCF);
+  const counts = {any_flag:0};
+  for(const s of base){
+    const f = STATE.flags[s.symbol];
+    if(f){ counts.any_flag++; counts[f] = (counts[f] || 0) + 1; }
+  }
+  el.innerHTML = `
+    <button type="button" class="flag-fchip ${STATE.flagSel.has('any_flag')?'active':''}" data-ff="any_flag">⚑ Any Flagged <span class="cnt">${counts.any_flag}</span></button>
+    ${FLAG_COLORS.map(fc => `
+      <button type="button" class="flag-fchip ${STATE.flagSel.has(fc.id)?'active':''}" data-ff="${fc.id}" style="--fc:${fc.hex}">
+        <span class="flag-dot" style="background:${fc.hex}"></span>${fc.name} <span class="cnt">${counts[fc.id] || 0}</span>
+      </button>`).join('')}
+    <div style="margin-left:auto;display:flex;gap:6px">
+      <button type="button" class="btn-sm" id="flagClearBtn">Clear</button>
+      <button type="button" class="btn-sm primary" id="flagApplyBtn">Apply</button>
+    </div>`;
+  el.querySelectorAll('[data-ff]').forEach(b => b.onclick = () => {
+    const k = b.dataset.ff;
+    if(k === 'any_flag'){
+      if(STATE.flagSel.has('any_flag')) STATE.flagSel.delete('any_flag');
+      else { STATE.flagSel.clear(); STATE.flagSel.add('any_flag'); }
+    } else {
+      STATE.flagSel.delete('any_flag');
+      if(STATE.flagSel.has(k)) STATE.flagSel.delete(k); else STATE.flagSel.add(k);
+    }
+    renderFlagPanel();
+    renderWatchlistBar();
+  });
+  document.getElementById('flagClearBtn').onclick = () => { STATE.flagSel.clear(); STATE.shownCount = 20; renderFlagPanel(); renderAll(); };
+  document.getElementById('flagApplyBtn').onclick = () => { STATE.flagOpen = false; STATE.shownCount = 20; renderFlagPanel(); renderAll(); };
+}
+
 function renderPatPanel(){
   const el = document.getElementById('patPanel');
   el.style.display = STATE.patOpen ? 'block' : 'none';
@@ -2699,6 +2938,13 @@ function baseStocks(){
   if(STATE.patSel.size){
     arr = arr.filter(s => s.patterns && s.patterns.some(p => STATE.patSel.has(p)));
   }
+  if(STATE.flagSel.size){
+    arr = arr.filter(s => {
+      const f = STATE.flags[s.symbol];
+      if(STATE.flagSel.has('any_flag')) return !!f;
+      return f && STATE.flagSel.has(f);
+    });
+  }
   return arr;
 }
 // Stage 1 (Returns tab): return rules
@@ -2812,7 +3058,7 @@ async function copyText(t){
   }catch(e){ return false; }
 }
 function symTools(sym){
-  return `<button class="copy-btn" data-sym="${sym}" title="Copy symbol" onclick="copySym(event,this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>`
+  return flagBtnHTML(sym) + `<button class="copy-btn" data-sym="${sym}" title="Copy symbol" onclick="copySym(event,this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>`
     + `<input type="checkbox" class="mark-cb" data-sym="${sym}" title="Mark" ${STATE.marked.has(sym) ? 'checked' : ''} onclick="toggleMark(event,this)">`;
 }
 function copySym(e, el){
@@ -2895,7 +3141,8 @@ function drawChart(canvas, stock, opts={}){
   const W = rect.width, H = rect.height;
 
   const tf = opts.tf || STATE.tf;
-  const range = opts.range || STATE.range;
+  const baseRange = opts.range || STATE.range;
+  const range = Math.max(18, Math.min(1500, Math.round(opts.zoom != null ? opts.zoom : (STATE.chartZoom[stock.symbol] || baseRange))));
   const rawBars = resampleBars(stock.bars, tf);
   const closesAll = rawBars.map(b=>b[4]);
 
@@ -3040,6 +3287,28 @@ function drawChart(canvas, stock, opts={}){
     }
   }
 
+  // Purple dot above candle when Volume > 500,000 AND Change > +5%
+  for(let i=0;i<vis.length;i++){
+    const gi = startIdx + i;
+    if(gi <= 0) continue;
+    const rb = rawBars[gi], prevRb = rawBars[gi-1];
+    if(!rb || !prevRb || !(prevRb[4] > 0)) continue;
+    const pct = ((rb[4] - prevRb[4]) / prevRb[4]) * 100;
+    if(rb[5] > 500000 && pct > 5){
+      const dx = xOf(i);
+      const dy = Math.max(padT + 4, yOf(vis[i][2]) - 6);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(dx, dy, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#c084fc';
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   // Thin crisp EMAs (1.0px)
   for(const e of emaSets){
     ctx.strokeStyle = e.color;
@@ -3120,15 +3389,29 @@ function drawChart(canvas, stock, opts={}){
   canvas._meta = {vis, padL, padR, plotW, plotH, padT, H, xOf, yOf, pOfY, stepW, minPan, maxPan, pan, totalSlots};
 }
 
-function attachChartInteraction(cv, stock, hudEl){
-  if(!cv || cv._bound) return;
+function attachChartInteraction(cv, stock, hudEl, isFs=false){
+  if(!cv) return;
+  cv._stock = stock;
+  cv._hud = hudEl;
+  cv._isFs = isFs;
+  if(cv._bound) return;
   cv._bound = true;
   let dragging = false, startX = 0, startPan = 0, moved = false, rafId = 0, pendingCross = null;
 
+  const getSym = () => cv._stock.symbol;
   const redraw = (cross) => {
-    const v = getChartView(stock.symbol);
-    const curPan = STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3;
-    drawChart(cv, stock, {tf:v.tf, range:v.range, pan: curPan, cross});
+    const s = cv._stock;
+    const v = getChartView(s.symbol);
+    const curPan = STATE.chartPan[s.symbol] != null ? STATE.chartPan[s.symbol] : -3;
+    drawChart(cv, s, {tf:v.tf, range:v.range, pan: curPan, cross});
+  };
+  const applyZoom = (factor) => {
+    const s = cv._stock;
+    const v = getChartView(s.symbol);
+    const cur = STATE.chartZoom[s.symbol] || v.range;
+    const next = Math.max(20, Math.min(1500, Math.round(cur * factor)));
+    STATE.chartZoom[s.symbol] = next;
+    redraw(null);
   };
   const scheduleCross = (x, y) => {
     pendingCross = {x, y};
@@ -3137,23 +3420,22 @@ function attachChartInteraction(cv, stock, hudEl){
         rafId = 0;
         if(pendingCross){
           redraw(pendingCross);
-          if(hudEl && cv._meta){
+          if(cv._hud && cv._meta){
             const m = cv._meta;
             const idx = Math.max(0, Math.min(m.vis.length-1, Math.floor((pendingCross.x - m.padL)/m.stepW)));
             const b = m.vis[idx];
             const yp = m.pOfY(pendingCross.y);
-            if(b) hudEl.textContent = `${fmtDate(b[0])}  O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}  • Line:${yp.toFixed(2)}`;
+            if(b) cv._hud.textContent = `${fmtDate(b[0])}  O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}  V:${b[5].toLocaleString('en-IN')}  • Line:${yp.toFixed(2)}`;
           }
         }
       });
     }
   };
 
-  // Mouse drag to pan left/right + smooth hover crosshair
   cv.addEventListener('mousedown', e => {
     if(e.button !== 0) return;
     dragging = true; moved = false; startX = e.clientX;
-    startPan = STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3;
+    startPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
   });
   window.addEventListener('mousemove', e => {
     if(!dragging) return;
@@ -3161,7 +3443,7 @@ function attachChartInteraction(cv, stock, hudEl){
     if(Math.abs(dx) > 4) moved = true;
     const m = cv._meta; if(!m) return;
     const deltaBars = Math.round(dx / Math.max(2, m.stepW));
-    STATE.chartPan[stock.symbol] = Math.max(m.minPan, Math.min(m.maxPan, startPan + deltaBars));
+    STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, startPan + deltaBars));
     redraw(null);
   });
   window.addEventListener('mouseup', () => { dragging = false; });
@@ -3177,33 +3459,54 @@ function attachChartInteraction(cv, stock, hudEl){
   });
   cv.addEventListener('dblclick', e => {
     e.stopPropagation();
-    STATE.chartPan[stock.symbol] = -3;
+    STATE.chartPan[getSym()] = -3;
+    delete STATE.chartZoom[getSym()];
     redraw(null);
   });
-  // Horizontal mouse wheel / trackpad scroll
+
+  // Mouse wheel: zoom in/out (plain wheel in fullscreen, Ctrl+wheel on cards) or horizontal pan
   cv.addEventListener('wheel', e => {
+    const m = cv._meta; if(!m) return;
+    if(cv._isFs && !e.shiftKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX)){
+      e.preventDefault();
+      applyZoom(e.deltaY > 0 ? 1.16 : 0.86);
+      return;
+    }
+    if(e.ctrlKey || e.metaKey){
+      e.preventDefault();
+      applyZoom(e.deltaY > 0 ? 1.16 : 0.86);
+      return;
+    }
     if(Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey){
       e.preventDefault();
-      const m = cv._meta; if(!m) return;
-      const cur = STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3;
+      const cur = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
       const delta = Math.round(((e.deltaX || e.deltaY) > 0 ? -1 : 1) * 4);
-      STATE.chartPan[stock.symbol] = Math.max(m.minPan, Math.min(m.maxPan, cur + delta));
+      STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, cur + delta));
       redraw(null);
     }
   }, {passive:false});
 
-  // Prevent opening modal if user just dragged to pan
   cv.addEventListener('click', e => {
     if(moved){ e.stopPropagation(); moved = false; }
   }, true);
 
-  // Touch: horizontal swipe pans left/right; when crosshair-lock is active, smooth crosshair follows finger
-  let tStartX = 0, tStartY = 0, tMode = '';
+  // Touch: 2-finger pinch-to-zoom, 1-finger horizontal pan, or smooth crosshair when locked
+  let tStartX = 0, tStartY = 0, tMode = '', pinchStartDist = 0, pinchStartZoom = 130;
+  const touchDist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+
   cv.addEventListener('touchstart', e => {
+    if(e.touches.length === 2){
+      tMode = 'pinch';
+      moved = true;
+      pinchStartDist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
+      const v = getChartView(getSym());
+      pinchStartZoom = STATE.chartZoom[getSym()] || v.range;
+      return;
+    }
     if(e.touches.length !== 1) return;
     const t = e.touches[0];
     tStartX = t.clientX; tStartY = t.clientY;
-    startPan = STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3;
+    startPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
     moved = false;
     tMode = STATE.xhairLock ? 'xhair' : '';
     if(tMode === 'xhair'){
@@ -3211,7 +3514,16 @@ function attachChartInteraction(cv, stock, hudEl){
       scheduleCross(t.clientX - rect.left, t.clientY - rect.top);
     }
   }, {passive:true});
+
   cv.addEventListener('touchmove', e => {
+    if(e.touches.length === 2 && tMode === 'pinch'){
+      e.preventDefault();
+      const dist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
+      const ratio = pinchStartDist / dist;
+      STATE.chartZoom[getSym()] = Math.max(20, Math.min(1500, Math.round(pinchStartZoom * ratio)));
+      redraw(null);
+      return;
+    }
     if(e.touches.length !== 1) return;
     const t = e.touches[0];
     const dx = t.clientX - tStartX, dy = t.clientY - tStartY;
@@ -3223,7 +3535,7 @@ function attachChartInteraction(cv, stock, hudEl){
       moved = true;
       const m = cv._meta; if(!m) return;
       const deltaBars = Math.round(dx / Math.max(2, m.stepW));
-      STATE.chartPan[stock.symbol] = Math.max(m.minPan, Math.min(m.maxPan, startPan + deltaBars));
+      STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, startPan + deltaBars));
       redraw(null);
     } else if(tMode === 'xhair'){
       e.preventDefault();
@@ -3232,7 +3544,10 @@ function attachChartInteraction(cv, stock, hudEl){
       scheduleCross(t.clientX - rect.left, t.clientY - rect.top);
     }
   }, {passive:false});
-  cv.addEventListener('touchend', () => { tMode = ''; });
+  cv.addEventListener('touchend', e => {
+    if(e.touches.length < 2 && tMode === 'pinch') tMode = '';
+    if(e.touches.length === 0) tMode = '';
+  });
 }
 
 // ================= RENDERING UI =================
@@ -3260,6 +3575,7 @@ function renderWatchlistBar(){
   }
   html += `<button class="chip chip-add" id="manageWlBtn">+ Watchlists</button>`;
   html += `<button class="chip" id="exportBtn"></button>`;
+  html += `<button class="chip ${STATE.flagSel.size?'active':''}" id="flagFilterBtn">⚑ Flags${STATE.flagSel.size?` <span class="cnt">${STATE.flagSel.size}</span>`:''}</button>`;
   html += `<button class="chip ${STATE.patSel.size?'active':''}" id="patBtn">◫ Patterns & Candles${STATE.patSel.size?` <span class="cnt">${STATE.patSel.size}</span>`:''}</button>`;
   html += `<button class="chip ${activeCfCount()?'active':''}" id="cfBtn">⚙ Filters${activeCfCount()?` <span class="cnt">${activeCfCount()}</span>`:''}</button>`;
   bar.innerHTML = html;
@@ -3267,6 +3583,7 @@ function renderWatchlistBar(){
     STATE.activeWl = b.dataset.wl; STATE.shownCount = 20; renderAll();
   });
   document.getElementById('manageWlBtn').onclick = ()=> openWlModal(null);
+  document.getElementById('flagFilterBtn').onclick = ()=>{ STATE.flagOpen = !STATE.flagOpen; renderFlagPanel(); };
   document.getElementById('patBtn').onclick = ()=>{ STATE.patOpen = !STATE.patOpen; renderPatPanel(); };
   document.getElementById('cfBtn').onclick = ()=>{ STATE.cfOpen = !STATE.cfOpen; renderCFPanel(); };
   document.getElementById('exportBtn').onclick = openExportModal;
@@ -3326,7 +3643,8 @@ function renderLegend(){
   const el = document.getElementById('emaLegend');
   const dot = (c, t) => `<span class="leg-item"><i class="leg-dot" style="background:${c}"></i>${t}</span>`;
   const ebtn = (k, c, t) => `<button type="button" class="leg-btn ${STATE.emaVis[k]?'':'off'}" data-etog="${k}" title="Click to show/hide ${t}"><i class="leg-dot" style="background:${c}"></i>${t}</button>`;
-  const hv = STATE.showVol ? dot(HV_COL.HVQ,'HVQ') + dot(HV_COL.HVY,'HVY') + dot(HV_COL.HVE,'HVE') : '';
+  const pDot = `<span class="leg-item"><i style="width:7px;height:7px;border-radius:50%;background:#c084fc;border:1px solid #fff;display:inline-block"></i>Vol&gt;5L &amp; +5%</span>`;
+  const hv = pDot + (STATE.showVol ? dot(HV_COL.HVQ,'HVQ') + dot(HV_COL.HVY,'HVY') + dot(HV_COL.HVE,'HVE') : '');
   if(!STATE.showEma || STATE.tf === 'M'){
     el.innerHTML = `<span>${STATE.tf === 'M' ? 'Monthly Chart \u2014 No EMAs' : 'EMAs Hidden'}</span>` + hv;
     return;
@@ -3366,7 +3684,7 @@ function cardHTML(s){
   const reason = activeSetup ? activeSetup.keyReason : s.overallReason;
 
   return `
-  <article class="card ${activeSetup && activeSetup.verdict==='Valid' ? 'v-valid' : (activeSetup && activeSetup.verdict==='Watchlist' ? 'v-watch' : '')}">
+  <article class="card split-card ${activeSetup && activeSetup.verdict==='Valid' ? 'v-valid' : (activeSetup && activeSetup.verdict==='Watchlist' ? 'v-watch' : '')}">
     <div class="card-head">
       <div>
         <div class="sym-row">
@@ -3382,49 +3700,64 @@ function cardHTML(s){
       </div>
     </div>
     <div class="badges">${badges.join('')}</div>
-    ${miniBarHTML(s.symbol)}
-    <div class="chart-wrap" data-open="${s.symbol}">
-      <canvas data-sym="${s.symbol}"></canvas>
-    </div>
-    <div class="card-sw-bar" data-swbar="${s.symbol}">
-      <div class="mini-seg">
-        <button type="button" data-ctab="metrics" class="${(STATE.cardTab[s.symbol]||'metrics')==='metrics'?'active':''}">Metrics</button>
-        <button type="button" data-ctab="results" class="${STATE.cardTab[s.symbol]==='results'?'active':''}">Results</button>
-      </div>
-      <div class="mini-seg" data-rmode-wrap style="display:${STATE.cardTab[s.symbol]==='results'?'inline-flex':'none'}">
-        <button type="button" data-rmode="q" class="${(STATE.cardResMode[s.symbol]||'q')==='q'?'active':''}">Qtr</button>
-        <button type="button" data-rmode="a" class="${STATE.cardResMode[s.symbol]==='a'?'active':''}">Annual</button>
-      </div>
-    </div>
-    <div data-card-metrics style="display:${(STATE.cardTab[s.symbol]||'metrics')==='metrics'?'block':'none'}">
-      <div class="metrics-strip">
-        <div class="m-cell"><span class="m-lbl">Pivot</span><span class="m-val">${pivotStr}</span></div>
-        <div class="m-cell"><span class="m-lbl">Conf</span><span class="m-val">${conf}/10</span></div>
-        <div class="m-cell"><span class="m-lbl">RVOL</span><span class="m-val">${s.rvol.toFixed(1)}x</span></div>
-        <div class="m-cell"><span class="m-lbl">3M Ret</span><span class="m-val ${s.ret3m>=0?'pos':'neg'}">${fmtPct(s.ret3m)}</span></div>
-        <div class="m-cell"><span class="m-lbl">RS Score</span><span class="m-val">${s.rs!=null?s.rs:'—'}</span></div>
-        <div class="m-cell"><span class="m-lbl">Mkt Cap</span><span class="m-val">${fmtMC(s.mc)}</span></div>
-      </div>
-      <div class="sh-strip" title="${s.sh ? `Shareholding (${s.sh.qtr}) · Current & QoQ change, plus 3Y change` : 'Shareholding data pending (run Fetch Shareholding workflow)'}">
-        <div class="sh-cell">
-          <span class="m-lbl">Prom</span>
-          <span class="m-val">${s.sh ? fmtSHCell(s.sh.prom, s.sh.promQ) : '—'}</span>
-          <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.prom3y) : '—'}</span></div>
-        </div>
-        <div class="sh-cell">
-          <span class="m-lbl">FII</span>
-          <span class="m-val">${s.sh ? fmtSHCell(s.sh.fii, s.sh.fiiQ) : '—'}</span>
-          <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.fii3y) : '—'}</span></div>
-        </div>
-        <div class="sh-cell">
-          <span class="m-lbl">DII</span>
-          <span class="m-val">${s.sh ? fmtSHCell(s.sh.dii, s.sh.diiQ) : '—'}</span>
-          <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.dii3y) : '—'}</span></div>
+    <div class="card-body">
+      <div class="card-left">
+        ${miniBarHTML(s.symbol)}
+        <div class="chart-wrap" data-open="${s.symbol}">
+          <canvas data-sym="${s.symbol}"></canvas>
         </div>
       </div>
-    </div>
-    <div data-card-results style="display:${STATE.cardTab[s.symbol]==='results'?'block':'none'}">
-      ${cardResHTML(s, STATE.cardResMode[s.symbol] || 'q')}
+      <div class="card-right">
+        <div>
+          <div class="card-sw-bar" data-swbar="${s.symbol}">
+            <div class="mini-seg">
+              <button type="button" data-ctab="metrics" class="${(STATE.cardTab[s.symbol]||'metrics')==='metrics'?'active':''}">Metrics</button>
+              <button type="button" data-ctab="results" class="${STATE.cardTab[s.symbol]==='results'?'active':''}">Results</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px">
+              <div class="mini-seg" data-rmode-wrap style="display:${STATE.cardTab[s.symbol]==='results'?'inline-flex':'none'}">
+                <button type="button" data-rmode="q" class="${(STATE.cardResMode[s.symbol]||'q')==='q'?'active':''}">Qtr</button>
+                <button type="button" data-rmode="a" class="${STATE.cardResMode[s.symbol]==='a'?'active':''}">Annual</button>
+              </div>
+              <button type="button" class="note-btn ${(STATE.notes[s.symbol]&&STATE.notes[s.symbol].trim())?'has-note':''}" data-notetog="${s.symbol}" title="Add/view note">📝</button>
+            </div>
+          </div>
+          <div data-card-metrics style="display:${(STATE.cardTab[s.symbol]||'metrics')==='metrics'?'block':'none'}">
+            <div class="metrics-strip">
+              <div class="m-cell"><span class="m-lbl">Pivot</span><span class="m-val">${pivotStr}</span></div>
+              <div class="m-cell"><span class="m-lbl">Conf</span><span class="m-val">${conf}/10</span></div>
+              <div class="m-cell"><span class="m-lbl">RVOL</span><span class="m-val">${s.rvol.toFixed(1)}x</span></div>
+              <div class="m-cell"><span class="m-lbl">3M Ret</span><span class="m-val ${s.ret3m>=0?'pos':'neg'}">${fmtPct(s.ret3m)}</span></div>
+              <div class="m-cell"><span class="m-lbl">RS Score</span><span class="m-val">${s.rs!=null?s.rs:'—'}</span></div>
+              <div class="m-cell"><span class="m-lbl">Mkt Cap</span><span class="m-val">${fmtMC(s.mc)}</span></div>
+            </div>
+            <div class="sh-strip" title="${s.sh ? `Shareholding (${s.sh.qtr}) · Current & QoQ change, plus 3Y change` : 'Shareholding data pending (run Fetch Shareholding workflow)'}">
+              <div class="sh-cell">
+                <span class="m-lbl">Prom</span>
+                <span class="m-val">${s.sh ? fmtSHCell(s.sh.prom, s.sh.promQ) : '—'}</span>
+                <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.prom3y) : '—'}</span></div>
+              </div>
+              <div class="sh-cell">
+                <span class="m-lbl">FII</span>
+                <span class="m-val">${s.sh ? fmtSHCell(s.sh.fii, s.sh.fiiQ) : '—'}</span>
+                <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.fii3y) : '—'}</span></div>
+              </div>
+              <div class="sh-cell">
+                <span class="m-lbl">DII</span>
+                <span class="m-val">${s.sh ? fmtSHCell(s.sh.dii, s.sh.diiQ) : '—'}</span>
+                <div class="sh-deltas"><span>3Y: ${s.sh ? fmtDeltaPct(s.sh.dii3y) : '—'}</span></div>
+              </div>
+            </div>
+          </div>
+          <div data-card-results style="display:${STATE.cardTab[s.symbol]==='results'?'block':'none'}">
+            ${cardResHTML(s, STATE.cardResMode[s.symbol] || 'q')}
+          </div>
+        </div>
+        <div class="note-wrap" data-notebox="${s.symbol}" style="display:${((STATE.notes[s.symbol]&&STATE.notes[s.symbol].trim()) || STATE.noteOpen.has(s.symbol)) ? 'flex' : 'none'};flex-direction:column">
+          <div class="note-head"><span>📝 Note</span><button type="button" class="saved-cf-del" data-noteclose="${s.symbol}" title="Hide">✕</button></div>
+          <textarea data-noteinp="${s.symbol}" placeholder="Write trade notes, levels, catalysts...">${(STATE.notes[s.symbol]||'').replace(/</g,'&lt;')}</textarea>
+        </div>
+      </div>
     </div>
     <div class="card-foot">
       <span class="foot-reason">${fmtDatesInText(reason)}</span>
@@ -3455,9 +3788,12 @@ function bindCardEvents(container){
     bar.querySelectorAll('[data-cr]').forEach(btn => btn.onclick = e => {
       e.stopPropagation();
       STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), range: +btn.dataset.cr};
+      delete STATE.chartZoom[sym];
       bar.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', b === btn));
       if(st && cv) drawChart(cv, st, getChartView(sym));
     });
+    const fsBtn = bar.querySelector('[data-cfs]');
+    if(fsBtn) fsBtn.onclick = e => { e.stopPropagation(); openFullscreenChart(sym); };
     const xhBtn = bar.querySelector('[data-cxh]');
     if(xhBtn) xhBtn.onclick = e => {
       e.stopPropagation();
@@ -3491,6 +3827,40 @@ function bindCardEvents(container){
       bar.querySelectorAll('[data-rmode]').forEach(b => b.classList.toggle('active', b === btn));
       if(st && rBox) rBox.innerHTML = cardResHTML(st, mode);
     });
+  });
+  container.querySelectorAll('[data-notetog]').forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    const sym = btn.dataset.notetog;
+    const box = container.querySelector(`[data-notebox="${sym}"]`);
+    if(!box) return;
+    const isVis = box.style.display !== 'none';
+    if(isVis){
+      STATE.noteOpen.delete(sym);
+      box.style.display = 'none';
+    } else {
+      STATE.noteOpen.add(sym);
+      box.style.display = 'flex';
+      const ta = box.querySelector('textarea');
+      if(ta) ta.focus();
+    }
+  });
+  container.querySelectorAll('[data-noteclose]').forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    const sym = btn.dataset.noteclose;
+    STATE.noteOpen.delete(sym);
+    const box = container.querySelector(`[data-notebox="${sym}"]`);
+    if(box) box.style.display = 'none';
+  });
+  container.querySelectorAll('[data-noteinp]').forEach(ta => {
+    ta.onclick = e => e.stopPropagation();
+    ta.oninput = e => {
+      const sym = ta.dataset.noteinp;
+      const val = ta.value;
+      if(val.trim()) STATE.notes[sym] = val; else delete STATE.notes[sym];
+      saveNotes();
+      const nb = container.querySelector(`[data-notetog="${sym}"]`);
+      if(nb) nb.classList.toggle('has-note', !!val.trim());
+    };
   });
   container.querySelectorAll('canvas[data-sym]').forEach(cv => observer.observe(cv));
 }
@@ -3587,6 +3957,7 @@ function renderReturns(){
 function renderAll(){
   setupObserver();
   renderWatchlistBar();
+  if(STATE.flagOpen) renderFlagPanel();
   if(STATE.patOpen) renderPatPanel();
   renderSetupBar();
   renderLegend();
@@ -3933,6 +4304,7 @@ function openReportModal(sym){
   if(!s) return;
   STATE.modalSym = sym;
   document.getElementById('mSym').textContent = s.symbol;
+  document.getElementById('mFlagWrap').innerHTML = flagBtnHTML(sym);
   document.getElementById('mName').textContent = `${s.name} • EOD ${fmtDate(s.lastDate)}`;
   document.getElementById('mPrice').textContent = fmtP(s.lastClose);
   const mc = document.getElementById('mChg');
@@ -4094,6 +4466,8 @@ function openReportModal(sym){
     const hud = document.getElementById('crossHud');
     cv.classList.toggle('xhair-lock', STATE.xhairLock);
     attachChartInteraction(cv, s, hud);
+    const mFs = mBar && mBar.querySelector('[data-cfs]');
+    if(mFs) mFs.onclick = e => { e.stopPropagation(); document.getElementById('reportModal').classList.remove('open'); openFullscreenChart(sym); };
     const mXh = mBar && mBar.querySelector('[data-cxh]');
     if(mXh) mXh.onclick = e => {
       e.stopPropagation();
@@ -4399,7 +4773,9 @@ function buildBackupPayload(){
     alertScope: STATE.alertScope,
     exFmt: STATE.exFmt,
     chartOverrides: STATE.chartOverrides,
-    emaVis: STATE.emaVis
+    emaVis: STATE.emaVis,
+    flags: STATE.flags,
+    notes: STATE.notes
   };
 }
 function applyBackupPayload(data){
@@ -4414,6 +4790,8 @@ function applyBackupPayload(data){
   if(data.exFmt){ STATE.exFmt = data.exFmt; try{ localStorage.setItem('sr_exfmt', data.exFmt); }catch(e){} }
   if(data.chartOverrides && typeof data.chartOverrides === 'object'){ STATE.chartOverrides = data.chartOverrides; }
   if(data.emaVis && typeof data.emaVis === 'object'){ STATE.emaVis = {...STATE.emaVis, ...data.emaVis}; saveEmaVis(true); }
+  if(data.flags && typeof data.flags === 'object'){ STATE.flags = data.flags; saveFlags(true); }
+  if(data.notes && typeof data.notes === 'object'){ STATE.notes = data.notes; saveNotes(true); }
   clearSyncDirty();
   computeSectors();
   renderCFPanel();
@@ -4976,6 +5354,162 @@ document.getElementById('resLoadMoreBtn').onclick = () => {
   };
 })();
 document.getElementById('resSortSel').onchange = e => { STATE.resSort = e.target.value; renderResultsAnnouncedTable(); };
+
+
+// ================= WIDE / SPLIT LAYOUT TOGGLE & RESIZE REDRAW =================
+function applyWideLayout(){
+  document.body.classList.toggle('wide-layout', STATE.wideLayout);
+  const wb = document.getElementById('wideBtn');
+  if(wb) wb.classList.toggle('active', STATE.wideLayout);
+}
+document.getElementById('wideBtn').onclick = () => {
+  STATE.wideLayout = !STATE.wideLayout;
+  try{ localStorage.setItem('sr_wide_v1', STATE.wideLayout ? '1' : '0'); }catch(e){}
+  applyWideLayout();
+  requestAnimationFrame(redrawVisibleCharts);
+};
+function redrawVisibleCharts(){
+  document.querySelectorAll('canvas[data-sym]').forEach(cv => {
+    const st = STATE.stocks.find(x => x.symbol === cv.dataset.sym);
+    if(st) drawChart(cv, st, getChartView(st.symbol));
+  });
+  const fsModal = document.getElementById('fsModal');
+  if(fsModal && fsModal.classList.contains('open') && STATE.fsIndex >= 0){
+    renderFullscreenChart();
+  }
+}
+let _resizeT = null;
+window.addEventListener('resize', () => {
+  clearTimeout(_resizeT);
+  _resizeT = setTimeout(redrawVisibleCharts, 140);
+});
+applyWideLayout();
+
+// ================= FULLSCREEN INTERACTIVE CHART WITH PREV/NEXT & ZOOM =================
+function openFullscreenChart(sym){
+  let list = currentViewStocks();
+  let idx = list.findIndex(x => x.symbol === sym);
+  if(idx < 0){
+    const st = STATE.stocks.find(x => x.symbol === sym);
+    if(!st) return;
+    list = [st]; idx = 0;
+  }
+  STATE.fsList = list;
+  STATE.fsIndex = idx;
+  document.getElementById('fsModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(renderFullscreenChart);
+}
+function closeFullscreenChart(){
+  document.getElementById('fsModal').classList.remove('open');
+  document.body.style.overflow = '';
+  STATE.fsIndex = -1;
+  redrawVisibleCharts();
+}
+function renderFullscreenChart(){
+  if(STATE.fsIndex < 0 || STATE.fsIndex >= STATE.fsList.length) return;
+  const s = STATE.fsList[STATE.fsIndex];
+  const sym = s.symbol;
+  document.getElementById('fsIdx').textContent = `${STATE.fsIndex + 1} / ${STATE.fsList.length}`;
+  document.getElementById('fsPrevBtn').disabled = STATE.fsIndex <= 0;
+  document.getElementById('fsNextBtn').disabled = STATE.fsIndex >= STATE.fsList.length - 1;
+  document.getElementById('fsSym').textContent = sym;
+  document.getElementById('fsFlagWrap').innerHTML = flagBtnHTML(sym);
+  document.getElementById('fsPrice').textContent = fmtP(s.lastClose);
+  const ch = document.getElementById('fsChg');
+  ch.textContent = fmtPct(s.chg1d);
+  ch.className = 'mono chg ' + (s.chg1d >= 0 ? 'pos' : 'neg');
+  const stBtn = document.getElementById('fsStar');
+  stBtn.textContent = isStarred(sym) ? '★' : '☆';
+  stBtn.className = 'star-btn ' + (isStarred(sym) ? 'starred' : '');
+  stBtn.onclick = () => openWlModal(sym);
+
+  const v = getChartView(sym);
+  document.querySelectorAll('#fsTfSeg button').forEach(b => b.classList.toggle('active', b.dataset.fstf === v.tf));
+  document.querySelectorAll('#fsRngSeg button').forEach(b => b.classList.toggle('active', +b.dataset.fsr === v.range));
+  document.getElementById('fsHaBtn').classList.toggle('active', STATE.ha);
+  document.getElementById('fsAreaBtn').classList.toggle('active', STATE.area);
+  document.getElementById('fsEmaBtn').classList.toggle('active', STATE.showEma);
+  document.getElementById('fsVolBtn').classList.toggle('active', STATE.showVol);
+  document.getElementById('fsXhBtn').classList.toggle('active', STATE.xhairLock);
+
+  const cv = document.getElementById('fsCanvas');
+  const hud = document.getElementById('fsHud');
+  const curPan = STATE.chartPan[sym] != null ? STATE.chartPan[sym] : -3;
+  drawChart(cv, s, {tf:v.tf, range:v.range, pan:curPan});
+  attachChartInteraction(cv, s, hud, true);
+  hud.textContent = `${sym} (${s.name}) • Pinch/Wheel to Zoom · Drag to Pan · ┼ Crosshair`;
+}
+
+document.getElementById('fsCloseBtn').onclick = closeFullscreenChart;
+document.getElementById('fsPrevBtn').onclick = () => { if(STATE.fsIndex > 0){ STATE.fsIndex--; renderFullscreenChart(); } };
+document.getElementById('fsNextBtn').onclick = () => { if(STATE.fsIndex < STATE.fsList.length - 1){ STATE.fsIndex++; renderFullscreenChart(); } };
+document.querySelectorAll('#fsTfSeg button').forEach(b => b.onclick = () => {
+  const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
+  STATE.chartOverrides[s.symbol] = {...(STATE.chartOverrides[s.symbol]||{}), tf: b.dataset.fstf};
+  renderFullscreenChart();
+});
+document.querySelectorAll('#fsRngSeg button').forEach(b => b.onclick = () => {
+  const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
+  STATE.chartOverrides[s.symbol] = {...(STATE.chartOverrides[s.symbol]||{}), range: +b.dataset.fsr};
+  delete STATE.chartZoom[s.symbol];
+  renderFullscreenChart();
+});
+document.getElementById('fsZoomIn').onclick = () => {
+  const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
+  const v = getChartView(s.symbol);
+  STATE.chartZoom[s.symbol] = Math.max(20, Math.round((STATE.chartZoom[s.symbol] || v.range) * 0.78));
+  renderFullscreenChart();
+};
+document.getElementById('fsZoomOut').onclick = () => {
+  const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
+  const v = getChartView(s.symbol);
+  STATE.chartZoom[s.symbol] = Math.min(1500, Math.round((STATE.chartZoom[s.symbol] || v.range) * 1.28));
+  renderFullscreenChart();
+};
+document.getElementById('fsZoomRst').onclick = () => {
+  const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
+  STATE.chartPan[s.symbol] = -3;
+  delete STATE.chartZoom[s.symbol];
+  renderFullscreenChart();
+};
+document.getElementById('fsHaBtn').onclick = () => {
+  STATE.ha = !STATE.ha;
+  if(STATE.ha){ STATE.area = false; document.getElementById('areaBtn').classList.remove('active'); }
+  document.getElementById('haBtn').classList.toggle('active', STATE.ha);
+  renderFullscreenChart();
+};
+document.getElementById('fsAreaBtn').onclick = () => {
+  STATE.area = !STATE.area;
+  if(STATE.area){ STATE.ha = false; document.getElementById('haBtn').classList.remove('active'); }
+  document.getElementById('areaBtn').classList.toggle('active', STATE.area);
+  renderFullscreenChart();
+};
+document.getElementById('fsEmaBtn').onclick = () => {
+  STATE.showEma = !STATE.showEma;
+  document.getElementById('emaBtn').classList.toggle('active', STATE.showEma);
+  renderFullscreenChart();
+};
+document.getElementById('fsVolBtn').onclick = () => {
+  STATE.showVol = !STATE.showVol;
+  document.getElementById('volBtn').classList.toggle('active', STATE.showVol);
+  renderFullscreenChart();
+};
+document.getElementById('fsXhBtn').onclick = () => {
+  STATE.xhairLock = !STATE.xhairLock;
+  document.querySelectorAll('[data-cxh]').forEach(b => b.classList.toggle('active', STATE.xhairLock));
+  document.getElementById('fsXhBtn').classList.toggle('active', STATE.xhairLock);
+  toast(STATE.xhairLock ? 'Crosshair mode ON — drag on chart to measure' : 'Crosshair mode OFF — swipe to pan chart');
+};
+window.addEventListener('keydown', e => {
+  const fs = document.getElementById('fsModal');
+  if(!fs || !fs.classList.contains('open')) return;
+  if(e.key === 'Escape') closeFullscreenChart();
+  else if(e.key === 'ArrowLeft' && STATE.fsIndex > 0){ STATE.fsIndex--; renderFullscreenChart(); }
+  else if(e.key === 'ArrowRight' && STATE.fsIndex < STATE.fsList.length - 1){ STATE.fsIndex++; renderFullscreenChart(); }
+  else if(e.key === '+' || e.key === '=') document.getElementById('fsZoomIn').click();
+  else if(e.key === '-') document.getElementById('fsZoomOut').click();
+});
 
 loadIndustryMap();
 loadResultsMap();
