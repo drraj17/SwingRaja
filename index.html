@@ -366,7 +366,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 .chip[data-setup]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#64748b);flex-shrink:0}
 .chip[data-setup="vcp"]{--c:#a78bfa;--cb:rgba(167,139,250,.16)}.chip[data-setup="mybo"]{--c:#34d399;--cb:rgba(52,211,153,.16)}
 .chip[data-setup="ipo"]{--c:#22d3ee;--cb:rgba(34,211,238,.16)}.chip[data-setup="coil"]{--c:#fbbf24;--cb:rgba(251,191,36,.16)}
-.chip[data-setup="swing"]{--c:#f472b6;--cb:rgba(244,114,182,.16)}.chip[data-setup="emac"]{--c:#38bdf8;--cb:rgba(56,189,248,.16)}.chip[data-setup="any"]{--c:#94a3b8;--cb:rgba(148,163,184,.16)}.chip[data-setup="all"]{--c:#60a5fa;--cb:rgba(96,165,250,.16)}
+.chip[data-setup="swing"]{--c:#f472b6;--cb:rgba(244,114,182,.16)}.chip[data-setup="emac"]{--c:#38bdf8;--cb:rgba(56,189,248,.16)}.chip[data-setup="flat_base"]{--c:#84cc16;--cb:rgba(132,204,22,.16)}.chip[data-setup="darvas"]{--c:#fb923c;--cb:rgba(251,146,60,.16)}.chip[data-setup="any"]{--c:#94a3b8;--cb:rgba(148,163,184,.16)}.chip[data-setup="all"]{--c:#60a5fa;--cb:rgba(96,165,250,.16)}
 .chip[data-setup].active{border-color:var(--c);color:var(--c);background:var(--cb)}
 .chip[data-sub="ib"]{--c:#22d3ee}.chip[data-sub="doji"]{--c:#f472b6}.chip[data-sub="4ema"]{--c:#10b981}.chip[data-sub="3ema"]{--c:#38bdf8}.chip[data-sub="2ema"]{--c:#f59e0b}
 .sync-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px}
@@ -1016,12 +1016,14 @@ document.addEventListener('click', () => closeAllPopovers());
 });
 
 const SETUP_ITEMS = [
-  {id:'vcp',   label:'VCP'},
-  {id:'mybo',  label:'Multi-Year BO'},
-  {id:'ipo',   label:'IPO Base'},
-  {id:'coil',  label:'Coiling'},
-  {id:'swing', label:'Swing Pullback'},
-  {id:'emac',  label:'EMA Conv.'}
+  {id:'vcp',       label:'VCP'},
+  {id:'mybo',      label:'Multi-Year BO'},
+  {id:'ipo',       label:'IPO Base'},
+  {id:'coil',      label:'Coiling'},
+  {id:'swing',     label:'Swing Pullback'},
+  {id:'emac',      label:'EMA Conv.'},
+  {id:'flat_base', label:'Flat Base'},
+  {id:'darvas',    label:'Darvas Box'}
 ];
 const SETUP_ITEM_MAP = {};
 for(const it of SETUP_ITEMS) SETUP_ITEM_MAP[it.id] = it;
@@ -2256,6 +2258,316 @@ function evaluateStock(stock, niftyMap, marketRegime){
     };
   }
 
+  // ==================== SETUP 7: FLAT BASE ====================
+  function evalFlatBase(){
+    const crit = [];
+    if(n < 120){
+      return {id:'flat_base', name:'Flat Base', verdict:'Not valid', conf:1, pivot:null, keyReason:'Insufficient history (< 120 daily bars)', criteria:crit};
+    }
+
+    // 2. Base: pivot = highest high of last 60 bars excluding last 3 bars; runs pivot bar to today, >= 25 bars, depth <= 15%
+    const lo0 = Math.max(0, n - 60);
+    let hiIdx = lo0;
+    for(let i = lo0; i <= n - 4; i++){
+      if(highs[i] > highs[hiIdx]) hiIdx = i;
+    }
+    const pivot = highs[hiIdx];
+    const baseEnd = n - 1;
+    const baseLen = baseEnd - hiIdx;
+    let baseLo = Infinity, baseLoIdx = hiIdx;
+    for(let i = hiIdx; i <= baseEnd; i++){
+      if(lows[i] < baseLo){ baseLo = lows[i]; baseLoIdx = i; }
+    }
+    const baseDepth = pivot > 0 ? ((pivot - baseLo) / pivot) * 100 : 999;
+    const basePass = baseLen >= 25 && baseDepth <= 15;
+
+    // 1. Prior uptrend: RS Score >= 70 AND rose >= +25% in the 120 bars before the base started
+    const rsv = stock.rs;
+    const rsPass = rsv != null && rsv >= 70;
+    const preStart = Math.max(0, hiIdx - 120);
+    let preLo = Infinity, preLoIdx = preStart;
+    for(let i = preStart; i < hiIdx; i++){
+      if(lows[i] < preLo){ preLo = lows[i]; preLoIdx = i; }
+    }
+    const priorGain = (preLo > 0 && preLo < Infinity) ? ((pivot - preLo) / preLo) * 100 : 0;
+    const priorPass = rsPass && priorGain >= 25;
+    crit.push({
+      name:'1 · Prior Uptrend (RS ≥ 70 & ≥ +25% in Prior 120 Bars)',
+      status: rsv == null ? 'Unclear' : (priorPass ? 'Pass' : 'Fail'),
+      detail: `RS Score ${rsv ?? '—'} (≥70); prior 120-bar gain +${priorGain.toFixed(1)}% from ${fmtP(preLo)} (${bars[preLoIdx][0]}) to ${fmtP(pivot)} (${bars[hiIdx][0]})`
+    });
+    crit.push({
+      name:'2 · Base (≥ 25 Bars, Depth ≤ 15%)',
+      status: basePass ? 'Pass' : 'Fail',
+      detail: `Base ${baseLen} bars (${(baseLen/5).toFixed(1)}w, ${bars[hiIdx][0]} → ${bars[baseEnd][0]}), pivot ${fmtP(pivot)}, low ${fmtP(baseLo)} (${bars[baseLoIdx][0]}), depth ${baseDepth.toFixed(1)}% (≤15% req)`
+    });
+
+    // 3. Tightness: close within 10% of pivot; last 10 bars' H-L range <= 8%
+    const ext = pivot > 0 ? ((c - pivot) / pivot) * 100 : -999;
+    let hi10 = -Infinity, lo10 = Infinity;
+    for(let i = Math.max(0, n - 10); i < n; i++){
+      if(highs[i] > hi10) hi10 = highs[i];
+      if(lows[i] < lo10) lo10 = lows[i];
+    }
+    const rng10 = (hi10 > 0 && lo10 < Infinity) ? ((hi10 - lo10) / hi10) * 100 : 999;
+    const tightPass = Math.abs(ext) <= 10 && rng10 <= 8;
+    crit.push({
+      name:'3 · Tightness (Close Within 10% of Pivot & Last 10D Range ≤ 8%)',
+      status: tightPass ? 'Pass' : 'Fail',
+      detail: `Close ${fmtP(c)} vs pivot ${fmtP(pivot)} (${fmtPct(ext)}); last 10D H–L range ${rng10.toFixed(1)}% (${fmtP(lo10)}–${fmtP(hi10)}, ≤8% req)`
+    });
+
+    // 4. Trend: close > rising 50 SMA AND 50 SMA > 200 SMA
+    const ma50Rising = !isNaN(sma50[n - 11]) && sma50[n - 1] > sma50[n - 11];
+    const has200 = !isNaN(sma200[n - 1]);
+    const trendPass = !isNaN(sma50[n - 1]) && has200 && c > sma50[n - 1] && ma50Rising && sma50[n - 1] > sma200[n - 1];
+    crit.push({
+      name:'4 · Trend (Close > Rising 50 SMA & 50 SMA > 200 SMA)',
+      status: trendPass ? 'Pass' : 'Fail',
+      detail: `Close ${fmtP(c)} vs 50 SMA ${fmtP(sma50[n - 1])} (${ma50Rising?'rising':'not rising'}), 200 SMA ${has200?fmtP(sma200[n - 1]):'n/a (<200 bars)'}`
+    });
+
+    // 5. Volume: avg vol during base <= 1.0x 50D avg; no heavy distribution days (>2.5% down on >1.5x 50D avg vol)
+    let bVolSum = 0, bVolCnt = 0, distDays = 0;
+    for(let i = hiIdx; i <= baseEnd; i++){
+      bVolSum += vols[i]; bVolCnt++;
+      if(i > 0 && closes[i] < closes[i - 1] && ((closes[i - 1] - closes[i]) / closes[i - 1]) * 100 > 2.5 && vols[i] > avgVol50 * 1.5){
+        distDays++;
+      }
+    }
+    const bAvgVol = bVolCnt ? bVolSum / bVolCnt : Infinity;
+    const bVolRatio = avgVol50 > 0 ? bAvgVol / avgVol50 : NaN;
+    const volPass = avgVol50 > 0 && bAvgVol <= avgVol50 && distDays === 0;
+    crit.push({
+      name:'5 · Volume (Base Avg ≤ 1.0× 50D Avg & 0 Heavy Distribution Days)',
+      status: volPass ? 'Pass' : 'Fail',
+      detail: `Base avg vol ${isNaN(bVolRatio)?'n/a':bVolRatio.toFixed(2)+'×'} 50D avg (≤1.00× req); heavy distribution days (>2.5% down, >1.5× vol): ${distDays}`
+    });
+
+    // 6. Verdict
+    const corePass = priorPass && basePass && tightPass && trendPass && volPass;
+    const inBoZone = ext >= 0 && ext <= 5.0;
+    const inWatchBelow = ext >= -5.0 && ext < 0;
+    const isValid = corePass && inBoZone && rvol >= 1.25;
+    const isWatch = corePass && (inWatchBelow || (inBoZone && rvol < 1.25));
+
+    crit.push({
+      name:'6 · Trigger & Zone (Valid 0..+5% w/ RVOL ≥ 1.25×; Watch -5%..0% or Low-Vol BO)',
+      status: isValid ? 'Pass' : (isWatch ? 'Unclear' : 'Fail'),
+      detail: `Close ${fmtP(c)} (${fmtPct(ext)} vs pivot ${fmtP(pivot)}); RVOL ${rvol.toFixed(2)}× (≥1.25× for Valid)`
+    });
+
+    let verdict = 'Not valid', conf = 2, keyReason = '';
+    if(isValid || isWatch){
+      conf = 6;
+      if(rsv != null && rsv >= 85) conf += 1;
+      if(baseDepth <= 10) conf += 1;
+      if(rvol >= 1.5) conf += 1;
+      if(baseLen < 30) conf -= 1;
+      conf = Math.max(1, Math.min(10, conf));
+      if(isValid){
+        verdict = 'Valid';
+        keyReason = `Flat Base breakout: +${ext.toFixed(1)}% above pivot ${fmtP(pivot)} on ${rvol.toFixed(2)}× vol (depth ${baseDepth.toFixed(1)}%, ${baseLen}d)`;
+      } else {
+        verdict = 'Watchlist';
+        keyReason = inBoZone
+          ? `Flat Base breakout (+${ext.toFixed(1)}%) on Watchlist — needs RVOL ≥ 1.25× (now ${rvol.toFixed(2)}×)`
+          : `Flat Base forming: ${Math.abs(ext).toFixed(1)}% below pivot ${fmtP(pivot)} (depth ${baseDepth.toFixed(1)}%, 10D rng ${rng10.toFixed(1)}%)`;
+      }
+    } else {
+      if(corePass && ext > 5.0) keyReason = `Extended +${ext.toFixed(1)}% above Flat Base pivot (> +5% limit)`;
+      else if(corePass && ext < -5.0) keyReason = `Price ${Math.abs(ext).toFixed(1)}% below pivot (outside -5% Watchlist zone)`;
+      else {
+        const failed = crit.find(x => x.status === 'Fail');
+        keyReason = failed ? failed.name + ' failed' : 'Flat Base incomplete';
+      }
+      conf = (priorPass && basePass) ? 3 : 2;
+    }
+    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf - 2);
+
+    const stop = baseLo * 0.995;
+    const riskPct = Math.max(0.1, ((pivot - stop) / pivot) * 100);
+    const measured = pivot * (1 + Math.max(0.20, baseDepth / 100));
+    const rr = riskPct > 0 ? (((measured - pivot) / pivot) * 100) / riskPct : 0;
+    const {checks, overhead} = buildRiskChecks(pivot, 5, ext >= 0);
+
+    return {
+      id:'flat_base', name:'Flat Base', verdict, conf, pivot, pivotDate:bars[hiIdx][0],
+      keyReason, criteria:crit, riskChecks:checks,
+      plan:{
+        entry: isValid ? `${fmtP(c)} (breakout, max ${fmtP(pivot*1.05)})` : `Close ≥ ${fmtP(pivot)} on ≥1.25× vol (max ${fmtP(pivot*1.05)})`,
+        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk below base low ${bars[baseLoIdx][0]})`,
+        targets: `${fmtP(measured)} (measured move)` + (overhead[0] ? `, Res: ${fmtP(overhead[0].price)}` : ''),
+        rr: `${rr.toFixed(1)}:1` + (rr < 2 ? ' (Below 2:1 min)' : ''),
+        invalidation: `Daily close below base low ${fmtP(baseLo)} (${bars[baseLoIdx][0]})` + (isNaN(sma50[n - 1]) ? '' : ` or 50 SMA ${fmtP(sma50[n - 1])}`)
+      }
+    };
+  }
+
+  // ==================== SETUP 8: DARVAS BOX ====================
+  function evalDarvasBox(){
+    const crit = [];
+    if(n < 120){
+      return {id:'darvas', name:'Darvas Box', verdict:'Not valid', conf:1, pivot:null, keyReason:'Insufficient history (< 120 daily bars)', criteria:crit};
+    }
+
+    // 1. Trend and position: close > rising 50 SMA AND close within 10% of 52W high (all available bars if < 52w)
+    const ma50Rising = !isNaN(sma50[n - 11]) && sma50[n - 1] > sma50[n - 11];
+    const offHi52 = hi52 > 0 ? ((hi52 - c) / hi52) * 100 : 999;
+    const trendPosPass = !isNaN(sma50[n - 1]) && c > sma50[n - 1] && ma50Rising && offHi52 <= 10;
+    crit.push({
+      name:'1 · Trend & Position (Close > Rising 50 SMA & Within 10% of 52W High)',
+      status: trendPosPass ? 'Pass' : 'Fail',
+      detail: `Close ${fmtP(c)} vs 50 SMA ${fmtP(sma50[n - 1])} (${ma50Rising?'rising':'not rising'}); ${offHi52.toFixed(1)}% below ${n>=252?'52W':'available'} high ${fmtP(hi52)} (≤10% req)`
+    });
+
+    // 2. Box top: highest high of last 40 bars, next 3 bars all lower highs, at least 5 bars ago, no later bar exceeded it (except today)
+    const tMin = Math.max(0, n - 75);
+    let topIdx = -1, fallbackTopIdx = -1;
+    for(let t = n - 6; t >= tMin; t--){
+      const th = highs[t];
+      let is40Hi = true;
+      for(let j = Math.max(0, t - 39); j <= t; j++){
+        if(highs[j] > th){ is40Hi = false; break; }
+      }
+      if(!is40Hi) continue;
+      if(!(t + 3 < n && highs[t + 1] < th && highs[t + 2] < th && highs[t + 3] < th)) continue;
+      let notExceeded = true;
+      for(let j = t + 1; j <= n - 2; j++){
+        if(highs[j] > th){ notExceeded = false; break; }
+      }
+      if(!notExceeded) continue;
+      const candLen = (n - 1) - t;
+      if(candLen >= 10 && candLen <= 60){
+        topIdx = t;
+        break;
+      } else if(fallbackTopIdx === -1){
+        fallbackTopIdx = t;
+      }
+    }
+    if(topIdx === -1) topIdx = fallbackTopIdx;
+    const topFound = topIdx >= 0;
+    const boxTop = topFound ? highs[topIdx] : null;
+    const boxLen = topFound ? (n - 1) - topIdx : 0;
+
+    crit.push({
+      name:'2 · Box Top (40D High, 3 Lower Highs After, ≥5D Ago, Unbroken Until Today)',
+      status: topFound ? 'Pass' : 'Fail',
+      detail: topFound
+        ? `Box top ${fmtP(boxTop)} on ${bars[topIdx][0]} (${boxLen} bars ago; 3 consecutive lower highs confirmed)`
+        : 'No qualifying unbroken Darvas box top found'
+    });
+
+    // 3. Box bottom: lowest low after top bar; confirmed when next 3 bars all have higher lows
+    let boxBot = Infinity, botIdx = -1, botConfirmed = false;
+    if(topFound){
+      for(let i = topIdx + 1; i < n; i++){
+        if(lows[i] < boxBot){ boxBot = lows[i]; botIdx = i; }
+      }
+      if(botIdx >= 0 && botIdx + 3 < n){
+        botConfirmed = lows[botIdx + 1] > boxBot && lows[botIdx + 2] > boxBot && lows[botIdx + 3] > boxBot;
+      }
+    }
+    crit.push({
+      name:'3 · Box Bottom (Lowest Low After Top & Confirmed by 3 Higher Lows)',
+      status: (topFound && botConfirmed) ? 'Pass' : 'Fail',
+      detail: !topFound ? 'Awaiting valid box top'
+        : (botConfirmed
+          ? `Box bottom ${fmtP(boxBot)} on ${bars[botIdx][0]} (confirmed by 3 consecutive higher lows)`
+          : `Lowest low ${fmtP(boxBot)} on ${bars[botIdx][0]} not confirmed by 3 higher lows after it`)
+    });
+
+    // 4. Box size: lasts 10 to 60 bars, height (top - bottom) is 5% to 20% of top
+    const boxHeightPct = (topFound && boxTop > 0 && boxBot < Infinity) ? ((boxTop - boxBot) / boxTop) * 100 : 999;
+    const sizePass = topFound && boxLen >= 10 && boxLen <= 60 && boxHeightPct >= 5 && boxHeightPct <= 20;
+    crit.push({
+      name:'4 · Box Size (10–60 Bars & Height 5%–20% of Top)',
+      status: sizePass ? 'Pass' : 'Fail',
+      detail: !topFound ? 'No box formed'
+        : `Duration ${boxLen} bars (10–60 req); height ${boxHeightPct.toFixed(1)}% (${fmtP(boxBot)}–${fmtP(boxTop)}, 5%–20% req)`
+    });
+
+    // 5. Volume: average volume inside box <= 1.0x 50-day average
+    let bxVolSum = 0, bxVolCnt = 0;
+    if(topFound){
+      for(let i = topIdx; i < n; i++){ bxVolSum += vols[i]; bxVolCnt++; }
+    }
+    const bxAvgVol = bxVolCnt ? bxVolSum / bxVolCnt : Infinity;
+    const bxVolRatio = (topFound && avgVol50 > 0) ? bxAvgVol / avgVol50 : NaN;
+    const volPass = topFound && avgVol50 > 0 && bxAvgVol <= avgVol50;
+    crit.push({
+      name:'5 · Volume (Box Avg Volume ≤ 1.0× 50D Avg)',
+      status: volPass ? 'Pass' : 'Fail',
+      detail: !topFound ? 'No box formed'
+        : `Box avg vol ${isNaN(bxVolRatio)?'n/a':bxVolRatio.toFixed(2)+'×'} of 50D avg (≤1.00× req)`
+    });
+
+    // 6. Verdict
+    const ext = (topFound && boxTop > 0) ? ((c - boxTop) / boxTop) * 100 : -999;
+    const posInBox = (topFound && boxTop > boxBot) ? ((c - boxBot) / (boxTop - boxBot)) * 100 : 0;
+    const corePass = trendPosPass && topFound && botConfirmed && sizePass && volPass;
+    const inBoZone = ext >= 0 && ext <= 4.0;
+    const inWatchInside = ext >= -3.0 && ext < 0 && posInBox >= 75;
+    const isValid = corePass && inBoZone && rvol >= 1.4;
+    const isWatch = corePass && (inWatchInside || (inBoZone && rvol < 1.4));
+
+    crit.push({
+      name:'6 · Trigger & Zone (Valid 0..+4% w/ RVOL ≥ 1.4×; Watch -3%..0% Upper 25% or Low-Vol BO)',
+      status: isValid ? 'Pass' : (isWatch ? 'Unclear' : 'Fail'),
+      detail: !topFound ? 'No box top for trigger'
+        : `Close ${fmtP(c)} (${fmtPct(ext)} vs top ${fmtP(boxTop)}), box pos ${posInBox.toFixed(0)}% (≥75% req for Watch inside), RVOL ${rvol.toFixed(2)}× (≥1.4× for Valid)`
+    });
+
+    const rsv = stock.rs;
+    let verdict = 'Not valid', conf = 2, keyReason = '';
+    if(isValid || isWatch){
+      conf = 6;
+      if(rsv != null && rsv >= 80) conf += 1;
+      const topOffHi52 = hi52 > 0 ? ((hi52 - boxTop) / hi52) * 100 : 999;
+      if(topOffHi52 <= 3) conf += 1;
+      if(rvol >= 2.0) conf += 1;
+      if(boxHeightPct > 15) conf -= 1;
+      conf = Math.max(1, Math.min(10, conf));
+      if(isValid){
+        verdict = 'Valid';
+        keyReason = `Darvas breakout: +${ext.toFixed(1)}% above box top ${fmtP(boxTop)} on ${rvol.toFixed(2)}× vol (${boxLen}d box, ${boxHeightPct.toFixed(1)}% tall)`;
+      } else {
+        verdict = 'Watchlist';
+        keyReason = inBoZone
+          ? `Darvas breakout (+${ext.toFixed(1)}%) on Watchlist — needs RVOL ≥ 1.4× (now ${rvol.toFixed(2)}×)`
+          : `Darvas upper-25% coil: ${Math.abs(ext).toFixed(1)}% below box top ${fmtP(boxTop)} (${boxLen}d box, ${boxHeightPct.toFixed(1)}% tall)`;
+      }
+    } else {
+      if(corePass && ext > 4.0) keyReason = `Extended +${ext.toFixed(1)}% above Darvas box top (> +4% limit)`;
+      else if(corePass && ext < 0) keyReason = `Inside box (${fmtPct(ext)}, pos ${posInBox.toFixed(0)}%) — outside -3% / upper-25% Watchlist zone`;
+      else {
+        const failed = crit.find(x => x.status === 'Fail');
+        keyReason = failed ? failed.name + ' failed' : 'Darvas Box incomplete';
+      }
+      conf = (trendPosPass && topFound && botConfirmed) ? 3 : 2;
+    }
+    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf - 2);
+
+    const piv = topFound ? boxTop : null;
+    const stop = (topFound && boxBot < Infinity) ? boxBot * 0.995 : l * 0.99;
+    const riskPct = (piv && piv > 0) ? Math.max(0.1, ((piv - stop) / piv) * 100) : 5;
+    const measured = piv ? piv + (piv - (boxBot < Infinity ? boxBot : piv * 0.9)) : c * 1.15;
+    const rr = (piv && riskPct > 0) ? (((measured - piv) / piv) * 100) / riskPct : 0;
+    const {checks, overhead} = piv ? buildRiskChecks(piv, 4, ext >= 0) : {checks:[], overhead:[]};
+
+    return {
+      id:'darvas', name:'Darvas Box', verdict, conf, pivot:piv, pivotDate: topFound ? bars[topIdx][0] : d,
+      keyReason, criteria:crit, riskChecks:checks,
+      plan: piv ? {
+        entry: isValid ? `${fmtP(c)} (breakout, max ${fmtP(piv*1.04)})` : `Close ≥ ${fmtP(piv)} on ≥1.4× vol (max ${fmtP(piv*1.04)})`,
+        stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk below box bottom ${bars[botIdx][0]})`,
+        targets: `${fmtP(measured)} (box-height projection)` + (overhead[0] ? `, Res: ${fmtP(overhead[0].price)}` : ''),
+        rr: `${rr.toFixed(1)}:1` + (rr < 2 ? ' (Below 2:1 min)' : ''),
+        invalidation: `Daily close below Darvas box bottom ${fmtP(boxBot)} (${bars[botIdx][0]})`
+      } : null
+    };
+  }
+
   function illiquidSetup(id, name){
     const reason = `Illiquid: 20D avg traded value ₹${avgVal20Cr.toFixed(2)} Cr < ₹1.00 Cr`;
     const base = {
@@ -2277,16 +2589,20 @@ function evaluateStock(stock, niftyMap, marketRegime){
     ipo: illiquidSetup('ipo', 'IPO Base'),
     coil: illiquidSetup('coil', 'Coiling'),
     swing: illiquidSetup('swing', 'Swing Pullback'),
-    emac: illiquidSetup('emac', 'EMA Conv.')
+    emac: illiquidSetup('emac', 'EMA Conv.'),
+    flat_base: illiquidSetup('flat_base', 'Flat Base'),
+    darvas: illiquidSetup('darvas', 'Darvas Box')
   } : {
     vcp: evalVCP(),
     mybo: evalMYBO(),
     ipo: evalIPO(),
     coil: evalCoiling(),
     swing: evalSwing(),
-    emac: evalEMAConv()
+    emac: evalEMAConv(),
+    flat_base: evalFlatBase(),
+    darvas: evalDarvasBox()
   };
-  const list = [setups.vcp, setups.mybo, setups.ipo, setups.coil, setups.swing, setups.emac];
+  const list = [setups.vcp, setups.mybo, setups.ipo, setups.coil, setups.swing, setups.emac, setups.flat_base, setups.darvas];
   const validOrWatch = list.filter(s => s.verdict === 'Valid' || s.verdict === 'Watchlist');
   validOrWatch.sort((a,b) => (b.verdict==='Valid'?100:0)+b.conf - ((a.verdict==='Valid'?100:0)+a.conf));
   const best = validOrWatch[0] || null;
@@ -3246,7 +3562,7 @@ function renderPatPanel(){
 
 // ---- Alerts: new "Valid" setups since the previous trading day's data (checked whenever the app loads / refreshes) ----
 const ALERT_KEY = 'sr_alerts_v1';
-const SETUP_IDS = ['vcp','mybo','ipo','coil','swing','emac'];
+const SETUP_IDS = ['vcp','mybo','ipo','coil','swing','emac','flat_base','darvas'];
 function computeAlerts(){
   const keys = [];
   for(const s of STATE.stocks) for(const k of SETUP_IDS) if(s.setups[k].verdict === 'Valid') keys.push(s.symbol + '|' + k);
@@ -4549,7 +4865,7 @@ function renderLegend(){
 function cardHTML(s){
   const activeSetup = bestSelectedSetup(s);
   const badges = [];
-  for(const k of ['vcp','mybo','ipo','coil','swing','emac']){
+  for(const k of ['vcp','mybo','ipo','coil','swing','emac','flat_base','darvas']){
     const st = s.setups[k];
     if(st.verdict === 'Valid') badges.push(`<span class="badge b-valid">✓ ${st.name}</span>`);
     else if(st.verdict === 'Watchlist') badges.push(`<span class="badge b-watch">◉ ${st.name}</span>`);
@@ -5155,7 +5471,7 @@ function renderSectors(){
 // ================= STRICT 5-SECTION ANALYST REPORT MODAL =================
 function buildMarkdownReport(s){
   const sw = s.setups.swing;
-  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw, s.setups.emac];
+  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw, s.setups.emac, s.setups.flat_base, s.setups.darvas];
   let md = `# Technical Analyst Evaluation — ${s.symbol} (${s.lastDate} | ${fmtP(s.lastClose)})\n`;
   md += `**Market Regime:** ${STATE.market?.regime || 'UPTREND'}\n\n`;
   md += `## 1. Summary Table\n| Setup | Verdict | Key Reason | Pivot | Conf | Swing Details |\n|---|---|---|---|---|---|\n`;
@@ -5201,7 +5517,7 @@ function openReportModal(sym){
   ms.onclick = ()=> openWlModal(sym);
 
   const sw = s.setups.swing;
-  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw, s.setups.emac];
+  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw, s.setups.emac, s.setups.flat_base, s.setups.darvas];
   const vw = rows.filter(r => r.verdict === 'Valid' || r.verdict === 'Watchlist');
   const failed = rows.filter(r => r.verdict === 'Not valid');
 
