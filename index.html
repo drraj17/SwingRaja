@@ -2671,35 +2671,75 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const wn = wk.length, mn = mo.length;
 
     // --- BASES ---
-    if(n >= 50){
-      const lb0 = Math.max(0, n - 180);
-      let hiI = lb0;
-      for(let i = lb0; i <= n - 40; i++) if(highs[i] > highs[hiI]) hiI = i;
-      const piv = highs[hiI];
-      let lo = Infinity;
-      for(let i = hiI; i < n; i++) if(lows[i] < lo) lo = lows[i];
-      const depth = piv > 0 ? (piv - lo) / piv * 100 : 99;
-      const ext = piv > 0 ? (c - piv) / piv * 100 : -99;
-      if((n - 1 - hiI) >= 40 && depth <= 35 && ext >= -12 && ext <= 5) hits.push('long_base');
-    }
-    if(n >= 25){
-      const sb0 = Math.max(0, n - 35);
+    let shortBaseHit = false;
+    if(n >= 50 && !isNaN(sma50[n - 1]) && c > sma50[n - 1] && stock.rs != null && stock.rs >= 60){
+      const sb0 = Math.max(0, n - 40);
       let hiI = sb0;
-      for(let i = sb0; i <= n - 10; i++) if(highs[i] > highs[hiI]) hiI = i;
-      const piv = highs[hiI];
-      let lo = Infinity;
-      for(let i = hiI; i < n; i++) if(lows[i] < lo) lo = lows[i];
-      const depth = piv > 0 ? (piv - lo) / piv * 100 : 99;
-      const ext = piv > 0 ? (c - piv) / piv * 100 : -99;
-      if((n - 1 - hiI) >= 10 && (n - 1 - hiI) <= 35 && depth <= 20 && ext >= -8 && ext <= 5) hits.push('short_base');
+      for(let i = sb0; i <= n - 4; i++) if(highs[i] > highs[hiI]) hiI = i;
+      const sbAge = (n - 1) - hiI;
+      if(sbAge >= 10 && sbAge <= 39){
+        const piv = highs[hiI];
+        let lo = Infinity;
+        for(let i = hiI; i < n; i++) if(lows[i] < lo) lo = lows[i];
+        const depth = piv > 0 ? ((piv - lo) / piv) * 100 : 999;
+        const ext = piv > 0 ? ((c - piv) / piv) * 100 : -999;
+        let hi5 = -Infinity, lo5 = Infinity;
+        for(let i = n - 5; i < n; i++){
+          if(highs[i] > hi5) hi5 = highs[i];
+          if(lows[i] < lo5) lo5 = lows[i];
+        }
+        const rng5 = (hi5 > 0 && lo5 < Infinity) ? ((hi5 - lo5) / hi5) * 100 : 999;
+        if(depth <= 20 && ext >= -8 && ext <= 5 && rng5 <= 8){
+          hits.push('short_base');
+          shortBaseHit = true;
+        }
+      }
     }
-    if(n >= 60){
-      const ma50Up = !isNaN(sma50[n-11]) && sma50[n-1] > sma50[n-11];
-      let rHi = -Infinity;
-      for(let i = Math.max(0, n - 65); i < n; i++) if(highs[i] > rHi) rHi = highs[i];
-      const pb = rHi > 0 ? (rHi - c) / rHi * 100 : 0;
-      const nearEma = Math.abs((c - ema10[n-1])/ema10[n-1]*100) <= 2.5 || Math.abs((c - ema20[n-1])/ema20[n-1]*100) <= 2.5 || Math.abs((c - ema50[n-1])/ema50[n-1]*100) <= 2.5;
-      if(setups.swing.corePass || (c > sma50[n-1] && ma50Up && ema10[n-1] > ema20[n-1] && pb >= 4 && pb <= 18 && nearEma)) hits.push('pullback');
+    if(!shortBaseHit && n >= 60 && !isNaN(sma50[n - 1]) && !isNaN(sma50[n - 11]) && c > sma50[n - 1] && sma50[n - 1] >= sma50[n - 11] && stock.rs != null && stock.rs >= 60){
+      const lb0 = Math.max(0, n - 181);
+      let hiI = lb0;
+      for(let i = lb0; i <= n - 4; i++) if(highs[i] > highs[hiI]) hiI = i;
+      const lbAge = (n - 1) - hiI;
+      if(lbAge >= 40 && lbAge <= 180){
+        const piv = highs[hiI];
+        let lo = Infinity;
+        for(let i = hiI; i < n; i++) if(lows[i] < lo) lo = lows[i];
+        const depth = piv > 0 ? ((piv - lo) / piv) * 100 : 999;
+        const ext = piv > 0 ? ((c - piv) / piv) * 100 : -999;
+        let hi10 = -Infinity, lo10 = Infinity;
+        for(let i = n - 10; i < n; i++){
+          if(highs[i] > hi10) hi10 = highs[i];
+          if(lows[i] < lo10) lo10 = lows[i];
+        }
+        const rng10 = (hi10 > 0 && lo10 < Infinity) ? ((hi10 - lo10) / hi10) * 100 : 999;
+        if(depth <= 35 && ext >= -12 && ext <= 5 && rng10 <= 12){
+          hits.push('long_base');
+        }
+      }
+    }
+    if(setups.swing.corePass){
+      hits.push('pullback');
+    } else if(n >= 60 && !isNaN(sma50[n - 1]) && !isNaN(sma50[n - 11]) && c > sma50[n - 1] && sma50[n - 1] > sma50[n - 11] && ema10[n - 1] > ema20[n - 1] && avgVol50 > 0){
+      const pbStart = Math.max(0, n - 65);
+      let rHi = -Infinity, rHiIdx = pbStart;
+      for(let i = pbStart; i < n; i++){
+        if(highs[i] > rHi){ rHi = highs[i]; rHiIdx = i; }
+      }
+      const pb = rHi > 0 ? ((rHi - c) / rHi) * 100 : 0;
+      const nearEma = (ema10[n - 1] > 0 && Math.abs((c - ema10[n - 1]) / ema10[n - 1] * 100) <= 2.5)
+        || (ema20[n - 1] > 0 && Math.abs((c - ema20[n - 1]) / ema20[n - 1] * 100) <= 2.5)
+        || (ema50[n - 1] > 0 && Math.abs((c - ema50[n - 1]) / ema50[n - 1] * 100) <= 2.5);
+      let pbVolSum = 0, pbCnt = 0;
+      for(let i = rHiIdx + 1; i < n; i++){ pbVolSum += vols[i]; pbCnt++; }
+      const pbAvgVol = pbCnt ? pbVolSum / pbCnt : v;
+      let preLo = Infinity;
+      for(let i = Math.max(0, rHiIdx - 60); i < rHiIdx; i++){
+        if(lows[i] < preLo) preLo = lows[i];
+      }
+      const priorRally = (preLo > 0 && preLo < Infinity) ? ((rHi - preLo) / preLo) * 100 : 0;
+      if(pb >= 4 && pb <= 15 && nearEma && pbAvgVol <= avgVol50 * 1.1 && priorRally >= 20){
+        hits.push('pullback');
+      }
     }
 
     // --- CONTINUATION ---
