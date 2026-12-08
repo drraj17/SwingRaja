@@ -1817,50 +1817,56 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const ageWeeks = ageDays / 7;
     const isOld = ageWeeks >= 50 || (!stock.listingDate && n > 250);
     if(isOld){
-      return {id:'ipo', name:'IPO Base', verdict:'Not valid', conf:1, pivot:null, keyReason:`Not an IPO base (listed ${listDate}, ${ageWeeks.toFixed(0)} weeks \u2265 50)`, criteria:crit};
+      return {id:'ipo', name:'IPO Base', verdict:'Not valid', conf:1, pivot:null, keyReason:`Not an IPO base (listed ${listDate}, ${ageWeeks.toFixed(0)} weeks ≥ 50)`, criteria:crit};
     }
     if(n < 20){
       return {id:'ipo', name:'IPO Base', verdict:'Not valid', conf:1, pivot:null, keyReason:`Too new (${n} trading bars; a first base needs 20+)`, criteria:crit};
     }
     crit.push({name:'Price Above 200 EMA', status: above200 ? 'Pass' : 'Fail', detail:`Close ${fmtP(c)} vs 200 EMA ${fmtP(e200Val)}`});
-    // 1 \u00b7 Recently listed
-    crit.push({name:'1 \u00b7 Recently Listed \u2014 Under 50 Weeks', status:'Pass',
+    // 1 · Recently listed
+    crit.push({name:'1 · Recently Listed — Under 50 Weeks', status:'Pass',
       detail:`Listed ${listDate} (${ageWeeks.toFixed(0)} weeks, ${n} trading bars); IPO price: ${stock.ipoPrice ? fmtP(stock.ipoPrice) : 'not in feed'}`});
 
-    // 2 \u00b7 Its first real base: 3+ weeks, never deeper than 35% (no RS dial for a young listing)
+    // 2 · Its first real base:
+    //    Valid: >= 10 bars, depth <= 40%
+    //    Watchlist (unchanged): >= 3 weeks (>= 15 bars), depth <= 35%
     const day1Low = bars[0][3];
     const B = findBase(3);
-    const basePass = B.weeks >= 3 && B.depth <= 35;
-    crit.push({name:'2 \u00b7 Its First Real Base \u2014 3+ Weeks, Never Deeper Than 35%', status: basePass ? 'Pass' : 'Fail',
-      detail:`Base ${B.weeks.toFixed(1)}w (${bars[B.hiIdx][0]} \u2192 ${bars[B.end][0]}), depth ${B.depth.toFixed(1)}% (${fmtP(B.pivot)} \u2192 ${fmtP(B.lo)} on ${bars[B.loIdx][0]})`});
+    const baseValidPass = B.len >= 10 && B.depth <= 40;
+    const baseWatchPass = B.weeks >= 3 && B.depth <= 35;
+    crit.push({name:'2 · Its First Real Base — ≥10 Bars & Depth ≤40% (Watch: ≥3W & ≤35%)', status: baseValidPass ? 'Pass' : 'Fail',
+      detail:`Base ${B.len} bars (${B.weeks.toFixed(1)}w, ${bars[B.hiIdx][0]} → ${bars[B.end][0]}), depth ${B.depth.toFixed(1)}% (${fmtP(B.pivot)} → ${fmtP(B.lo)} on ${bars[B.loIdx][0]})`});
 
-    // 3 \u00b7 Holding its 50-day line
-    let holdStatus = 'Unclear', holdPass = true, holdDetail = `Only ${n} trading bars \u2014 50-day line not formed yet`;
+    // 3 · Holding its 50-day line
+    let holdStatus = 'Unclear', holdPass = true, holdDetail = `Only ${n} trading bars — 50-day line not formed yet`;
     if(n >= 50){ const s50v = sma50[n-1]; holdPass = c > s50v; holdStatus = holdPass ? 'Pass' : 'Fail'; holdDetail = `Close ${fmtP(c)} vs 50-day average ${fmtP(s50v)}`; }
-    crit.push({name:'3 \u00b7 Holding Its 50-Day Line', status:holdStatus, detail:holdDetail});
+    crit.push({name:'3 · Holding Its 50-Day Line', status:holdStatus, detail:holdDetail});
 
-    // 4 \u00b7 Pivot (coiling within 20%)  5 \u00b7 Breakout  6 \u00b7 Climbing
+    // 4 · Pivot & Stage (Valid: close 0% to +7% above pivot; Watchlist unchanged via stageOf)
     const {ext, stage} = stageOf(B.pivot, 0.20);
-    crit.push({name:'4 \u00b7 The Pivot \u2014 Top of the First Base, Within 20%', status: stage === 'Too far below' || stage === 'Extended' ? 'Fail' : 'Pass',
+    const inValidBreakout = ext >= 0 && ext <= 7.0;
+    const effStage = inValidBreakout ? 'Breakout' : stage;
+    crit.push({name:'4 · The Pivot — Top of the First Base (Valid 0..+7% / Watch within 20%)', status: (!inValidBreakout && (stage === 'Too far below' || stage === 'Extended')) ? 'Fail' : 'Pass',
       detail:`Pivot ${fmtP(B.pivot)} (${bars[B.hiIdx][0]}); close ${fmtP(c)} (${fmtPct(ext)})`});
-    crit.push({name:'5 \u00b7 Breakout \u2014 A Close Above the Pivot', status: c > B.pivot ? 'Pass' : (stage === 'Forming' ? 'Unclear' : 'Fail'),
-      detail:`Stage: ${stage}; RVOL ${rvol.toFixed(2)}x`});
+    crit.push({name:'5 · Breakout — Close 0% to +7% Above Pivot', status: inValidBreakout ? 'Pass' : (stage === 'Forming' ? 'Unclear' : 'Fail'),
+      detail:`Stage: ${effStage}; RVOL ${rvol.toFixed(2)}x`});
 
     const nearLockup = [30, 90, 180].find(ld => ld - ageDays >= 0 && ld - ageDays <= 28);
     crit.push({name:'Lock-Up Expiry Window (Within 4W)', status: nearLockup ? 'Fail' : (stock.listingDate ? 'Pass' : 'Unclear'),
       detail: nearLockup ? `Warning: ${nearLockup}-day lock-up expires in ${nearLockup - ageDays} days` : `No standard 30/90/180-day lock-up expiry within 4 weeks (age ${ageDays}d)`});
 
-    const coreOk = above200 && basePass && holdPass;
+    const coreValidOk = above200 && baseValidPass && holdPass;
+    const coreWatchOk = above200 && baseWatchPass && holdPass;
     let verdict = 'Not valid', conf = 2, keyReason = '';
-    if(coreOk && stage === 'Breakout'){
+    if(coreValidOk && inValidBreakout){
       verdict = 'Valid'; conf = (rvol >= 1.4 ? 8 : 6) - (nearLockup ? 2 : 0);
-      keyReason = `IPO breakout: closed above first-base pivot ${fmtP(B.pivot)} on ${rvol.toFixed(1)}x vol`;
-    } else if(coreOk && stage === 'Forming'){
+      keyReason = `IPO breakout: +${ext.toFixed(1)}% above first-base pivot ${fmtP(B.pivot)} on ${rvol.toFixed(1)}x vol`;
+    } else if(coreWatchOk && stage === 'Forming'){
       verdict = 'Watchlist'; conf = nearLockup ? 5 : 7;
       keyReason = `Forming: ${ageWeeks.toFixed(0)}-week-old listing, ${Math.abs(ext).toFixed(1)}% below first-base pivot ${fmtP(B.pivot)}`;
-    } else if(coreOk && stage === 'Climbing'){
+    } else if(coreWatchOk && stage === 'Climbing'){
       verdict = 'Watchlist'; conf = 6;
-      keyReason = `Climbing: +${ext.toFixed(1)}% above first-base pivot ${fmtP(B.pivot)} \u2014 don't chase`;
+      keyReason = `Climbing: +${ext.toFixed(1)}% above first-base pivot ${fmtP(B.pivot)} — don't chase`;
     } else {
       const failed = crit.find(x => x.status === 'Fail');
       keyReason = failed ? failed.name + ' failed' : 'IPO base incomplete';
@@ -1871,12 +1877,12 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const riskPct = Math.max(0.1, (B.pivot - stop)/B.pivot*100);
     const measured = B.pivot * (1 + Math.max(0.25, B.depth/100));
     const rr = (((measured - B.pivot)/B.pivot)*100)/riskPct;
-    const {checks} = buildRiskChecks(B.pivot, 5, c > B.pivot);
+    const {checks} = buildRiskChecks(B.pivot, 7, c >= B.pivot);
     return {
-      id:'ipo', name:'IPO Base', verdict, conf, pivot:B.pivot, pivotDate:bars[B.hiIdx][0], stage,
+      id:'ipo', name:'IPO Base', verdict, conf, pivot:B.pivot, pivotDate:bars[B.hiIdx][0], stage:effStage,
       keyReason, criteria:crit, riskChecks:checks,
       plan:{
-        entry: stage === 'Breakout' ? `${fmtP(c)} (breakout, max ${fmtP(B.pivot*1.05)})` : `Close > ${fmtP(B.pivot)} on \u22651.4x vol`,
+        entry: inValidBreakout ? `${fmtP(c)} (breakout, max ${fmtP(B.pivot*1.07)})` : `Close ≥ ${fmtP(B.pivot)} (max ${fmtP(B.pivot*1.07)})`,
         stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk)`,
         targets: `${fmtP(measured)} (measured IPO base target)`,
         rr: `${rr.toFixed(1)}:1` + (rr < 2 ? ' (Below 2:1 min)' : ''),
@@ -1892,10 +1898,10 @@ function evaluateStock(stock, niftyMap, marketRegime){
       return {id:'coil', name:'Coiling', verdict:'Not valid', conf:1, pivot:null, keyReason:'Insufficient history (< 60 days)', criteria:crit};
     }
     crit.push({name:'Price Above 200 EMA', status: above200 ? 'Pass' : 'Fail', detail:`Close ${fmtP(c)} vs 200 EMA ${fmtP(e200Val)}`});
-    // Check 15-day coil window (min 10 trading days strictly enforced)
+    // Check 15-day coil window
     const win = 15;
     const start = n - win;
-    // Prior uptrend >= 20% in 60 days before coil
+    // Prior uptrend: Valid >= +15% & top 35% of 52W (or all available) range; Watchlist (unchanged) >= +20% & top 25%
     let preLo = Infinity, preLoIdx = Math.max(0, start-60), preHi = -Infinity, preHiIdx = start;
     for(let i=Math.max(0,start-60); i<=start+2; i++){
       if(lows[i] < preLo){ preLo = lows[i]; preLoIdx = i; }
@@ -1904,16 +1910,18 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const priorGain = preLo>0 ? ((preHi - preLo)/preLo)*100 : 0;
     const recentRng = hi52 - lo52;
     const posInRng = recentRng > 0 ? ((c - lo52)/recentRng)*100 : 50;
-    const priorPass = priorGain >= 20 && posInRng >= 75;
+    const priorValidPass = priorGain >= 15 && posInRng >= 65;
+    const priorWatchPass = priorGain >= 20 && posInRng >= 75;
     crit.push({
-      name:'Prior Uptrend (20%+) & Upper 25% of Range',
-      status: priorPass ? 'Pass' : 'Fail',
-      detail: `Prior move +${priorGain.toFixed(1)}% (${bars[preLoIdx][0]}→${bars[preHiIdx][0]}); currently at ${posInRng.toFixed(0)}% of 52W range`
+      name:'Prior Uptrend (Valid: 15%+ & Top 35% / Watch: 20%+ & Top 25%)',
+      status: priorValidPass ? 'Pass' : 'Fail',
+      detail: `Prior move +${priorGain.toFixed(1)}% (${bars[preLoIdx][0]}→${bars[preHiIdx][0]}); currently at ${posInRng.toFixed(0)}% of ${n>=252?'52W':'available'} range`
     });
 
-    // Last third vs first third range contraction (>= 30% smaller) & close band (5–8%)
+    // Tightening & Band: Valid >= 20% smaller & <= 10% band; Watchlist (unchanged) >= 30% & <= 8.5%
+    // Heavy down days: Valid > 1.8x 50D avg; Watchlist (unchanged) > 1.5x 50D avg
     const third = 5;
-    let rFirst = 0, rLast = 0, vLast = 0, heavyDown = 0;
+    let rFirst = 0, rLast = 0, vLast = 0, heavyDownValid = 0, heavyDownWatch = 0;
     let cMax = -Infinity, cMin = Infinity, coilHi = -Infinity, coilHiIdx = start, coilLo = Infinity, coilLoIdx = start;
     for(let i=start; i<n; i++){
       const rngPct = ((highs[i]-lows[i])/closes[i])*100;
@@ -1923,44 +1931,51 @@ function evaluateStock(stock, niftyMap, marketRegime){
       if(closes[i] < cMin) cMin = closes[i];
       if(i < n-1 && highs[i] > coilHi){ coilHi = highs[i]; coilHiIdx = i; }
       if(lows[i] < coilLo){ coilLo = lows[i]; coilLoIdx = i; }
-      if(i > 0 && closes[i] < closes[i-1] && vols[i] > avgVol50 * 1.5) heavyDown++;
+      if(i > 0 && closes[i] < closes[i-1]){
+        if(vols[i] > avgVol50 * 1.8) heavyDownValid++;
+        if(vols[i] > avgVol50 * 1.5) heavyDownWatch++;
+      }
     }
     rFirst /= third; rLast /= third; vLast /= third;
     const rngDropPct = rFirst > 0 ? ((rFirst - rLast)/rFirst)*100 : 0;
     const closeBandPct = cMin > 0 ? ((cMax - cMin)/cMin)*100 : 99;
-    const rangePass = rngDropPct >= 30 && closeBandPct <= 8.5;
+    const rangeValidPass = rngDropPct >= 20 && closeBandPct <= 10.0;
+    const rangeWatchPass = rngDropPct >= 30 && closeBandPct <= 8.5;
     crit.push({
-      name:'10+ Day Coil Range Contraction (≥30% & ≤8% Band)',
-      status: rangePass ? 'Pass' : 'Fail',
-      detail: `15D coil (${bars[start][0]}→${d}): last-third ADR ${rLast.toFixed(2)}% vs 1st-third ${rFirst.toFixed(2)}% (-${rngDropPct.toFixed(0)}%); close band ${closeBandPct.toFixed(1)}%`
+      name:'Coil Range Contraction & Band (Valid: ≥20% & ≤10% / Watch: ≥30% & ≤8.5%)',
+      status: rangeValidPass ? 'Pass' : 'Fail',
+      detail: `15D coil (${bars[start][0]}→${d}): last-5D ADR ${rLast.toFixed(2)}% vs 1st-5D ${rFirst.toFixed(2)}% (-${rngDropPct.toFixed(0)}%); close band ${closeBandPct.toFixed(1)}%`
     });
 
     const volDropPct = avgVol50 > 0 ? ((avgVol50 - vLast)/avgVol50)*100 : 0;
-    const volPass = volDropPct >= 25 && heavyDown === 0;
+    const volValidPass = volDropPct >= 15 && heavyDownValid === 0;
+    const volWatchPass = volDropPct >= 25 && heavyDownWatch === 0;
     crit.push({
-      name:'Volume Dry-Up (≥25% Below 50D Avg, No Heavy Down Days)',
-      status: volPass ? 'Pass' : 'Fail',
-      detail: `Last-third avg vol ${volDropPct>=0?'-':'+'}${Math.abs(volDropPct).toFixed(0)}% vs 50D avg; heavy-vol down days: ${heavyDown}`
+      name:'Volume Dry-Up (Valid: ≥15% Below 50D, No >1.8× Down Days / Watch: ≥25%, >1.5×)',
+      status: volValidPass ? 'Pass' : 'Fail',
+      detail: `Last-5D avg vol ${volDropPct>=0?'-':'+'}${Math.abs(volDropPct).toFixed(0)}% vs 50D avg; heavy down days (>1.8×): ${heavyDownValid}`
     });
 
     const emaGapNow = Math.abs(ema10[n-1] - ema21[n-1])/c * 100;
     const emaGapPrev = Math.abs(ema10[start] - ema21[start])/closes[start] * 100;
-    const emaPass = c >= ema21[n-1]*0.995 && (emaGapNow <= emaGapPrev || emaGapNow <= 1.8);
+    const emaValidPass = c >= ema21[n-1]*0.985 && (emaGapNow <= emaGapPrev || emaGapNow <= 2.5);
+    const emaWatchPass = c >= ema21[n-1]*0.995 && (emaGapNow <= emaGapPrev || emaGapNow <= 1.8);
     crit.push({
-      name:'Holds Above 21 EMA & 10/21 EMA Converging',
-      status: emaPass ? 'Pass' : 'Fail',
+      name:'EMA Support (Valid: ≥98.5% of 21 EMA & Gap Narrowing/≤2.5%)',
+      status: emaValidPass ? 'Pass' : 'Fail',
       detail: `Close ${fmtP(c)} vs 21 EMA ${fmtP(ema21[n-1])}; 10/21 EMA gap ${emaGapPrev.toFixed(1)}% → ${emaGapNow.toFixed(1)}%`
     });
 
     const pivot = coilHi;
-    const triggered = c > pivot && rvol >= 1.4;
+    const triggeredValid = c > pivot && rvol >= 1.25;
     const extPct = ((c - pivot)/pivot)*100;
-    const coreOk = above200 && priorPass && rangePass && volPass && emaPass;
+    const coreValidOk = above200 && priorValidPass && rangeValidPass && volValidPass && emaValidPass;
+    const coreWatchOk = above200 && priorWatchPass && rangeWatchPass && volWatchPass && emaWatchPass;
     let verdict = 'Not valid', conf = 2, keyReason = '', statusTxt = 'Not valid';
-    if(coreOk && triggered && extPct <= 5){
+    if(coreValidOk && triggeredValid && extPct <= 5){
       verdict = 'Valid'; conf = 9; statusTxt = 'Triggered';
-      keyReason = `Triggered above coil high ${fmtP(pivot)} (${bars[coilHiIdx][0]}) on ${rvol.toFixed(1)}x vol`;
-    } else if(coreOk && c <= pivot){
+      keyReason = `Triggered above coil high ${fmtP(pivot)} (${bars[coilHiIdx][0]}) on ${rvol.toFixed(2)}x vol`;
+    } else if(coreWatchOk && c <= pivot){
       verdict = 'Watchlist'; conf = 8; statusTxt = 'Watchlist';
       keyReason = `Tight 15D coil (${closeBandPct.toFixed(1)}% band) — trigger > ${fmtP(pivot)}`;
     } else {
@@ -1973,13 +1988,13 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const riskPct = ((pivot - stop)/pivot)*100;
     const measured = pivot * (1 + Math.max(0.15, (priorGain/100)*0.5));
     const rr = riskPct>0 ? (((measured-pivot)/pivot)*100)/riskPct : 0;
-    const {checks, overhead} = buildRiskChecks(pivot, 4, triggered);
+    const {checks, overhead} = buildRiskChecks(pivot, 5, triggeredValid);
 
     return {
       id:'coil', name:'Coiling', verdict, conf, pivot, pivotDate:bars[coilHiIdx][0], statusTxt,
       keyReason, criteria:crit, riskChecks:checks,
       plan:{
-        entry: triggered ? `${fmtP(c)} (Triggered, max ${fmtP(pivot*1.04)})` : `Trigger > ${fmtP(pivot)} on ≥1.4x vol (max +3–5%)`,
+        entry: triggeredValid ? `${fmtP(c)} (Triggered, max ${fmtP(pivot*1.05)})` : `Trigger > ${fmtP(pivot)} on ≥1.25x vol (max +5%)`,
         stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk below coil low ${bars[coilLoIdx][0]})`,
         targets: `${fmtP(measured)} (measured move)` + (overhead[0]?`, Res: ${fmtP(overhead[0].price)}`:''),
         rr: `${rr.toFixed(1)}:1` + (rr < 2 ? ' (Below 2:1 min)' : ''),
@@ -2331,43 +2346,48 @@ function evaluateStock(stock, niftyMap, marketRegime){
 
     // --- CONTINUATION ---
     if(n >= 65){
-      const cStart = Math.max(0, n - 150);
+      const cStart = Math.max(0, n - 200);
       let leftI = cStart;
-      for(let i = cStart; i <= n - 35; i++) if(highs[i] > highs[leftI]) leftI = i;
+      for(let i = cStart; i <= n - 36; i++) if(highs[i] > highs[leftI]) leftI = i;
       const leftHi = highs[leftI];
       let cupLo = Infinity, cupLoI = leftI;
       for(let i = leftI; i <= n - 10; i++) if(lows[i] < cupLo){ cupLo = lows[i]; cupLoI = i; }
       const cupDepth = leftHi > 0 ? (leftHi - cupLo) / leftHi * 100 : 99;
-      if(cupDepth >= 12 && cupDepth <= 35 && cupLoI > leftI + 5 && cupLoI < n - 12){
+      if(cupDepth >= 12 && cupDepth <= 40 && cupLoI > leftI + 5 && cupLoI < n - 12){
         let rHi = -Infinity, rHiI = cupLoI;
         for(let i = cupLoI + 5; i <= n - 5; i++) if(highs[i] > rHi){ rHi = highs[i]; rHiI = i; }
         const recPct = leftHi > 0 ? (rHi / leftHi) * 100 : 0;
-        if(recPct >= 88 && recPct <= 105){
+        if(recPct >= 85 && recPct <= 105){
           let hLo = Infinity;
           for(let i = rHiI; i < n; i++) if(lows[i] < hLo) hLo = lows[i];
           const hDepth = rHi > 0 ? (rHi - hLo) / rHi * 100 : 99;
           const midCup = (leftHi + cupLo) / 2;
-          if(hDepth >= 2 && hDepth <= 12 && hLo >= midCup && c >= hLo && c <= leftHi * 1.05) hits.push('cup_handle');
+          if(hDepth >= 2 && hDepth <= 15 && hLo >= midCup && c >= hLo && c <= leftHi * 1.05) hits.push('cup_handle');
         }
       }
     }
     if(n >= 35){
-      const fLen = 8, fStart = n - fLen;
-      let pLo = Infinity, pHi = -Infinity;
-      for(let i = Math.max(0, fStart - 20); i <= fStart; i++){
-        if(lows[i] < pLo) pLo = lows[i];
-        if(highs[i] > pHi) pHi = highs[i];
-      }
-      const poleGain = pLo > 0 ? (pHi - pLo) / pLo * 100 : 0;
-      if(poleGain >= 15){
-        let fLo = Infinity, fHi = -Infinity;
-        for(let i = fStart; i < n; i++){
-          if(lows[i] < fLo) fLo = lows[i];
-          if(highs[i] > fHi) fHi = highs[i];
+      for(let fLen = 5; fLen <= 15; fLen++){
+        const fStart = n - fLen;
+        let pLo = Infinity, pHi = -Infinity;
+        for(let i = Math.max(0, fStart - 20); i <= fStart; i++){
+          if(lows[i] < pLo) pLo = lows[i];
+          if(highs[i] > pHi) pHi = highs[i];
         }
-        const retrace = (pHi - pLo) > 0 ? (pHi - fLo) / (pHi - pLo) : 1;
-        const fSpan = fLo > 0 ? (fHi - fLo) / fLo * 100 : 99;
-        if(retrace <= 0.38 && fSpan <= 12 && c >= fLo && c <= pHi * 1.04) hits.push('flag');
+        const poleGain = pLo > 0 ? (pHi - pLo) / pLo * 100 : 0;
+        if(poleGain >= 12){
+          let fLo = Infinity, fHi = -Infinity;
+          for(let i = fStart; i < n; i++){
+            if(lows[i] < fLo) fLo = lows[i];
+            if(highs[i] > fHi) fHi = highs[i];
+          }
+          const retrace = (pHi - pLo) > 0 ? (pHi - fLo) / (pHi - pLo) : 1;
+          const fSpan = fLo > 0 ? (fHi - fLo) / fLo * 100 : 99;
+          if(retrace <= 0.45 && fSpan <= 15 && c >= fLo && c <= pHi * 1.05){
+            hits.push('flag');
+            break;
+          }
+        }
       }
     }
     if(n >= 35){
