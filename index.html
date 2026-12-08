@@ -2023,10 +2023,10 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const dist20 = ((c - ema20[n-1])/ema20[n-1])*100;
     const lowDist10 = ((l - ema10[n-1])/ema10[n-1])*100;
     const lowDist20 = ((l - ema20[n-1])/ema20[n-1])*100;
-    const at10 = Math.abs(dist10) <= 1.0 || (l <= ema10[n-1]*1.01 && h >= ema10[n-1]*0.99);
-    const at20 = Math.abs(dist20) <= 1.0 || (l <= ema20[n-1]*1.01 && h >= ema20[n-1]*0.99);
+    const at10 = Math.abs(dist10) <= 1.5 || Math.abs(lowDist10) <= 1.5;
+    const at20 = Math.abs(dist20) <= 1.5 || Math.abs(lowDist20) <= 1.5;
     const at10or20 = at10 || at20;
-    const emaBroken = dist20 < -1.0;
+    const emaBroken = dist20 < -2.0;
 
     const ibVolLower = ibPass && vols[n-1] < vols[motherIdx];
     const insideBar = {
@@ -2070,12 +2070,15 @@ function evaluateStock(stock, niftyMap, marketRegime){
       stop: l * 0.995
     };
 
+    // Trigger C: Green close above previous day's high
+    const greenAbovePrevHigh = n >= 2 && c > o && c > highs[n-2];
+
     if(n < 60){
       return {id:'swing', name:'Swing Pullback', verdict:'Not valid', conf:1, pivot:null, corePass:false, insideBar, doji, keyReason:'Insufficient history (< 60 days)', criteria:crit};
     }
 
     crit.push({name:'Price Above 200 EMA', status: above200 ? 'Pass' : 'Fail', detail:`Close ${fmtP(c)} vs 200 EMA ${fmtP(e200Val)}`});
-    // Core 1: Prior uptrend leg >= 30% within last 1–4 months (20–85 bars)
+    // Core 1: Prior uptrend leg >= 25% within last 85 bars
     const lbStart = Math.max(0, n-85);
     let swHi = -Infinity, swHiIdx = lbStart;
     for(let i=lbStart+5; i<n; i++){
@@ -2086,9 +2089,9 @@ function evaluateStock(stock, niftyMap, marketRegime){
       if(lows[i] < swLo){ swLo = lows[i]; swLoIdx = i; }
     }
     const legGain = swLo>0 ? ((swHi - swLo)/swLo)*100 : 0;
-    const legPass = legGain >= 30 && swHiIdx > swLoIdx;
+    const legPass = legGain >= 25 && swHiIdx > swLoIdx;
     crit.push({
-      name:'Prior Uptrend Leg (≥30% in 1–4M)',
+      name:'Prior Uptrend Leg (≥25% in 85 Bars)',
       status: legPass ? 'Pass' : 'Fail',
       detail: `+${legGain.toFixed(1)}% from ${fmtP(swLo)} (${bars[swLoIdx][0]}) to ${fmtP(swHi)} (${bars[swHiIdx][0]})`
     });
@@ -2102,16 +2105,16 @@ function evaluateStock(stock, niftyMap, marketRegime){
       detail: `Close ${fmtP(c)} vs 50 MA ${fmtP(sma50[n-1])} (${ma50Rising?'rising':'down'}); 10 EMA ${fmtP(ema10[n-1])} vs 20 EMA ${fmtP(ema20[n-1])}`
     });
 
-    // Core 3: Close or low within 1% of 10 or 20 EMA
+    // Core 3: Close or low within +/-1.5% of 10 or 20 EMA; close not >2% below 20 EMA
     const nearer = Math.abs(dist10) <= Math.abs(dist20) ? '10 EMA' : '20 EMA';
     const emaTouchPass = !emaBroken && at10or20;
     crit.push({
-      name:'Within 1% of 10 or 20 EMA',
+      name:'Within ±1.5% of 10 or 20 EMA (Close ≥ -2% vs 20 EMA)',
       status: emaTouchPass ? 'Pass' : 'Fail',
-      detail: (emaBroken ? 'EMA BROKEN (>1% below 20 EMA) — ' : '') + `Dist to 10 EMA: ${fmtPct(dist10)} (low ${fmtPct(lowDist10)}), 20 EMA: ${fmtPct(dist20)} (low ${fmtPct(lowDist20)}); nearer: ${nearer}`
+      detail: (emaBroken ? 'EMA BROKEN (>2% below 20 EMA) — ' : '') + `Dist to 10 EMA: ${fmtPct(dist10)} (low ${fmtPct(lowDist10)}), 20 EMA: ${fmtPct(dist20)} (low ${fmtPct(lowDist20)}); nearer: ${nearer}`
     });
 
-    // Core 4: Orderly pullback (5–15%, max 20%) on lower volume, no heavy distribution
+    // Core 4: Orderly pullback (4–15%) on avg vol <= 1.1x 50D avg, zero heavy distribution days
     const pbPct = swHi > 0 ? ((swHi - c)/swHi)*100 : 0;
     let pbVolSum = 0, pbCnt = 0, distDays = 0;
     for(let i=swHiIdx+1; i<n; i++){
@@ -2119,14 +2122,14 @@ function evaluateStock(stock, niftyMap, marketRegime){
       if(closes[i] < closes[i-1] && vols[i] > avgVol50*1.4 && (closes[i-1]-closes[i])/closes[i-1] > 0.025) distDays++;
     }
     const pbAvgVol = pbCnt ? pbVolSum/pbCnt : v;
-    const pbPass = pbPct >= 4 && pbPct <= 20 && pbAvgVol <= avgVol50 * 1.05 && distDays === 0;
+    const pbPass = pbPct >= 4 && pbPct <= 15 && pbAvgVol <= avgVol50 * 1.1 && distDays === 0;
     crit.push({
-      name:'Orderly Pullback (5–15%, Max 20%) on Lower Vol',
+      name:'Orderly Pullback (4–15%) on Vol ≤ 1.1× & 0 Dist Days',
       status: pbPass ? 'Pass' : 'Fail',
       detail: `Pullback -${pbPct.toFixed(1)}% from ${bars[swHiIdx][0]} high; pullback avg vol ${(pbAvgVol/Math.max(1,avgVol50)).toFixed(2)}x 50D avg; distribution days: ${distDays}`
     });
 
-    // Independent Filter A & B rows in criteria
+    // Trigger rows in criteria
     crit.push({
       name:'Filter A: Inside Bar (Independent)',
       status: ibPass ? 'Pass' : 'Fail',
@@ -2141,21 +2144,32 @@ function evaluateStock(stock, niftyMap, marketRegime){
         ? `YES (${doji.type}, body ${doji.bodyPct.toFixed(1)}% of range${doji.strict?' [Strict ≤10%]':' [Loose ≤25%]'}), At 10/20 EMA w/ pullback & low vol: ${doji.atEmaPullback?'Yes':'No'}. Trigger > ${fmtP(doji.trigger)}`
         : (doji.tinyIgnored ? 'Ignored tiny-range bar (< 0.5x avg range)' : `Not a Doji (body ${doji.bodyPct.toFixed(1)}% of range)`)
     });
+    crit.push({
+      name:'Filter C: Green Close > Previous Day High',
+      status: greenAbovePrevHigh ? 'Pass' : 'Fail',
+      detail: greenAbovePrevHigh
+        ? `YES — green close ${fmtP(c)} > open ${fmtP(o)} and > prev high ${fmtP(highs[n-2])}`
+        : `No — close ${fmtP(c)} vs open ${fmtP(o)}, prev high ${fmtP(highs[n-2])}`
+    });
 
     const corePass = above200 && legPass && trendPass && emaTouchPass && pbPass;
-    const pivot = ibPass ? insideBar.trigger : (dojiPass ? doji.trigger : h);
-    const stop = Math.min(l, ema20[n-1]*0.985) * 0.995;
+    const pivot = ibPass ? insideBar.trigger : (dojiPass ? doji.trigger : (greenAbovePrevHigh ? highs[n-2] : h));
+    const stop = Math.min(l, ema20[n-1]*0.98) * 0.995;
     const riskPct = ((pivot - stop)/pivot)*100;
 
     let verdict = 'Not valid', conf = 2, keyReason = '';
-    if(corePass && (ibPass || dojiPass)){
+    if(corePass && (ibPass || dojiPass || greenAbovePrevHigh)){
       verdict = 'Valid'; conf = 9;
-      keyReason = `Core pullback at ${nearer} + ${ibPass?'Inside Bar':''}${ibPass&&dojiPass?' & ':''}${dojiPass?doji.type+' Doji':''}`;
+      const trigs = [];
+      if(ibPass) trigs.push('Inside Bar');
+      if(dojiPass) trigs.push(doji.type + ' Doji');
+      if(greenAbovePrevHigh) trigs.push('Green Close > Prev High');
+      keyReason = `Core pullback at ${nearer} + ${trigs.join(' & ')}`;
     } else if(corePass){
       verdict = 'Watchlist'; conf = 7;
       keyReason = `Core swing pullback (-${pbPct.toFixed(1)}%) at ${nearer} (${fmtPct(nearer==='10 EMA'?dist10:dist20)})`;
     } else {
-      keyReason = emaBroken ? 'EMA broken (>1% below 20 EMA)' : (crit.find(x=>x.status==='Fail')?.name + ' failed');
+      keyReason = emaBroken ? 'EMA broken (>2% below 20 EMA)' : (crit.find(x=>x.status==='Fail')?.name + ' failed');
     }
     if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf - 2);
 
@@ -2165,13 +2179,15 @@ function evaluateStock(stock, niftyMap, marketRegime){
 
     return {
       id:'swing', name:'Swing Pullback', verdict, conf, pivot, pivotDate:d,
-      corePass, insideBar, doji, keyReason, criteria:crit, riskChecks:checks,
+      corePass, insideBar, doji, greenAbovePrevHigh, keyReason, criteria:crit, riskChecks:checks,
       plan:{
-        entry: `Trigger > ${fmtP(pivot)}` + (ibPass?' (above mother bar high)':(dojiPass?' (above Doji high on confirmation)':' (above pullback bar high)')),
+        entry: greenAbovePrevHigh && !ibPass && !dojiPass
+          ? `${fmtP(c)} (triggered above prev high ${fmtP(highs[n-2])})`
+          : `Trigger > ${fmtP(pivot)}` + (ibPass?' (above mother bar high)':(dojiPass?' (above Doji high on confirmation)':' (above pullback bar high)')),
         stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk)`,
         targets: `${fmtP(swHi)} (prior swing high), ${fmtP(swHi*1.12)} (extension)` + (overhead[0]?`, Res: ${fmtP(overhead[0].price)}`:''),
         rr: `${rr.toFixed(1)}:1` + (rr < 2 ? ' (Below 2:1 min)' : ''),
-        invalidation: `Daily close >1% below 20 EMA (${fmtP(ema20[n-1]*0.99)})`
+        invalidation: `Daily close >2% below 20 EMA (${fmtP(ema20[n-1]*0.98)})`
       }
     };
   }
@@ -2191,20 +2207,34 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const sp3 = spreadOf([e10, e20, e50]);
     const sp4 = !isNaN(e200) ? spreadOf([e10, e20, e50, e200]) : NaN;
 
-    const conv2 = sp2 <= 1.5;
-    const conv3 = sp3 <= 3.0;
-    const conv4 = !isNaN(sp4) && sp4 <= 4.5;
+    const e200TrendOk = n >= 200 && !isNaN(e200) && !isNaN(ema200[n-11]) && e200 >= ema200[n-11] * 0.99;
 
-    const aboveMin2 = c >= Math.min(e10, e20) * 0.99;
-    const aboveMin3 = c >= Math.min(e10, e20, e50) * 0.99;
-    const aboveMin4 = !isNaN(e200) && c >= Math.min(e10, e20, e50, e200) * 0.99;
+    const conv2Spread = sp2 <= 1.5;
+    const conv3Spread = sp3 <= 3.0;
+    const conv4Spread = !isNaN(sp4) && sp4 <= 4.5;
 
-    crit.push({name:'Price Above 200 EMA', status: above200 ? 'Pass' : 'Fail', detail:`Close ${fmtP(c)} vs 200 EMA ${fmtP(e200Val)}`});
-    crit.push({name:'4 EMAs (10/20/50/200) Spread ≤ 4.5%', status: isNaN(sp4)?'Unclear':(conv4?'Pass':'Fail'),
+    const min2 = Math.min(e10, e20);
+    const min3 = Math.min(e10, e20, e50);
+    const min4 = !isNaN(e200) ? Math.min(e10, e20, e50, e200) : NaN;
+
+    const validPos2 = c >= min2;
+    const watchPos2 = c >= min2 * 0.98;
+    const validPos3 = c >= min3;
+    const watchPos3 = c >= min3 * 0.98;
+    const validPos4 = !isNaN(min4) && c >= min4;
+    const watchPos4 = !isNaN(min4) && c >= min4 * 0.98;
+
+    const conv4 = conv4Spread && e200TrendOk && watchPos4;
+    const conv3 = conv3Spread && above200 && watchPos3;
+    const conv2 = conv2Spread && above200 && watchPos2;
+
+    crit.push({name:'Trend Filter (2/3-EMA: Close > 200 EMA; 4-EMA: 200 EMA ≥ 99% of 10D Ago)', status: (above200 || e200TrendOk) ? 'Pass' : 'Fail',
+      detail:`Close ${fmtP(c)} vs 200 EMA ${fmtP(e200Val)} (${above200?'above':'below'}); 200 EMA vs 10D ago: ${!isNaN(e200)&&!isNaN(ema200[n-11])?(e200/ema200[n-11]*100).toFixed(2)+'%':'n/a'}`});
+    crit.push({name:'4 EMAs (10/20/50/200) Spread ≤ 4.5%', status: isNaN(sp4)?'Unclear':(conv4Spread?'Pass':'Fail'),
       detail: isNaN(sp4) ? 'Needs 200+ daily bars' : `Spread ${sp4.toFixed(2)}% (10:${fmtP(e10)}, 20:${fmtP(e20)}, 50:${fmtP(e50)}, 200:${fmtP(e200)})`});
-    crit.push({name:'3 EMAs (10/20/50) Spread ≤ 3.0%', status: conv3?'Pass':'Fail',
+    crit.push({name:'3 EMAs (10/20/50) Spread ≤ 3.0%', status: conv3Spread?'Pass':'Fail',
       detail: `Spread ${sp3.toFixed(2)}% (10:${fmtP(e10)}, 20:${fmtP(e20)}, 50:${fmtP(e50)})`});
-    crit.push({name:'2 EMAs (10/20) Spread ≤ 1.5%', status: conv2?'Pass':'Fail',
+    crit.push({name:'2 EMAs (10/20) Spread ≤ 1.5%', status: conv2Spread?'Pass':'Fail',
       detail: `Spread ${sp2.toFixed(2)}% (10:${fmtP(e10)}, 20:${fmtP(e20)})`});
 
     // Recent 10-day pivot high & low
@@ -2220,26 +2250,27 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const rr = (((measured - pivot) / pivot) * 100) / riskPct;
 
     let verdict = 'Not valid', conf = 2, tier = '', keyReason = '';
-    if(!above200){
-      verdict = 'Not valid'; conf = 1;
-      keyReason = `Price ${fmtP(c)} below 200 EMA ${fmtP(e200Val)}`;
-    } else if(conv4){
+    if(conv4){
       tier = '4 EMA';
-      verdict = (sp4 <= 3.0 && aboveMin4) ? 'Valid' : 'Watchlist';
+      verdict = (sp4 <= 3.0 && validPos4) ? 'Valid' : 'Watchlist';
       conf = verdict === 'Valid' ? 9 : 7;
       keyReason = `All 4 EMAs converged (${sp4.toFixed(1)}% spread) — trigger > ${fmtP(pivot)}`;
     } else if(conv3){
       tier = '3 EMA';
-      verdict = (sp3 <= 2.0 && aboveMin3) ? 'Valid' : 'Watchlist';
+      verdict = (sp3 <= 2.0 && validPos3) ? 'Valid' : 'Watchlist';
       conf = verdict === 'Valid' ? 8 : 6;
       keyReason = `3 EMAs (10/20/50) converged (${sp3.toFixed(1)}% spread) — trigger > ${fmtP(pivot)}`;
     } else if(conv2){
       tier = '2 EMA';
-      verdict = (sp2 <= 0.9 && aboveMin2) ? 'Valid' : 'Watchlist';
+      verdict = (sp2 <= 0.9 && validPos2) ? 'Valid' : 'Watchlist';
       conf = verdict === 'Valid' ? 7 : 6;
       keyReason = `2 EMAs (10/20) converged (${sp2.toFixed(1)}% spread) — trigger > ${fmtP(pivot)}`;
     } else {
-      keyReason = `EMAs wide (2-EMA: ${sp2.toFixed(1)}%, 3-EMA: ${sp3.toFixed(1)}%${isNaN(sp4)?'':`, 4-EMA: ${sp4.toFixed(1)}%`})`;
+      conf = 1;
+      if(conv4Spread && !e200TrendOk) keyReason = `4-EMA converged but 200 EMA < 99% of 10D-ago value`;
+      else if((conv3Spread || conv2Spread) && !above200) keyReason = `Price ${fmtP(c)} below 200 EMA ${fmtP(e200Val)}`;
+      else if(conv4Spread || conv3Spread || conv2Spread) keyReason = `Close ${fmtP(c)} below 98% of lowest converging EMA`;
+      else keyReason = `EMAs wide (2-EMA: ${sp2.toFixed(1)}%, 3-EMA: ${sp3.toFixed(1)}%${isNaN(sp4)?'':`, 4-EMA: ${sp4.toFixed(1)}%`})`;
     }
     if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf - 2);
     const {checks, overhead} = buildRiskChecks(pivot, 5, c > pivot);
@@ -2735,91 +2766,137 @@ function evaluateStock(stock, niftyMap, marketRegime){
         }
       }
     }
-    if(n >= 35){
-      const rLen = Math.min(40, n - 5), rStart = n - rLen;
-      let boxHi = -Infinity, boxLo = Infinity;
-      for(let i = rStart; i < n; i++){
-        if(highs[i] > boxHi) boxHi = highs[i];
-        if(lows[i] < boxLo) boxLo = lows[i];
-      }
-      const boxH = boxLo > 0 ? (boxHi - boxLo) / boxLo * 100 : 99;
-      if(boxH >= 5 && boxH <= 16){
-        let topT = 0, botT = 0, lastT = -9, lastB = -9;
-        for(let i = rStart; i < n; i++){
-          if(highs[i] >= boxHi * 0.98 && i - lastT >= 4){ topT++; lastT = i; }
-          if(lows[i] <= boxLo * 1.02 && i - lastB >= 4){ botT++; lastB = i; }
+    if(n >= 50 && !isNaN(sma50[n - 1]) && c > sma50[n - 1]){
+      const checkRect = (rStart, rEnd) => {
+        let boxHi = -Infinity, boxLo = Infinity;
+        for(let i = rStart; i <= rEnd; i++){
+          if(highs[i] > boxHi) boxHi = highs[i];
+          if(lows[i] < boxLo) boxLo = lows[i];
         }
-        if(topT >= 2 && botT >= 2) hits.push('rectangle');
+        const boxH = boxLo > 0 ? (boxHi - boxLo) / boxLo * 100 : 99;
+        if(boxH < 5 || boxH > 18) return false;
+        let topT = 0, botT = 0, lastT = -9, lastB = -9;
+        for(let i = rStart; i <= rEnd; i++){
+          if(highs[i] >= boxHi * 0.97 && i - lastT >= 3){ topT++; lastT = i; }
+          if(lows[i] <= boxLo * 1.03 && i - lastB >= 3){ botT++; lastB = i; }
+        }
+        if(topT < 2 || botT < 2) return false;
+        const boxMid = (boxHi + boxLo) / 2;
+        return c >= boxMid && c <= boxHi * 1.03;
+      };
+      let rectHit = false;
+      const maxRLen = Math.min(50, n);
+      for(let rLen = 30; rLen <= maxRLen; rLen++){
+        const rStart = n - rLen;
+        if(checkRect(rStart, n - 1) || (rLen >= 31 && checkRect(rStart, n - 2))){
+          rectHit = true;
+          break;
+        }
       }
+      if(rectHit) hits.push('rectangle');
     }
     if(n >= 45){
       const wLen = 25, wStart = n - wLen, wMid = wStart + 12;
       let h1 = -Infinity, l1 = Infinity, h2 = -Infinity, l2 = Infinity;
       for(let i = wStart; i < wMid; i++){ if(highs[i] > h1) h1 = highs[i]; if(lows[i] < l1) l1 = lows[i]; }
       for(let i = wMid; i < n; i++){ if(highs[i] > h2) h2 = highs[i]; if(lows[i] < l2) l2 = lows[i]; }
-      if(h2 < h1 * 0.97 && l2 < l1 * 0.99 && (h1 - h2) > (l1 - l2) * 1.25 && (h2 - l2) < (h1 - l1) * 0.78){
+      let fwHi10 = -Infinity, fwLo10 = Infinity;
+      for(let i = n - 10; i < n; i++){ if(highs[i] > fwHi10) fwHi10 = highs[i]; if(lows[i] < fwLo10) fwLo10 = lows[i]; }
+      const fwUpperHalf = fwHi10 > fwLo10 && c >= (fwHi10 + fwLo10) / 2;
+      if(h2 < h1 * 0.98 && l2 < l1 * 0.995 && (h1 - h2) > (l1 - l2) * 1.15 && (h2 - l2) < (h1 - l1) * 0.85 && fwUpperHalf){
         hits.push('falling_wedge');
       }
     }
 
     // --- REVERSAL ---
     if(n >= 75){
-      const span = Math.min(90, n - 5), st = n - span, seg = Math.floor(span / 3);
-      let lsLo = Infinity, lsLoI = st, hdLo = Infinity, hdLoI = st + seg, rsLo = Infinity, rsLoI = st + 2*seg;
-      let lsHi = -Infinity, lsHiI = st, hdHi = -Infinity, hdHiI = st + seg, rsHi = -Infinity, rsHiI = st + 2*seg;
-      for(let i = st; i < st + seg; i++){
-        if(lows[i] < lsLo){ lsLo = lows[i]; lsLoI = i; }
-        if(highs[i] > lsHi){ lsHi = highs[i]; lsHiI = i; }
-      }
-      for(let i = st + seg; i < st + 2*seg; i++){
-        if(lows[i] < hdLo){ hdLo = lows[i]; hdLoI = i; }
-        if(highs[i] > hdHi){ hdHi = highs[i]; hdHiI = i; }
-      }
-      for(let i = st + 2*seg; i < n; i++){
-        if(lows[i] < rsLo){ rsLo = lows[i]; rsLoI = i; }
-        if(highs[i] > rsHi){ rsHi = highs[i]; rsHiI = i; }
-      }
-      if(hdLo < lsLo * 0.96 && hdLo < rsLo * 0.96 && Math.abs(lsLo - rsLo) / Math.max(1, lsLo) <= 0.08){
-        let nk1 = -Infinity, nk2 = -Infinity;
-        for(let i = lsLoI; i <= hdLoI; i++) if(highs[i] > nk1) nk1 = highs[i];
-        for(let i = hdLoI; i <= rsLoI; i++) if(highs[i] > nk2) nk2 = highs[i];
-        const neck = Math.max(nk1, nk2);
-        const ext = neck > 0 ? (c - neck) / neck * 100 : -99;
-        if(ext >= -8 && ext <= 0) hits.push('ihs');
-        else if(ext > 0 && ext <= 10) hits.push('ihs_bo');
-      }
-      if(hdHi > lsHi * 1.04 && hdHi > rsHi * 1.04 && Math.abs(lsHi - rsHi) / Math.max(1, lsHi) <= 0.08){
-        let nk1 = Infinity, nk2 = Infinity;
-        for(let i = lsHiI; i <= hdHiI; i++) if(lows[i] < nk1) nk1 = lows[i];
-        for(let i = hdHiI; i <= rsHiI; i++) if(lows[i] < nk2) nk2 = lows[i];
-        const neck = Math.min(nk1, nk2);
-        const ext = neck > 0 ? (c - neck) / neck * 100 : 99;
-        if(ext >= -6 && ext <= 8) hits.push('hs');
+      const recVol12 = avgVol50 > 0 && (
+        vols[n - 1] >= avgVol50 * 1.2 ||
+        (n >= 2 && vols[n - 2] >= avgVol50 * 1.2) ||
+        (n >= 3 && vols[n - 3] >= avgVol50 * 1.2)
+      );
+
+      // Inverse H&S and Head & Shoulders: lookback up to 120 bars, 3 non-equal parts, shoulder-to-head gap >= 5 bars
+      const hsSpan = Math.min(120, n - 5), hsSt = n - hsSpan;
+
+      // Inverse H&S
+      let hdLo = Infinity, hdLoI = hsSt + 5;
+      for(let i = hsSt + 5; i <= n - 6; i++) if(lows[i] < hdLo){ hdLo = lows[i]; hdLoI = i; }
+      let lsLo = Infinity, lsLoI = hsSt;
+      for(let i = hsSt; i <= hdLoI - 5; i++) if(lows[i] < lsLo){ lsLo = lows[i]; lsLoI = i; }
+      let rsLo = Infinity, rsLoI = hdLoI + 5;
+      for(let i = hdLoI + 5; i < n; i++) if(lows[i] < rsLo){ rsLo = lows[i]; rsLoI = i; }
+      if((hdLoI - lsLoI) >= 5 && (rsLoI - hdLoI) >= 5 &&
+         hdLo <= lsLo * 0.97 && hdLo <= rsLo * 0.97 &&
+         Math.abs(lsLo - rsLo) / Math.max(1, Math.max(lsLo, rsLo)) <= 0.10){
+        let preIhsHi = -Infinity;
+        for(let i = Math.max(0, lsLoI - 120); i < lsLoI; i++) if(highs[i] > preIhsHi) preIhsHi = highs[i];
+        const ihsPriorDown = preIhsHi >= hdLo * 1.15;
+        if(ihsPriorDown){
+          let nk1 = -Infinity, nk2 = -Infinity;
+          for(let i = lsLoI; i <= hdLoI; i++) if(highs[i] > nk1) nk1 = highs[i];
+          for(let i = hdLoI; i <= rsLoI; i++) if(highs[i] > nk2) nk2 = highs[i];
+          const neck = (nk1 + nk2) / 2;
+          const ext = neck > 0 ? (c - neck) / neck * 100 : -99;
+          if(ext >= -10 && ext <= 0) hits.push('ihs');
+          else if(ext > 0 && ext <= 8 && recVol12) hits.push('ihs_bo');
+        }
       }
 
-      const half = Math.floor(span / 2);
-      let b1 = Infinity, b1I = st, b2 = Infinity, b2I = st + half;
-      for(let i = st; i < st + half; i++) if(lows[i] < b1){ b1 = lows[i]; b1I = i; }
-      for(let i = st + half; i < n; i++) if(lows[i] < b2){ b2 = lows[i]; b2I = i; }
-      if(b2I - b1I >= 15 && Math.abs(b1 - b2) / Math.max(1, b1) <= 0.04){
-        let midPk = -Infinity;
-        for(let i = b1I; i <= b2I; i++) if(highs[i] > midPk) midPk = highs[i];
-        const depth = midPk > 0 ? (midPk - Math.min(b1, b2)) / midPk * 100 : 0;
-        const ext = midPk > 0 ? (c - midPk) / midPk * 100 : -99;
-        if(depth >= 8 && ext > 0 && ext <= 10) hits.push('db_bo');
+      // Head & Shoulders (Bearish)
+      let hdHi = -Infinity, hdHiI = hsSt + 5;
+      for(let i = hsSt + 5; i <= n - 6; i++) if(highs[i] > hdHi){ hdHi = highs[i]; hdHiI = i; }
+      let lsHi = -Infinity, lsHiI = hsSt;
+      for(let i = hsSt; i <= hdHiI - 5; i++) if(highs[i] > lsHi){ lsHi = highs[i]; lsHiI = i; }
+      let rsHi = -Infinity, rsHiI = hdHiI + 5;
+      for(let i = hdHiI + 5; i < n; i++) if(highs[i] > rsHi){ rsHi = highs[i]; rsHiI = i; }
+      if((hdHiI - lsHiI) >= 5 && (rsHiI - hdHiI) >= 5 &&
+         hdHi >= lsHi * 1.03 && hdHi >= rsHi * 1.03 &&
+         Math.abs(lsHi - rsHi) / Math.max(1, Math.max(lsHi, rsHi)) <= 0.10){
+        let preHsLo = Infinity;
+        for(let i = Math.max(0, lsHiI - 120); i < lsHiI; i++) if(lows[i] < preHsLo) preHsLo = lows[i];
+        const hsPriorUp = preHsLo <= hdHi * 0.85;
+        if(hsPriorUp){
+          let nk1 = Infinity, nk2 = Infinity;
+          for(let i = lsHiI; i <= hdHiI; i++) if(lows[i] < nk1) nk1 = lows[i];
+          for(let i = hdHiI; i <= rsHiI; i++) if(lows[i] < nk2) nk2 = lows[i];
+          const neck = Math.min(nk1, nk2);
+          const ext = neck > 0 ? (c - neck) / neck * 100 : 99;
+          if(ext >= -6 && ext <= 8) hits.push('hs');
+        }
       }
 
-      let t1 = -Infinity, t1I = st, t2 = -Infinity, t2I = st + half;
-      for(let i = st; i < st + half; i++) if(highs[i] > t1){ t1 = highs[i]; t1I = i; }
-      for(let i = st + half; i < n; i++) if(highs[i] > t2){ t2 = highs[i]; t2I = i; }
-      if(t2I - t1I >= 15 && Math.abs(t1 - t2) / Math.max(1, t1) <= 0.04){
+      // Double Bottom - broken out & Double Top / broken
+      const dbSpan = Math.min(90, n - 5), dbSt = n - dbSpan, half = Math.floor(dbSpan / 2);
+      let b1 = Infinity, b1I = dbSt, b2 = Infinity, b2I = dbSt + half;
+      for(let i = dbSt; i < dbSt + half; i++) if(lows[i] < b1){ b1 = lows[i]; b1I = i; }
+      for(let i = dbSt + half; i < n; i++) if(lows[i] < b2){ b2 = lows[i]; b2I = i; }
+      if(b2I - b1I >= 12 && Math.abs(b1 - b2) / Math.max(1, Math.max(b1, b2)) <= 0.05){
+        let preDbHi = -Infinity;
+        for(let i = Math.max(0, b1I - 120); i < b1I; i++) if(highs[i] > preDbHi) preDbHi = highs[i];
+        const dbPriorDown = preDbHi >= b1 * 1.15;
+        if(dbPriorDown){
+          let midPk = -Infinity;
+          for(let i = b1I; i <= b2I; i++) if(highs[i] > midPk) midPk = highs[i];
+          const minBot = Math.min(b1, b2);
+          const peakAbovePct = minBot > 0 ? (midPk - minBot) / minBot * 100 : 0;
+          const ext = midPk > 0 ? (c - midPk) / midPk * 100 : -99;
+          if(peakAbovePct >= 7 && ext >= 0 && ext <= 8 && recVol12) hits.push('db_bo');
+        }
+      }
+
+      let t1 = -Infinity, t1I = dbSt, t2 = -Infinity, t2I = dbSt + half;
+      for(let i = dbSt; i < dbSt + half; i++) if(highs[i] > t1){ t1 = highs[i]; t1I = i; }
+      for(let i = dbSt + half; i < n; i++) if(highs[i] > t2){ t2 = highs[i]; t2I = i; }
+      if(t2I - t1I >= 12 && Math.abs(t1 - t2) / Math.max(1, Math.max(t1, t2)) <= 0.05){
         let midTr = Infinity;
         for(let i = t1I; i <= t2I; i++) if(lows[i] < midTr) midTr = lows[i];
-        const drop = t1 > 0 ? (Math.max(t1, t2) - midTr) / Math.max(t1, t2) * 100 : 0;
+        const maxTop = Math.max(t1, t2);
+        const drop = maxTop > 0 ? (maxTop - midTr) / maxTop * 100 : 0;
         const ext = midTr > 0 ? (c - midTr) / midTr * 100 : 99;
-        if(drop >= 7){
+        if(drop >= 6){
           if(ext >= 0 && ext <= 8) hits.push('dt');
-          else if(ext < 0 && ext >= -12) hits.push('dt_br');
+          else if(ext < 0 && ext >= -10 && recVol12) hits.push('dt_br');
         }
       }
     }
