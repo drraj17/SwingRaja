@@ -292,6 +292,12 @@ button{cursor:pointer;border:none;background:none}
 .rule-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .rule-row input,.rule-row select{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:6px 8px;font-size:12px;outline:none}
 .rule-row input[type=number]{width:76px;font-family:var(--mono)}
+.cf-hv-wrap{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cf-hv-lbl{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:7px;background:var(--surface2);border:1px solid var(--border);font-size:11.5px;font-weight:700;cursor:pointer;user-select:none}
+.cf-hv-lbl input[type=checkbox]{width:14px;height:14px;padding:0;margin:0;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+.cf-hv-lbl.hv-HVQ{color:#22d3ee;border-color:rgba(34,211,238,.45);background:rgba(34,211,238,.10)}
+.cf-hv-lbl.hv-HVY{color:#fb923c;border-color:rgba(251,146,60,.45);background:rgba(251,146,60,.10)}
+.cf-hv-lbl.hv-HVE{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.10)}
 .btn-sm{padding:6px 11px;border-radius:7px;font-size:12px;font-weight:700;background:var(--surface3);border:1px solid var(--border2);color:var(--text)}
 .btn-sm.primary{background:var(--accent);color:#0b0f17;border-color:var(--accent)}
 
@@ -3272,6 +3278,7 @@ const CF_FIELDS = [
   {id:'emaCross', label:'Custom EMA Cross',        type:'emaCross'},
   {id:'rs',      label:'RS Score (1\u201399)',    get:s=>s.rs},
   {id:'rvol',    label:'RVOL (x)',               get:s=>s.rvol},
+  {id:'hv',      label:'High Volume (HVQ / HVY / HVE)', type:'hv'},
   {id:'price',   label:'Price (\u20b9)',          get:s=>s.lastClose},
   {id:'chg1d',   label:'1D Change %',            get:s=>s.chg1d},
   {id:'ret1w',   label:'1W Return %',            get:s=>s.ret1w},
@@ -3320,7 +3327,7 @@ function saveSavedCF(silent=false){
 function computeCfAvail(){
   STATE.cfAvail = {};
   for(const f of CF_FIELDS){
-    if(f.type === 'priceEma' || f.type === 'emaDist' || f.type === 'emaCross'){ STATE.cfAvail[f.id] = STATE.stocks.length > 0; }
+    if(f.type === 'priceEma' || f.type === 'emaDist' || f.type === 'emaCross' || f.type === 'hv'){ STATE.cfAvail[f.id] = STATE.stocks.length > 0; }
     else if(f.type === 'date'){ STATE.cfAvail[f.id] = STATE.stocks.some(s => !!f.get(s)); }
     else { STATE.cfAvail[f.id] = STATE.stocks.some(s => { const v = f.get(s); return v != null && !isNaN(v); }); }
   }
@@ -3336,6 +3343,7 @@ function cfRuleOk(r){
   if(r.f === 'priceEma') return cfNum(r.v) && +r.v >= 2;
   if(r.f === 'emaDist') return cfNum(r.p) && +r.p >= 2 && cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2));
   if(r.f === 'emaCross') return cfNum(r.v) && cfNum(r.v2) && +r.v >= 2 && +r.v2 >= 2;
+  if(r.f === 'hv') return Array.isArray(r.hv) && r.hv.length > 0;
   return cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2));
 }
 function activeCfCount(){ return STATE.cf.filter(cfRuleOk).length; }
@@ -3391,6 +3399,24 @@ function passCF(s){
         for(let i = start; i < n; i++){
           if(op === 'cross_up' && e1[i-1] <= e2[i-1] && e1[i] > e2[i]){ hit = true; break; }
           if(op === 'cross_dn' && e1[i-1] >= e2[i-1] && e1[i] < e2[i]){ hit = true; break; }
+        }
+        if(!hit) return false;
+      }
+      continue;
+    }
+
+    if(f.type === 'hv'){
+      const sel = Array.isArray(r.hv) ? r.hv : [];
+      if(!sel.length) continue;
+      const lb = Math.max(1, Math.min(30, Math.round(+(r.lb || 5))));
+      if(lb <= 5){
+        if(!s.hv || s.hv.ago >= lb || !sel.includes(s.hv.tag)) return false;
+      } else {
+        const b = s.bars, n = b.length;
+        let hit = false;
+        for(let k = 0; k < lb && n - 1 - k >= 20; k++){
+          const t = hvTier(b, n - 1 - k, 63, 252);
+          if(t && sel.includes(t)){ hit = true; break; }
         }
         if(!hit) return false;
       }
@@ -3455,6 +3481,21 @@ function renderCFPanel(){
         ${isCross ? `<span style="font-size:12px;color:var(--muted)">in last</span><input type="number" min="1" max="60" class="cf-lb" value="${r.lb ?? 5}" style="width:54px"><span style="font-size:12px;color:var(--muted)">d</span>` : ''}
         <button class="btn-sm cf-del">✕</button></div>`;
     }
+    if(r.f === 'hv'){
+      const sel = Array.isArray(r.hv) ? r.hv : [];
+      const allOn = ['HVQ','HVY','HVE'].every(t => sel.includes(t));
+      return `<div class="rule-row" data-i="${i}">${fSel}
+        <span class="cf-hv-wrap">
+          <label class="cf-hv-lbl"><input type="checkbox" class="cf-hv-all" ${allOn?'checked':''}> All</label>
+          <label class="cf-hv-lbl hv-HVQ"><input type="checkbox" class="cf-hv-chk" value="HVQ" ${sel.includes('HVQ')?'checked':''}> HVQ</label>
+          <label class="cf-hv-lbl hv-HVY"><input type="checkbox" class="cf-hv-chk" value="HVY" ${sel.includes('HVY')?'checked':''}> HVY</label>
+          <label class="cf-hv-lbl hv-HVE"><input type="checkbox" class="cf-hv-chk" value="HVE" ${sel.includes('HVE')?'checked':''}> HVE</label>
+        </span>
+        <span style="font-size:12px;color:var(--muted)">in last</span>
+        <input type="number" min="1" max="30" class="cf-lb" value="${r.lb ?? 5}" style="width:54px">
+        <span style="font-size:12px;color:var(--muted)">d</span>
+        <button class="btn-sm cf-del">✕</button></div>`;
+    }
     return `<div class="rule-row" data-i="${i}">${fSel}
       <select class="cf-op">${ops.map(o=>`<option value="${o[0]}" ${r.op===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
       <input type="number" step="any" class="cf-v" value="${r.v ?? ''}" style="width:90px">
@@ -3490,14 +3531,25 @@ function renderCFPanel(){
       else if(nf === 'priceEma'){ r.op = 'above'; r.v = 20; r.v2 = ''; }
       else if(nf === 'emaDist'){ r.op = 'between'; r.p = 20; r.v = -2; r.v2 = 5; }
       else if(nf === 'emaCross'){ r.op = 'cross_up'; r.v = 10; r.v2 = 200; r.lb = 5; }
+      else if(nf === 'hv'){ r.hv = ['HVQ','HVY','HVE']; r.lb = 5; r.op = ''; r.v = ''; r.v2 = ''; }
       else { if(!['>','>=','<','<=','between'].includes(r.op)) r.op = '>='; }
       saveCF(); renderCFPanel();
     };
-    row.querySelector('.cf-op').onchange = e => { r.op = e.target.value; saveCF(); renderCFPanel(); };
-    row.querySelector('.cf-v').oninput = e => { r.v = e.target.value; saveCF(); };
+    const opEl = row.querySelector('.cf-op'); if(opEl) opEl.onchange = e => { r.op = e.target.value; saveCF(); renderCFPanel(); };
+    const vEl = row.querySelector('.cf-v'); if(vEl) vEl.oninput = e => { r.v = e.target.value; saveCF(); };
     const v2 = row.querySelector('.cf-v2'); if(v2) v2.oninput = e => { r.v2 = e.target.value; saveCF(); };
     const lb = row.querySelector('.cf-lb'); if(lb) lb.oninput = e => { r.lb = e.target.value; saveCF(); };
     const ep = row.querySelector('.cf-p'); if(ep) ep.oninput = e => { r.p = e.target.value; saveCF(); };
+    const hvAll = row.querySelector('.cf-hv-all');
+    if(hvAll) hvAll.onchange = () => {
+      r.hv = hvAll.checked ? ['HVQ','HVY','HVE'] : [];
+      saveCF(); renderCFPanel();
+    };
+    row.querySelectorAll('.cf-hv-chk').forEach(cb => cb.onchange = () => {
+      r.hv = [...row.querySelectorAll('.cf-hv-chk:checked')].map(x => x.value);
+      if(hvAll) hvAll.checked = ['HVQ','HVY','HVE'].every(t => r.hv.includes(t));
+      saveCF();
+    });
     row.querySelector('.cf-del').onclick = ()=>{ STATE.cf.splice(i,1); saveCF(); renderCFPanel(); };
   });
 
