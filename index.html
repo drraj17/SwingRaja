@@ -441,7 +441,6 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
     <div class="header-right">
       <span id="mktPill" class="pill mkt-up">NIFTY: UPTREND</span>
       <span id="statusPill" class="pill load">Loading…</span>
-      <button id="funnelBtn" class="icon-btn" title="Setup Funnel Report (VCP & Multi-Year BO)">📊</button>
       <button id="syncBtn" class="icon-btn" title="Backup, Restore & GitHub Sync" style="position:relative">☁<span id="syncDot" class="sync-dot"></span></button>
       <button id="alertBtn" class="icon-btn" title="Alerts" style="position:relative">🔔<span id="alertCnt" class="alert-cnt" style="display:none"></span></button>
       <button id="refreshBtn" class="icon-btn" title="Refresh EOD Data">
@@ -698,24 +697,6 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       </div>
       <button class="btn-sm" id="exClear" style="width:100%">Clear all marks</button>
     </div>
-  </div>
-</div>
-
-<!-- FUNNEL REPORT MODAL -->
-<div id="funnelModal" class="modal-bg">
-  <div class="modal" style="max-width:780px">
-    <div class="modal-head">
-      <strong>Setup Funnel Report · VCP &amp; Multi-Year BO</strong>
-      <div style="display:flex;align-items:center;gap:6px">
-        <select id="funnelScopeSel" class="sel">
-          <option value="all">All Loaded NSE</option>
-          <option value="wl">Active Watchlist</option>
-        </select>
-        <button id="copyFunnelBtn" class="btn-sm primary">Copy Report</button>
-        <button id="closeFunnelBtn" class="close-btn">✕</button>
-      </div>
-    </div>
-    <div class="modal-body" id="funnelBody"></div>
   </div>
 </div>
 
@@ -1458,24 +1439,23 @@ function evaluateStock(stock, niftyMap, marketRegime){
   // ==================== SETUP 1: VCP ====================
   function evalVCP(){
     const crit = [];
-    const f = {bars:false, rs70:false, baseDepth:false, lastContr:false, tight:false, vol:false, zone:false};
     if(n < 120){
-      return {id:'vcp', name:'VCP', verdict:'Not valid', conf:1, pivot:null, keyReason:'Insufficient history (< 120 daily bars)', criteria:crit, funnel:f};
+      return {id:'vcp', name:'VCP', verdict:'Not valid', conf:1, pivot:null, keyReason:'Insufficient history (< 120 daily bars)', criteria:crit};
     }
-    f.bars = true;
 
-    // 1. RS Score >= 70 (Watchlist), >= 75 (Valid)
+    // 1. RS Score: >= 70 for Valid & Watchlist
     const rsv = stock.rs;
     const rsWatchPass = rsv != null && rsv >= 70;
-    const rsValidPass = rsv != null && rsv >= 75;
-    f.rs70 = rsWatchPass;
+    const rsValidPass = rsv != null && rsv >= 70;
     crit.push({
-      name:'1 · RS Score (≥ 70 Watchlist / ≥ 75 Valid)',
-      status: rsv == null ? 'Unclear' : (rsValidPass ? 'Pass' : (rsWatchPass ? 'Unclear' : 'Fail')),
-      detail: rsv == null ? 'RS Score unavailable' : `RS Score ${rsv} (≥70 Watchlist, ≥75 Valid)`
+      name:'1 · RS Score (≥ 70)',
+      status: rsv == null ? 'Unclear' : (rsValidPass ? 'Pass' : 'Fail'),
+      detail: rsv == null ? 'RS Score unavailable' : `RS Score ${rsv} (≥70 required)`
     });
 
-    // 2. Base: pivot = highest high of last 90 bars excluding last 5 bars; runs from pivot bar to today; >= 15 bars; depth <= 35%; last third H-L range <= 12%
+    // 2. Base: pivot = highest high of last 90 bars excluding last 5 bars; runs from pivot bar to today; >= 15 bars
+    //    Valid: depth <= 40%, last third H-L range <= 15%
+    //    Watchlist (unchanged): depth <= 35%, last third H-L range <= 12%
     const lo0 = Math.max(0, n - 90);
     let hiIdx = lo0;
     for(let i = lo0; i <= n - 6; i++){
@@ -1489,8 +1469,8 @@ function evaluateStock(stock, niftyMap, marketRegime){
       if(lows[i] < baseLo){ baseLo = lows[i]; baseLoIdx = i; }
     }
     const baseDepth = pivot > 0 ? ((pivot - baseLo) / pivot) * 100 : 999;
-    const baseDepthPass = baseLen >= 15 && baseDepth <= 35;
-    f.baseDepth = baseDepthPass;
+    const baseDepthValidPass = baseLen >= 15 && baseDepth <= 40;
+    const baseDepthWatchPass = baseLen >= 15 && baseDepth <= 35;
 
     // Split base [hiIdx .. baseEnd] into 3 equal parts (T1, T2, T3)
     const totalBaseBars = baseEnd - hiIdx + 1;
@@ -1505,27 +1485,26 @@ function evaluateStock(stock, niftyMap, marketRegime){
       if(lows[i] < t3Lo){ t3Lo = lows[i]; t3LoIdx = i; }
     }
     const lastContrRange = (t3Hi > 0 && t3Lo < Infinity) ? ((t3Hi - t3Lo) / t3Hi) * 100 : 999;
-    const lastContrPass = totalBaseBars >= 9 && lastContrRange <= 12;
-    f.lastContr = lastContrPass;
+    const lastContrValidPass = totalBaseBars >= 9 && lastContrRange <= 15;
+    const lastContrWatchPass = totalBaseBars >= 9 && lastContrRange <= 12;
 
     crit.push({
-      name:'2 · Base (≥ 15 Bars, Depth ≤ 35%)',
-      status: baseDepthPass ? 'Pass' : 'Fail',
-      detail: `Base ${baseLen} bars (${(baseLen/5).toFixed(1)}w, ${bars[hiIdx][0]} → ${bars[baseEnd][0]}), pivot ${fmtP(pivot)}, low ${fmtP(baseLo)} (${bars[baseLoIdx][0]}), depth ${baseDepth.toFixed(1)}% (≤35%)`
+      name:'2 · Base (≥ 15 Bars, Depth ≤ 40% Valid / ≤ 35% Watch)',
+      status: baseDepthValidPass ? 'Pass' : 'Fail',
+      detail: `Base ${baseLen} bars (${(baseLen/5).toFixed(1)}w, ${bars[hiIdx][0]} → ${bars[baseEnd][0]}), pivot ${fmtP(pivot)}, low ${fmtP(baseLo)} (${bars[baseLoIdx][0]}), depth ${baseDepth.toFixed(1)}% (≤40% Valid / ≤35% Watch)`
     });
     crit.push({
-      name:'2b · Last Third Contraction (H–L Range ≤ 12%)',
-      status: lastContrPass ? 'Pass' : 'Fail',
-      detail: `Last 1/3 (${bars[t3Start][0]} → ${bars[t3End][0]}) H–L range ${lastContrRange.toFixed(1)}% (${fmtP(t3Lo)}–${fmtP(t3Hi)}, ≤12% required)`
+      name:'2b · Last Third Contraction (H–L Range ≤ 15% Valid / ≤ 12% Watch)',
+      status: lastContrValidPass ? 'Pass' : 'Fail',
+      detail: `Last 1/3 (${bars[t3Start][0]} → ${bars[t3End][0]}) H–L range ${lastContrRange.toFixed(1)}% (${fmtP(t3Lo)}–${fmtP(t3Hi)}, ≤15% Valid / ≤12% Watch)`
     });
 
-    // 3. Tightening: T1, T2, T3 avg ATR%; pass if T3 < T1 AND at most one violation of T1 > T2 > T3
+    // 3. Tightening (unchanged): T1, T2, T3 avg ATR%; pass if T3 < T1 AND at most one violation of T1 > T2 > T3
     const atrT1 = seg >= 2 ? atrPctAvg(t1Start, t1End) : NaN;
     const atrT2 = seg >= 2 ? atrPctAvg(t2Start, t2End) : NaN;
     const atrT3 = seg >= 2 ? atrPctAvg(t3Start, t3End) : NaN;
     const orderViolations = (atrT1 > atrT2 ? 0 : 1) + (atrT2 > atrT3 ? 0 : 1);
     const tightPass = !isNaN(atrT1) && !isNaN(atrT2) && !isNaN(atrT3) && (atrT3 < atrT1) && orderViolations <= 1;
-    f.tight = tightPass;
     crit.push({
       name:'3 · ATR% Tightening (T3 < T1, ≤ 1 Order Violation)',
       status: isNaN(atrT1) ? 'Unclear' : (tightPass ? 'Pass' : 'Fail'),
@@ -1533,74 +1512,76 @@ function evaluateStock(stock, niftyMap, marketRegime){
         : `ATR% thirds: T1 ${atrT1.toFixed(2)}% | T2 ${atrT2.toFixed(2)}% | T3 ${atrT3.toFixed(2)}% (T3<T1: ${atrT3<atrT1?'Yes':'No'}, violations: ${orderViolations})`
     });
 
-    // 4. Volume dry-up: EITHER (2nd-half avg vol <= 0.80x 1st-half avg vol) OR (last 7 bars avg vol < 50D avg vol)
+    // 4. Volume dry-up:
+    //    Valid: EITHER (2nd-half avg vol <= 0.85x 1st-half avg vol) OR (last 7 bars avg vol < 50D avg vol)
+    //    Watchlist (unchanged): EITHER (<= 0.80x) OR (last 7 bars avg vol < 50D avg vol)
     const mid = hiIdx + Math.floor(baseLen / 2);
     let v1 = 0, c1 = 0, v2 = 0, c2 = 0;
     for(let i = hiIdx; i <= baseEnd; i++){
       if(i <= mid){ v1 += vols[i]; c1++; } else { v2 += vols[i]; c2++; }
     }
     const volRatio = (c1 && c2 && v1 > 0) ? (v2 / c2) / (v1 / c1) : NaN;
-    const halfVolPass = !isNaN(volRatio) && volRatio <= 0.80;
+    const halfVolValidPass = !isNaN(volRatio) && volRatio <= 0.85;
+    const halfVolWatchPass = !isNaN(volRatio) && volRatio <= 0.80;
 
     let v7Sum = 0, v7Cnt = 0;
     for(let i = Math.max(0, n - 7); i < n; i++){ v7Sum += vols[i]; v7Cnt++; }
     const avgVol7 = v7Cnt ? v7Sum / v7Cnt : NaN;
     const vol7Ratio = (avgVol50 > 0 && !isNaN(avgVol7)) ? avgVol7 / avgVol50 : NaN;
     const vol7Pass = !isNaN(vol7Ratio) && avgVol7 < avgVol50;
-    const volPass = halfVolPass || vol7Pass;
-    f.vol = volPass;
+    const volValidPass = halfVolValidPass || vol7Pass;
+    const volWatchPass = halfVolWatchPass || vol7Pass;
     crit.push({
-      name:'4 · Volume Dry-Up (2nd-Half ≤ 0.80× OR Last 7D < 50D Avg)',
-      status: volPass ? 'Pass' : 'Fail',
-      detail: `2nd/1st half vol: ${isNaN(volRatio)?'n/a':volRatio.toFixed(2)+'×'} (≤0.80×: ${halfVolPass?'Pass':'Fail'}) OR last 7D avg vol: ${isNaN(vol7Ratio)?'n/a':vol7Ratio.toFixed(2)+'×'} of 50D avg (<1.00×: ${vol7Pass?'Pass':'Fail'})`
+      name:'4 · Volume Dry-Up (2nd-Half ≤ 0.85× Valid / ≤ 0.80× Watch OR Last 7D < 50D Avg)',
+      status: volValidPass ? 'Pass' : 'Fail',
+      detail: `2nd/1st half vol: ${isNaN(volRatio)?'n/a':volRatio.toFixed(2)+'×'} (≤0.85× Valid: ${halfVolValidPass?'Pass':'Fail'}) OR last 7D avg vol: ${isNaN(vol7Ratio)?'n/a':vol7Ratio.toFixed(2)+'×'} of 50D avg (<1.00×: ${vol7Pass?'Pass':'Fail'})`
     });
 
     // 5. Verdict & Price Zone
+    //    Valid: close 0% to +5% above pivot AND RVOL >= 1.25x AND RS >= 70
+    //    Watchlist (unchanged): Forming (-8% to 0%) OR 0% to +3% breakout missing Valid RVOL
     const ext = pivot > 0 ? ((c - pivot) / pivot) * 100 : -999;
-    const inBreakoutZone = ext >= 0 && ext <= 3.0;
+    const inValidBreakoutZone = ext >= 0 && ext <= 5.0;
+    const inWatchBreakoutZone = ext >= 0 && ext <= 3.0;
     const inFormingZone = ext >= -8.0 && ext < 0;
-    const inPriceZone = inBreakoutZone || inFormingZone;
-    f.zone = inPriceZone;
+    const boRvolValidPass = rvol >= 1.25;
 
-    const boRvolPass = rvol >= 1.4;
     crit.push({
-      name:'5 · Price Zone & Breakout Trigger (Valid 0..+3% w/ RVOL ≥ 1.4× & RS ≥ 75; Watch -8%..0%)',
-      status: inPriceZone ? (inBreakoutZone && boRvolPass && rsValidPass ? 'Pass' : 'Unclear') : 'Fail',
-      detail: `Close ${fmtP(c)} vs pivot ${fmtP(pivot)} (${fmtPct(ext)}); RVOL ${rvol.toFixed(2)}× (≥1.4× for Valid), RS ${rsv??'—'} (≥75 for Valid)`
+      name:'5 · Price Zone & Breakout Trigger (Valid 0..+5% w/ RVOL ≥ 1.25× & RS ≥ 70; Watch -8%..0%)',
+      status: (inValidBreakoutZone && boRvolValidPass && rsValidPass) ? 'Pass' : ((inFormingZone || inWatchBreakoutZone) ? 'Unclear' : 'Fail'),
+      detail: `Close ${fmtP(c)} vs pivot ${fmtP(pivot)} (${fmtPct(ext)}); RVOL ${rvol.toFixed(2)}× (≥1.25× for Valid), RS ${rsv??'—'} (≥70 for Valid)`
     });
 
-    const coreStruct = rsWatchPass && baseDepthPass && lastContrPass && tightPass && volPass;
+    const coreValidStruct = rsValidPass && baseDepthValidPass && lastContrValidPass && tightPass && volValidPass;
+    const coreWatchStruct = rsWatchPass && baseDepthWatchPass && lastContrWatchPass && tightPass && volWatchPass;
     let verdict = 'Not valid', conf = 2, stage = 'Incomplete', keyReason = '';
-    if(coreStruct && inBreakoutZone && boRvolPass && rsValidPass){
+    if(coreValidStruct && inValidBreakoutZone && boRvolValidPass){
       verdict = 'Valid';
       stage = 'Breakout';
       conf = rvol >= 1.8 ? 9 : 8;
-      keyReason = `Breakout: +${ext.toFixed(1)}% above pivot ${fmtP(pivot)} on ${rvol.toFixed(1)}× vol (RS ${rsv}, T3 ${atrT3.toFixed(2)}%)`;
-    } else if(coreStruct && inFormingZone){
+      keyReason = `Breakout: +${ext.toFixed(1)}% above pivot ${fmtP(pivot)} on ${rvol.toFixed(2)}× vol (RS ${rsv}, T3 ${atrT3.toFixed(2)}%)`;
+    } else if(coreWatchStruct && inFormingZone){
       verdict = 'Watchlist';
       stage = 'Forming';
       conf = ext >= -5.0 ? 7 : 6;
       keyReason = `Forming: ${Math.abs(ext).toFixed(1)}% below pivot ${fmtP(pivot)}; base ${baseDepth.toFixed(1)}%, last 1/3 ${lastContrRange.toFixed(1)}%`;
-    } else if(coreStruct && inBreakoutZone){
+    } else if(coreWatchStruct && inWatchBreakoutZone){
       verdict = 'Watchlist';
       stage = 'Breakout (Watch)';
       conf = 7;
-      const miss = [];
-      if(!boRvolPass) miss.push(`RVOL ${rvol.toFixed(2)}× < 1.4×`);
-      if(!rsValidPass) miss.push(`RS ${rsv} < 75`);
-      keyReason = `Breakout (+${ext.toFixed(1)}%) on Watchlist — needs ${miss.join(' & ')}`;
+      keyReason = `Breakout (+${ext.toFixed(1)}%) on Watchlist — needs RVOL ≥ 1.25× (now ${rvol.toFixed(2)}×)`;
     } else {
-      if(coreStruct && ext > 3.0){
+      if(coreValidStruct && ext > 5.0){
         stage = 'Extended';
-        keyReason = `Extended +${ext.toFixed(1)}% above pivot (> +3% limit)`;
-      } else if(coreStruct && ext < -8.0){
+        keyReason = `Extended +${ext.toFixed(1)}% above pivot (> +5% limit)`;
+      } else if(coreWatchStruct && ext < -8.0){
         stage = 'Too far below';
         keyReason = `Price ${Math.abs(ext).toFixed(1)}% below pivot (outside -8% Forming zone)`;
       } else {
         const failed = crit.find(x => x.status === 'Fail');
         keyReason = failed ? failed.name + ' failed' : 'VCP incomplete';
       }
-      conf = (rsWatchPass && baseDepthPass) ? 4 : 2;
+      conf = (rsValidPass && baseDepthValidPass) ? 4 : 2;
     }
     if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf - 2);
 
@@ -1608,15 +1589,15 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const fLoIdx = t3Lo < Infinity ? t3LoIdx : baseLoIdx;
     const stop = fLo * 0.995;
     const riskPct = Math.max(0.1, (pivot - stop) / pivot * 100);
-    const {checks, overhead} = buildRiskChecks(pivot, 3, c >= pivot);
+    const {checks, overhead} = buildRiskChecks(pivot, 5, c >= pivot);
     const measured = pivot * (1 + Math.max(0.20, baseDepth / 100));
     const rr = riskPct > 0 ? (((measured - pivot) / pivot) * 100) / riskPct : 0;
     const s50 = sma50[n - 1];
     return {
       id:'vcp', name:'VCP', verdict, conf, pivot, pivotDate:bars[hiIdx][0], stage,
-      keyReason, criteria:crit, riskChecks:checks, funnel:f,
+      keyReason, criteria:crit, riskChecks:checks,
       plan: {
-        entry: (verdict === 'Valid') ? `${fmtP(c)} (breakout, max ${fmtP(pivot*1.03)})` : `Close ≥ ${fmtP(pivot)} on ≥1.4× vol (max ${fmtP(pivot*1.03)})`,
+        entry: (verdict === 'Valid') ? `${fmtP(c)} (breakout, max ${fmtP(pivot*1.05)})` : `Close ≥ ${fmtP(pivot)} on ≥1.25× vol (max ${fmtP(pivot*1.05)})`,
         stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk, below ${bars[fLoIdx][0]} low)`,
         targets: `${fmtP(measured)} (measured)` + (overhead[0] ? `, Res: ${fmtP(overhead[0].price)}` : ''),
         rr: `${rr.toFixed(1)}:1` + (rr < 2 ? ' (Below 2:1 min)' : ''),
@@ -1628,20 +1609,20 @@ function evaluateStock(stock, niftyMap, marketRegime){
   // ==================== SETUP 2: MULTI-YEAR BREAKOUT ====================
   function evalMYBO(){
     const crit = [];
-    const f = {bars:false, lidAge:false, tests:false, depth:false, trend:false, rs:false, zoneVol:false};
     const wk = resampleBars(bars, 'W');
     const wn = wk.length;
-    if(wn < 130){
-      return {id:'mybo', name:'Multi-Year BO', verdict:'Not valid', conf:1, pivot:null, keyReason:`Insufficient weekly history (${wn}w < 130w required)`, criteria:crit, funnel:f};
+    if(wn < 110){
+      return {id:'mybo', name:'Multi-Year BO', verdict:'Not valid', conf:1, pivot:null, keyReason:`Insufficient weekly history (${wn}w < 110w required)`, criteria:crit};
     }
-    f.bars = true;
+    const watchBarsOk = wn >= 130;
 
     const wCloses = new Float64Array(wn), wHighs = new Float64Array(wn), wLows = new Float64Array(wn), wVols = new Float64Array(wn);
     for(let i = 0; i < wn; i++){ wHighs[i] = wk[i][2]; wLows[i] = wk[i][3]; wCloses[i] = wk[i][4]; wVols[i] = wk[i][5]; }
     const wEma40 = calcEMA(wCloses, 40);
     const wVol50 = calcSMA(wVols, 50);
 
-    // 1. Lid: highest weekly high over past 260 weeks excluding most recent 6 weeks; >= 104 weeks old
+    // 1. Lid: highest weekly high over past 260 weeks excluding most recent 6 weeks
+    //    Valid: >= 40 weeks old; Watchlist (unchanged): >= 104 weeks old
     const excl = 6;
     const endIdx = wn - 1 - excl;
     const startIdx = Math.max(0, wn - 260);
@@ -1652,75 +1633,84 @@ function evaluateStock(stock, niftyMap, marketRegime){
     }
     const ageWeeks = (wn - 1) - hiIdx;
     const ageYears = ageWeeks / 52;
-    const lidAgePass = ageWeeks >= 104;
-    f.lidAge = lidAgePass;
+    const lidAgeValidPass = ageWeeks >= 40;
+    const lidAgeWatchPass = ageWeeks >= 104;
     crit.push({
-      name:'1 · Lid Age (260W High Excl. 6W, ≥ 104W Old)',
-      status: lidAgePass ? 'Pass' : 'Fail',
-      detail: lidAgePass
-        ? `Multi-year lid ${fmtP(hiVal)} on ${wk[hiIdx][0]} (${ageYears.toFixed(1)} yrs / ${ageWeeks}w old)`
-        : `Highest peak ${fmtP(hiVal)} (${wk[hiIdx][0]}) is only ${ageYears.toFixed(1)} yrs (${ageWeeks}w) old (< 104w)`
+      name:'1 · Lid Age (260W High Excl. 6W, ≥ 40W Valid / ≥ 104W Watch)',
+      status: lidAgeValidPass ? 'Pass' : 'Fail',
+      detail: lidAgeValidPass
+        ? `Lid ${fmtP(hiVal)} on ${wk[hiIdx][0]} (${ageWeeks}w / ${ageYears.toFixed(1)} yrs old)`
+        : `Highest peak ${fmtP(hiVal)} (${wk[hiIdx][0]}) is only ${ageWeeks}w old (< 40w)`
     });
 
-    // 2. Tests: lid peak counts as test 1; >= 2 distinct weekly highs within 4% of lid, >= 8 weeks apart, spanning >= 26 weeks to today (no rejection req)
-    const preTests = [];
-    let lastPre = hiIdx;
-    for(let i = hiIdx - 8; i >= startIdx; i--){
-      if(wHighs[i] >= hiVal * 0.96 && (lastPre - i) >= 8){
-        preTests.push(i);
-        lastPre = i;
+    // 2. Tests (lid peak counts as test 1)
+    //    Valid: >= 2 weekly highs within 6% of lid, >= 5 weeks apart, spanning >= 20 weeks
+    //    Watchlist (unchanged): >= 2 weekly highs within 4% of lid, >= 8 weeks apart, spanning >= 26 weeks
+    function findLidTests(tol, minGap){
+      const pre = [];
+      let lastPre = hiIdx;
+      for(let i = hiIdx - minGap; i >= startIdx; i--){
+        if(wHighs[i] >= hiVal * (1 - tol) && (lastPre - i) >= minGap){
+          pre.push(i);
+          lastPre = i;
+        }
       }
-    }
-    preTests.reverse();
-    const postTests = [];
-    let lastPost = hiIdx;
-    for(let i = hiIdx + 8; i <= endIdx; i++){
-      if(wHighs[i] >= hiVal * 0.96 && (i - lastPost) >= 8){
-        postTests.push(i);
-        lastPost = i;
+      pre.reverse();
+      const post = [];
+      let lastPost = hiIdx;
+      for(let i = hiIdx + minGap; i <= endIdx; i++){
+        if(wHighs[i] >= hiVal * (1 - tol) && (i - lastPost) >= minGap){
+          post.push(i);
+          lastPost = i;
+        }
       }
+      const all = [...pre, hiIdx, ...post];
+      const span = all.length ? ((wn - 1) - all[0]) : 0;
+      return {all, span};
     }
-    const allTests = [...preTests, hiIdx, ...postTests];
-    const spanWeeks = allTests.length ? ((wn - 1) - allTests[0]) : 0;
-    const testPass = allTests.length >= 2 && spanWeeks >= 26;
-    f.tests = testPass;
+
+    const vTests = findLidTests(0.06, 5);
+    const wTests = findLidTests(0.04, 8);
+    const testValidPass = vTests.all.length >= 2 && vTests.span >= 20;
+    const testWatchPass = wTests.all.length >= 2 && wTests.span >= 26;
     crit.push({
-      name:'2 · Tests (≥ 2 Highs Within 4% of Lid, ≥ 8W Apart, ≥ 26W Span)',
-      status: testPass ? 'Pass' : 'Fail',
-      detail: `${allTests.length} test(s) (peak = test #1): ${allTests.slice(0, 4).map(i => wk[i][0]).join(', ')}; span ${spanWeeks}w (${(spanWeeks/4.33).toFixed(1)}m)`
+      name:'2 · Tests (Valid: ≥ 2 Highs Within 6%, ≥ 5W Apart, ≥ 20W Span)',
+      status: testValidPass ? 'Pass' : 'Fail',
+      detail: `${vTests.all.length} test(s) (peak = test #1): ${vTests.all.slice(0, 4).map(i => wk[i][0]).join(', ')}; span ${vTests.span}w (${(vTests.span/4.33).toFixed(1)}m)`
     });
 
     // 3. Depth: deepest pullback between first and last test <= 50% of lid
-    const firstT = allTests[0];
-    const lastT = allTests[allTests.length - 1];
-    let minPullLow = Infinity;
-    for(let i = firstT; i <= lastT; i++){
-      if(wLows[i] < minPullLow) minPullLow = wLows[i];
+    function calcDepthBetween(arr){
+      const fT = arr[0], lT = arr[arr.length - 1];
+      let lo = Infinity;
+      for(let i = fT; i <= lT; i++) if(wLows[i] < lo) lo = wLows[i];
+      const pct = (hiVal > 0 && lo < Infinity) ? ((hiVal - lo) / hiVal) * 100 : 999;
+      return {fT, lT, lo, pct};
     }
-    const maxPullbackPct = (hiVal > 0 && minPullLow < Infinity) ? ((hiVal - minPullLow) / hiVal) * 100 : 999;
-    const depthPass = maxPullbackPct <= 50;
-    f.depth = depthPass;
+    const vDepth = calcDepthBetween(vTests.all);
+    const wDepth = calcDepthBetween(wTests.all);
+    const depthValidPass = vDepth.pct <= 50;
+    const depthWatchPass = wDepth.pct <= 50;
     crit.push({
       name:'3 · Depth (Pullback Between 1st & Last Test ≤ 50%)',
-      status: depthPass ? 'Pass' : 'Fail',
-      detail: `Deepest pullback between ${wk[firstT][0]} and ${wk[lastT][0]}: low ${fmtP(minPullLow)} (-${maxPullbackPct.toFixed(1)}% vs lid ${fmtP(hiVal)}, ≤50% req)`
+      status: depthValidPass ? 'Pass' : 'Fail',
+      detail: `Deepest pullback between ${wk[vDepth.fT][0]} and ${wk[vDepth.lT][0]}: low ${fmtP(vDepth.lo)} (-${vDepth.pct.toFixed(1)}% vs lid ${fmtP(hiVal)}, ≤50% req)`
     });
 
-    // 4. Trend: weekly close > 40W EMA AND 40W EMA rising (today > 4 weeks ago)
+    // 4. Trend (unchanged): weekly close > 40W EMA AND 40W EMA rising (today > 4 weeks ago)
     const lw = wk[wn - 1];
     const above40 = lw[4] > wEma40[wn - 1];
     const ma40Rising = wn > 44 && wEma40[wn - 1] > wEma40[wn - 5];
     const trendPass = above40 && ma40Rising;
-    f.trend = trendPass;
     crit.push({
       name:'4 · Trend (Weekly Close > Rising 40W EMA)',
       status: trendPass ? 'Pass' : 'Fail',
       detail: `Weekly close ${fmtP(lw[4])} vs 40W EMA ${fmtP(wEma40[wn - 1])} (${ma40Rising ? 'rising vs 4w ago' : 'not rising'})`
     });
 
-    // 5. RS: stock RS Score >= 70 AND RS line vs NIFTY >= 90% of 52W RS high
+    // 5. RS: stock RS Score >= 70; RS line vs NIFTY >= 85% for Valid (>= 90% unchanged for Watchlist)
     const rsScorePass = stock.rs != null && stock.rs >= 70;
-    let rsLineStatus = 'Unclear', rsDetail = 'NIFTY benchmark unavailable';
+    let rsLineValidStatus = 'Unclear', rsLineWatchStatus = 'Unclear', rsDetail = 'NIFTY benchmark unavailable';
     if(niftyMap.size > 50){
       const rsArr = [];
       for(let i = Math.max(0, wn - 52); i < wn; i++){
@@ -1731,29 +1721,31 @@ function evaluateStock(stock, niftyMap, marketRegime){
         const rsNow = rsArr[rsArr.length - 1];
         const rsMax = Math.max(...rsArr);
         const rsPctOfHi = (rsNow / rsMax) * 100;
-        rsLineStatus = rsPctOfHi >= 90 ? 'Pass' : 'Fail';
-        rsDetail = `RS line at ${rsPctOfHi.toFixed(1)}% of 52W RS high (≥90%)`;
+        rsLineValidStatus = rsPctOfHi >= 85 ? 'Pass' : 'Fail';
+        rsLineWatchStatus = rsPctOfHi >= 90 ? 'Pass' : 'Fail';
+        rsDetail = `RS line at ${rsPctOfHi.toFixed(1)}% of 52W RS high (≥85% Valid / ≥90% Watch)`;
       }
     }
-    const rsPass = rsScorePass && rsLineStatus !== 'Fail';
-    f.rs = rsPass;
+    const rsValidPass = rsScorePass && rsLineValidStatus !== 'Fail';
+    const rsWatchPass = rsScorePass && rsLineWatchStatus !== 'Fail';
     crit.push({
-      name:'5 · RS (Stock RS ≥ 70 & RS Line ≥ 90% of 52W High)',
-      status: rsPass ? (rsLineStatus === 'Unclear' ? 'Unclear' : 'Pass') : 'Fail',
+      name:'5 · RS (Stock RS ≥ 70 & RS Line ≥ 85% Valid / ≥ 90% Watch)',
+      status: rsValidPass ? (rsLineValidStatus === 'Unclear' ? 'Unclear' : 'Pass') : 'Fail',
       detail: `RS Score ${stock.rs ?? '—'} (≥70); ${rsDetail}`
     });
 
-    // 6. Verdict: Valid (+1.5% to +10%, close in upper 40%, breakout wk or prior wk vol >= 1.3x 50W avg)
-    //             Watchlist (-10% to +1.5%, trend passed, last 4W H-L range narrower than prior 4W)
+    // 6. Verdict:
+    //    Valid: weekly close +1% to +12% above lid, close in upper 50% (>= 50% of range), breakout wk OR prior wk vol >= 1.2x 50W avg (higher conf >= 1.5x)
+    //    Watchlist (unchanged): close -10% to +1.5%, trend passed, last 4W H-L range narrower than prior 4W
     const wCloseAbovePct = hiVal > 0 ? ((lw[4] - hiVal) / hiVal) * 100 : -999;
     const wRng = lw[2] - lw[3];
     const wPosInBar = wRng > 0 ? (lw[4] - lw[3]) / wRng : 0.5;
     const wRvolCur = (wVol50[wn - 1] > 0) ? (wk[wn - 1][5] / wVol50[wn - 1]) : 0;
     const wRvolPrev = (wn >= 2 && wVol50[wn - 2] > 0) ? (wk[wn - 2][5] / wVol50[wn - 2]) : 0;
     const wRvol = Math.max(wRvolCur, wRvolPrev);
-    const volPass = wRvol >= 1.3;
+    const volValidPass = wRvol >= 1.2;
 
-    const boValidPass = wCloseAbovePct >= 1.5 && wCloseAbovePct <= 10.0 && wPosInBar >= 0.6 && volPass;
+    const boValidPass = wCloseAbovePct >= 1.0 && wCloseAbovePct <= 12.0 && wPosInBar >= 0.5 && volValidPass;
 
     let hiPrev4 = -Infinity, loPrev4 = Infinity, hiLast4 = -Infinity, loLast4 = Infinity;
     for(let i = wn - 8; i < wn - 4; i++){
@@ -1769,48 +1761,48 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const narrow4w = rngPrev4Pct > 0 && rngLast4Pct < rngPrev4Pct;
     const watchPass = wCloseAbovePct >= -10.0 && wCloseAbovePct < 1.5 && narrow4w;
 
-    f.zoneVol = boValidPass || watchPass;
     crit.push({
-      name:'6 · Zone & Volume (Valid +1.5%..+10%, Upper 40%, Vol ≥ 1.3×; Watch -10%..+1.5% Narrowing)',
+      name:'6 · Zone & Volume (Valid +1%..+12%, Upper 50%, Vol ≥ 1.2×; Watch -10%..+1.5% Narrowing)',
       status: boValidPass ? 'Pass' : (watchPass ? 'Unclear' : 'Fail'),
       detail: `Close ${fmtP(lw[4])} (${fmtPct(wCloseAbovePct)} vs lid), bar pos ${(wPosInBar*100).toFixed(0)}%, wk/prev vol ${wRvol.toFixed(2)}× (cur ${wRvolCur.toFixed(2)}×, prev ${wRvolPrev.toFixed(2)}×); 4W H–L range ${rngPrev4Pct.toFixed(1)}% → ${rngLast4Pct.toFixed(1)}%`
     });
 
-    const coreOk = lidAgePass && testPass && depthPass && trendPass && rsPass;
+    const coreValidOk = lidAgeValidPass && testValidPass && depthValidPass && trendPass && rsValidPass;
+    const coreWatchOk = watchBarsOk && lidAgeWatchPass && testWatchPass && depthWatchPass && trendPass && rsWatchPass;
     let verdict = 'Not valid', conf = 2, keyReason = '';
-    if(coreOk && boValidPass){
+    if(coreValidOk && boValidPass){
       verdict = 'Valid';
       conf = wRvol >= 1.5 ? 9 : 7;
-      keyReason = `Breaking ${ageYears.toFixed(1)}-yr lid ${fmtP(hiVal)} (${fmtPct(wCloseAbovePct)}) on ${wRvol.toFixed(1)}× wk vol (RS ${stock.rs})`;
-    } else if(coreOk && watchPass){
+      keyReason = `Breaking ${ageWeeks}w lid ${fmtP(hiVal)} (${fmtPct(wCloseAbovePct)}) on ${wRvol.toFixed(1)}× wk vol (RS ${stock.rs})`;
+    } else if(coreWatchOk && watchPass){
       verdict = 'Watchlist';
       conf = 7;
       keyReason = `Narrowing 4W coil (${fmtPct(wCloseAbovePct)}) below ${ageYears.toFixed(1)}-yr lid ${fmtP(hiVal)} (RS ${stock.rs})`;
     } else {
-      if(wCloseAbovePct > 10.0) keyReason = `Extended +${wCloseAbovePct.toFixed(1)}% above lid (> +10% limit)`;
-      else if(coreOk && wCloseAbovePct >= -10.0 && wCloseAbovePct < 1.5 && !narrow4w) keyReason = `Within Watchlist zone but last 4W H–L range not narrowing (${rngPrev4Pct.toFixed(1)}% → ${rngLast4Pct.toFixed(1)}%)`;
+      if(wCloseAbovePct > 12.0) keyReason = `Extended +${wCloseAbovePct.toFixed(1)}% above lid (> +12% limit)`;
+      else if(coreWatchOk && wCloseAbovePct >= -10.0 && wCloseAbovePct < 1.5 && !narrow4w) keyReason = `Within Watchlist zone but last 4W H–L range not narrowing (${rngPrev4Pct.toFixed(1)}% → ${rngLast4Pct.toFixed(1)}%)`;
       else {
         const failed = crit.find(x => x.status === 'Fail');
         keyReason = failed ? failed.detail : 'Does not meet Multi-Year BO rules';
       }
-      conf = lidAgePass && testPass ? 3 : 2;
+      conf = lidAgeValidPass && testValidPass ? 3 : 2;
     }
     if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf - 2);
 
     const stop = Math.min(lw[3], hiVal * 0.94);
     const riskPct = Math.max(0.1, ((hiVal - stop) / hiVal) * 100);
-    const baseLow = minPullLow < Infinity ? minPullLow : Math.min(...wLows.slice(hiIdx));
+    const baseLow = vDepth.lo < Infinity ? vDepth.lo : Math.min(...wLows.slice(hiIdx));
     const measured = hiVal + (hiVal - baseLow) * 0.6;
     const rr = riskPct > 0 ? (((measured - hiVal) / hiVal) * 100) / riskPct : 0;
-    const {checks, overhead} = buildRiskChecks(hiVal, 10, boValidPass);
+    const {checks, overhead} = buildRiskChecks(hiVal, 12, boValidPass);
 
     return {
       id:'mybo', name:'Multi-Year BO', verdict, conf, pivot:hiVal, pivotDate:wk[hiIdx][0],
-      keyReason, criteria:crit, riskChecks:checks, funnel:f,
+      keyReason, criteria:crit, riskChecks:checks,
       plan:{
-        entry: boValidPass ? `${fmtP(lw[4])} (weekly close confirmed, max ${fmtP(hiVal*1.10)})` : `Weekly close ≥ ${fmtP(hiVal*1.015)} (max ${fmtP(hiVal*1.10)}) on ≥1.3× 50W vol`,
+        entry: boValidPass ? `${fmtP(lw[4])} (weekly close confirmed, max ${fmtP(hiVal*1.12)})` : `Weekly close ≥ ${fmtP(hiVal*1.01)} (max ${fmtP(hiVal*1.12)}) on ≥1.2× 50W vol`,
         stop: `${fmtP(stop)} (${riskPct.toFixed(1)}% risk below breakout level)`,
-        targets: `${fmtP(measured)} (measured multi-year move)` + (overhead[0] ? `, Res: ${fmtP(overhead[0].price)}` : ''),
+        targets: `${fmtP(measured)} (measured move)` + (overhead[0] ? `, Res: ${fmtP(overhead[0].price)}` : ''),
         rr: `${rr.toFixed(1)}:1` + (rr < 2 ? ' (Below 2:1 min)' : ''),
         invalidation: `Weekly close back below ${fmtP(hiVal)} (${wk[hiIdx][0]} lid)`
       }
@@ -5515,170 +5507,6 @@ document.getElementById('createWlBtn').onclick = ()=>{
 };
 
 
-// ================= FUNNEL REPORT (VCP & MULTI-YEAR BO) =================
-function computeFunnelReport(stocks){
-  const list = Array.isArray(stocks) ? stocks : STATE.stocks;
-  const total = list.length;
-
-  function runFunnel(setupId, ruleDefs){
-    const counts = new Array(ruleDefs.length + 2).fill(0);
-    counts[0] = total;
-    let validCnt = 0, watchCnt = 0;
-
-    for(const s of list){
-      try{
-        if(!s || !s.bars || !s.bars.length) continue;
-        if(!s.liqOk) continue;
-        counts[1]++;
-        const st = s.setups && s.setups[setupId];
-        const fl = st && st.funnel;
-        if(!st || !fl) continue;
-
-        let alive = true;
-        for(let i = 0; i < ruleDefs.length; i++){
-          if(!fl[ruleDefs[i].key]){ alive = false; break; }
-          counts[i + 2]++;
-        }
-        if(alive){
-          if(st.verdict === 'Valid') validCnt++;
-          else if(st.verdict === 'Watchlist') watchCnt++;
-        }
-      }catch(e){
-        // Skip stocks with insufficient/malformed data instead of crashing
-      }
-    }
-
-    const labels = [
-      'Universe',
-      'After liquidity filter (20D avg val ≥ ₹1 Cr)',
-      ...ruleDefs.map(r => r.label)
-    ];
-    const rows = labels.map((label, idx) => ({
-      label,
-      alive: counts[idx],
-      dropped: idx === 0 ? null : (counts[idx - 1] - counts[idx])
-    }));
-    return {rows, valid: validCnt, watchlist: watchCnt};
-  }
-
-  const vcp = runFunnel('vcp', [
-    {key:'bars',      label:'Bars (≥ 120 daily)'},
-    {key:'rs70',      label:'RS ≥ 70'},
-    {key:'baseDepth', label:'Base + depth (≥ 15 bars, ≤ 35%)'},
-    {key:'lastContr', label:'Last contraction (last 1/3 H–L ≤ 12%)'},
-    {key:'tight',     label:'ATR tightening (T3 < T1, ≤ 1 violation)'},
-    {key:'vol',       label:'Volume dry-up (≤ 0.80× OR 7D < 50D)'},
-    {key:'zone',      label:'Price zone (-8% to +3% of pivot)'}
-  ]);
-
-  const mybo = runFunnel('mybo', [
-    {key:'bars',    label:'Bars (≥ 130 weekly)'},
-    {key:'lidAge',  label:'Lid age (260W excl. 6W, ≥ 104W old)'},
-    {key:'tests',   label:'Tests (≥ 2 highs within 4%, ≥ 8W apart, ≥ 26W span)'},
-    {key:'depth',   label:'Depth (pullback between 1st & last test ≤ 50%)'},
-    {key:'trend',   label:'Trend (close > rising 40W EMA)'},
-    {key:'rs',      label:'RS (RS ≥ 70 & RS line ≥ 90% of 52W high)'},
-    {key:'zoneVol', label:'Zone + volume (Valid +1.5%..+10% w/ vol ≥ 1.3× OR Watch -10%..+1.5% narrowing)'}
-  ]);
-
-  return {vcp, mybo, total};
-}
-
-function formatFunnelMarkdown(rep, scopeLabel){
-  const fmtTable = (title, f) => {
-    let md = `### ${title}
-| Stage | Stocks Alive | Dropped vs Prev |
-|---|---:|---:|
-`;
-    for(const r of f.rows){
-      md += `| ${r.label} | ${r.alive} | ${r.dropped == null ? '—' : '-' + r.dropped} |
-`;
-    }
-    md += `
-**Final:** Valid = ${f.valid} | Watchlist = ${f.watchlist}
-
-`;
-    return md;
-  };
-  return `# Swing Raja Funnel Report (${scopeLabel} · EOD ${fmtDate(STATE.tradingDate)})
-
-`
-    + fmtTable('VCP Funnel', rep.vcp)
-    + fmtTable('Multi-Year BO Funnel', rep.mybo);
-}
-
-function getFunnelScopeStocks(){
-  const sel = document.getElementById('funnelScopeSel');
-  const scope = sel ? sel.value : 'all';
-  if(scope === 'wl' && STATE.activeWl !== 'all'){
-    const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
-    if(wl){
-      const set = new Set(wl.symbols);
-      return {stocks: STATE.stocks.filter(s => set.has(s.symbol)), label: 'Watchlist: ' + wl.name};
-    }
-  }
-  return {stocks: STATE.stocks, label: 'All Loaded NSE'};
-}
-
-function renderFunnelModal(){
-  const {stocks, label} = getFunnelScopeStocks();
-  const rep = computeFunnelReport(stocks);
-  const tblHTML = (title, f) => `
-    <div class="sec-title" style="margin-top:8px">
-      <span>${title}</span>
-      <span class="mono" style="font-size:11.5px;text-transform:none">
-        <span class="badge b-valid">Valid: ${f.valid}</span>
-        <span class="badge b-watch">Watchlist: ${f.watchlist}</span>
-      </span>
-    </div>
-    <div class="tbl-wrap" style="margin-bottom:14px">
-      <table>
-        <thead><tr><th>Stage / Rule</th><th style="text-align:right">Stocks Alive</th><th style="text-align:right">Dropped vs Prev</th></tr></thead>
-        <tbody>
-          ${f.rows.map(r => `<tr>
-            <td style="white-space:normal">${r.label}</td>
-            <td class="mono" style="text-align:right;font-weight:800">${r.alive.toLocaleString('en-IN')}</td>
-            <td class="mono" style="text-align:right;color:${r.dropped > 0 ? 'var(--red)' : 'var(--dim)'}">${r.dropped == null ? '—' : (r.dropped === 0 ? '0' : '-' + r.dropped.toLocaleString('en-IN'))}</td>
-          </tr>`).join('')}
-        </tbody>
-      </table>
-    </div>`;
-
-  document.getElementById('funnelBody').innerHTML =
-    `<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Cumulative pass counts for <strong>${label}</strong> (${rep.total.toLocaleString('en-IN')} stocks · EOD ${fmtDate(STATE.tradingDate) || '—'}). Each stock stops at its first failed rule.</div>`
-    + tblHTML('VCP Funnel', rep.vcp)
-    + tblHTML('Multi-Year BO Funnel', rep.mybo);
-
-  document.getElementById('copyFunnelBtn').onclick = () => {
-    copyText(formatFunnelMarkdown(rep, label)).then(ok => toast(ok ? 'Funnel report copied' : 'Copy failed'));
-  };
-}
-
-function openFunnelModal(){
-  const sel = document.getElementById('funnelScopeSel');
-  if(sel){
-    const wlOpt = sel.querySelector('option[value="wl"]');
-    if(wlOpt){
-      const wl = STATE.activeWl !== 'all' ? STATE.watchlists.find(w => w.id === STATE.activeWl) : null;
-      wlOpt.disabled = !wl;
-      wlOpt.textContent = wl ? ('Watchlist: ' + wl.name) : 'Active Watchlist (none selected)';
-      if(!wl) sel.value = 'all';
-    }
-  }
-  renderFunnelModal();
-  document.getElementById('funnelModal').classList.add('open');
-}
-
-window.printFunnelReport = function(){
-  const rep = computeFunnelReport(STATE.stocks);
-  console.log(formatFunnelMarkdown(rep, 'All Loaded NSE'));
-  return rep;
-};
-
-document.getElementById('funnelBtn').onclick = openFunnelModal;
-document.getElementById('closeFunnelBtn').onclick = () => document.getElementById('funnelModal').classList.remove('open');
-document.getElementById('funnelModal').onclick = e => { if(e.target.id === 'funnelModal') e.target.classList.remove('open'); };
-document.getElementById('funnelScopeSel').onchange = renderFunnelModal;
 document.getElementById('alertBtn').onclick = openAlertModal;
 document.getElementById('closeAlertBtn').onclick = ()=> document.getElementById('alertModal').classList.remove('open');
 document.getElementById('alertModal').onclick = e => { if(e.target.id==='alertModal') e.target.classList.remove('open'); };
