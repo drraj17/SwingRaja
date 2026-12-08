@@ -2375,8 +2375,8 @@ function evaluateStock(stock, niftyMap, marketRegime){
       }
     }
     if(n >= 50 && !isNaN(sma50[n - 1])){
-      // 1. Pole high: highest high in the last 5 to 15 bars
-      const phStart = Math.max(0, n - 16), phEnd = n - 6;
+      // 1. Pole high: highest high in the last 4 to 20 bars
+      const phStart = Math.max(0, n - 21), phEnd = n - 5;
       let pHiIdx = phStart;
       for(let i = phStart; i <= phEnd; i++){
         if(highs[i] > highs[pHiIdx]) pHiIdx = i;
@@ -2384,9 +2384,9 @@ function evaluateStock(stock, niftyMap, marketRegime){
       const pHi = highs[pHiIdx];
       const consLen = (n - 1) - pHiIdx;
 
-      if(consLen >= 5 && consLen <= 12 && pHiIdx >= 1){
-        // 2. Pole: lowest low in the 10 bars before the pole-high bar
-        const plStart = Math.max(0, pHiIdx - 10);
+      if(consLen >= 4 && consLen <= 15 && pHiIdx >= 1){
+        // 2. Pole: lowest low in the 15 bars before the pole-high bar
+        const plStart = Math.max(0, pHiIdx - 15);
         let pLoIdx = plStart;
         for(let i = plStart; i < pHiIdx; i++){
           if(lows[i] < lows[pLoIdx]) pLoIdx = i;
@@ -2395,7 +2395,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
         const poleLen = pHiIdx - pLoIdx;
         const poleGain = pLo > 0 ? ((pHi - pLo) / pLo) * 100 : 0;
 
-        if(poleLen >= 1 && poleLen <= 10 && poleGain >= 15){
+        if(poleLen >= 1 && poleLen <= 15 && poleGain >= 12){
           let greenCnt = 0, poleVolSum = 0;
           const poleBars = pHiIdx - pLoIdx + 1;
           for(let i = pLoIdx; i <= pHiIdx; i++){
@@ -2403,8 +2403,8 @@ function evaluateStock(stock, niftyMap, marketRegime){
             poleVolSum += vols[i];
           }
           const poleAvgVol = poleVolSum / poleBars;
-          const poleGreenOk = (greenCnt / poleBars) >= 0.6;
-          const poleVolOk = avgVol50 > 0 && poleAvgVol >= avgVol50 * 1.2;
+          const poleGreenOk = (greenCnt / poleBars) >= 0.5;
+          const poleVolOk = avgVol50 > 0 && poleAvgVol >= avgVol50 * 1.0;
 
           if(poleGreenOk && poleVolOk){
             // 3. Consolidation (pole-high bar to today)
@@ -2419,16 +2419,16 @@ function evaluateStock(stock, niftyMap, marketRegime){
             const poleHeight = pHi - pLo;
             const retrace = poleHeight > 0 ? (pHi - fLo) / poleHeight : 1;
             const fSpan = fLo > 0 ? ((fHi - fLo) / fLo) * 100 : 99;
-            const consVolOk = poleAvgVol > 0 && fAvgVol <= poleAvgVol * 0.9;
+            const consVolOk = poleAvgVol > 0 && fAvgVol <= poleAvgVol * 1.0;
 
             // 4. Trend: close > 50-day SMA and 10 EMA > 20 EMA
             const trendOk = c > sma50[n - 1] && ema10[n - 1] > ema20[n - 1];
 
-            // 5. Position: close within -8% to +4% of the pole high
+            // 5. Position: close within -10% to +5% of the pole high
             const posPct = pHi > 0 ? ((c - pHi) / pHi) * 100 : -99;
-            const posOk = posPct >= -8 && posPct <= 4;
+            const posOk = posPct >= -10 && posPct <= 5;
 
-            if(!closedAboveBeforeToday && retrace <= 0.40 && fSpan <= 13 && consVolOk && trendOk && posOk){
+            if(!closedAboveBeforeToday && retrace <= 0.45 && fSpan <= 15 && consVolOk && trendOk && posOk){
               hits.push('flag');
             }
           }
