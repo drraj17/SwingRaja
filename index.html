@@ -2346,28 +2346,36 @@ function evaluateStock(stock, niftyMap, marketRegime){
 
     // --- CONTINUATION ---
     if(n >= 65){
-      const cStart = Math.max(0, n - 200);
+      const cStart = Math.max(0, n - 175);
       let leftI = cStart;
       for(let i = cStart; i <= n - 36; i++) if(highs[i] > highs[leftI]) leftI = i;
       const leftHi = highs[leftI];
       let cupLo = Infinity, cupLoI = leftI;
       for(let i = leftI; i <= n - 10; i++) if(lows[i] < cupLo){ cupLo = lows[i]; cupLoI = i; }
       const cupDepth = leftHi > 0 ? (leftHi - cupLo) / leftHi * 100 : 99;
-      if(cupDepth >= 12 && cupDepth <= 40 && cupLoI > leftI + 5 && cupLoI < n - 12){
+      if(cupDepth >= 12 && cupDepth <= 37 && cupLoI > leftI + 5 && cupLoI < n - 12){
         let rHi = -Infinity, rHiI = cupLoI;
         for(let i = cupLoI + 5; i <= n - 5; i++) if(highs[i] > rHi){ rHi = highs[i]; rHiI = i; }
         const recPct = leftHi > 0 ? (rHi / leftHi) * 100 : 0;
-        if(recPct >= 85 && recPct <= 105){
-          let hLo = Infinity;
-          for(let i = rHiI; i < n; i++) if(lows[i] < hLo) hLo = lows[i];
+        if(recPct >= 87 && recPct <= 105){
+          let hLo = Infinity, hVolSum = 0, hVolCnt = 0;
+          for(let i = rHiI; i < n; i++){
+            if(lows[i] < hLo) hLo = lows[i];
+            hVolSum += vols[i]; hVolCnt++;
+          }
+          let cupVolSum = 0, cupVolCnt = 0;
+          for(let i = leftI; i <= rHiI; i++){ cupVolSum += vols[i]; cupVolCnt++; }
+          const avgCupVol = cupVolCnt > 0 ? cupVolSum / cupVolCnt : 0;
+          const avgHandleVol = hVolCnt > 0 ? hVolSum / hVolCnt : Infinity;
+          const handleVolOk = avgCupVol > 0 && avgHandleVol <= avgCupVol;
           const hDepth = rHi > 0 ? (rHi - hLo) / rHi * 100 : 99;
           const midCup = (leftHi + cupLo) / 2;
-          if(hDepth >= 2 && hDepth <= 15 && hLo >= midCup && c >= hLo && c <= leftHi * 1.05) hits.push('cup_handle');
+          if(hDepth >= 2 && hDepth <= 13 && hLo >= midCup && handleVolOk && c >= hLo && c <= leftHi * 1.05) hits.push('cup_handle');
         }
       }
     }
     if(n >= 35){
-      for(let fLen = 5; fLen <= 15; fLen++){
+      for(let fLen = 5; fLen <= 12; fLen++){
         const fStart = n - fLen;
         let pLo = Infinity, pHi = -Infinity;
         for(let i = Math.max(0, fStart - 20); i <= fStart; i++){
@@ -2375,15 +2383,18 @@ function evaluateStock(stock, niftyMap, marketRegime){
           if(highs[i] > pHi) pHi = highs[i];
         }
         const poleGain = pLo > 0 ? (pHi - pLo) / pLo * 100 : 0;
-        if(poleGain >= 12){
-          let fLo = Infinity, fHi = -Infinity;
+        if(poleGain >= 20){
+          let fLo = Infinity, fHi = -Infinity, fVolSum = 0;
           for(let i = fStart; i < n; i++){
             if(lows[i] < fLo) fLo = lows[i];
             if(highs[i] > fHi) fHi = highs[i];
+            fVolSum += vols[i];
           }
+          const fAvgVol = fLen > 0 ? fVolSum / fLen : Infinity;
+          const fVolOk = avgVol50 > 0 && fAvgVol <= avgVol50;
           const retrace = (pHi - pLo) > 0 ? (pHi - fLo) / (pHi - pLo) : 1;
           const fSpan = fLo > 0 ? (fHi - fLo) / fLo * 100 : 99;
-          if(retrace <= 0.45 && fSpan <= 15 && c >= fLo && c <= pHi * 1.05){
+          if(retrace <= 0.40 && fSpan <= 13 && fVolOk && c >= fLo && c <= pHi * 1.04){
             hits.push('flag');
             break;
           }
