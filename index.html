@@ -2265,7 +2265,16 @@ function evaluateStock(stock, niftyMap, marketRegime){
       return {id:'flat_base', name:'Flat Base', verdict:'Not valid', conf:1, pivot:null, keyReason:'Insufficient history (< 120 daily bars)', criteria:crit};
     }
 
-    // 2. Base: pivot = highest high of last 60 bars excluding last 3 bars; runs pivot bar to today, >= 20 bars, depth <= 20%
+    // 1. RS Score >= 70
+    const rsv = stock.rs;
+    const priorPass = rsv != null && rsv >= 70;
+    crit.push({
+      name:'1 · RS Score (≥ 70)',
+      status: rsv == null ? 'Unclear' : (priorPass ? 'Pass' : 'Fail'),
+      detail: `RS Score ${rsv ?? '—'} (≥70 required)`
+    });
+
+    // 2. Base: pivot = highest high of last 60 bars excluding last 3 bars; runs pivot bar to today, >= 15 bars, depth <= 22%
     const lo0 = Math.max(0, n - 60);
     let hiIdx = lo0;
     for(let i = lo0; i <= n - 4; i++){
@@ -2279,31 +2288,14 @@ function evaluateStock(stock, niftyMap, marketRegime){
       if(lows[i] < baseLo){ baseLo = lows[i]; baseLoIdx = i; }
     }
     const baseDepth = pivot > 0 ? ((pivot - baseLo) / pivot) * 100 : 999;
-    const basePass = baseLen >= 20 && baseDepth <= 20;
-
-    // 1. Prior uptrend: RS Score >= 70 AND rally >= +20% in the 120 bars before the base (or all available bars if < 120)
-    const rsv = stock.rs;
-    const rsPass = rsv != null && rsv >= 70;
-    const preStart = Math.max(0, hiIdx - 120);
-    const preBars = hiIdx - preStart;
-    let preLo = Infinity, preLoIdx = preStart;
-    for(let i = preStart; i < hiIdx; i++){
-      if(lows[i] < preLo){ preLo = lows[i]; preLoIdx = i; }
-    }
-    const priorGain = (preLo > 0 && preLo < Infinity) ? ((pivot - preLo) / preLo) * 100 : 0;
-    const priorPass = rsPass && priorGain >= 20;
+    const basePass = baseLen >= 15 && baseDepth <= 22;
     crit.push({
-      name:'1 · Prior Uptrend (RS ≥ 70 & ≥ +20% in Prior 120 Bars)',
-      status: rsv == null ? 'Unclear' : (priorPass ? 'Pass' : 'Fail'),
-      detail: `RS Score ${rsv ?? '—'} (≥70); prior ${preBars}-bar gain +${priorGain.toFixed(1)}% from ${fmtP(preLo)} (${bars[preLoIdx][0]}) to ${fmtP(pivot)} (${bars[hiIdx][0]})`
-    });
-    crit.push({
-      name:'2 · Base (≥ 20 Bars, Depth ≤ 20%)',
+      name:'2 · Base (≥ 15 Bars, Depth ≤ 22%)',
       status: basePass ? 'Pass' : 'Fail',
-      detail: `Base ${baseLen} bars (${(baseLen/5).toFixed(1)}w, ${bars[hiIdx][0]} → ${bars[baseEnd][0]}), pivot ${fmtP(pivot)}, low ${fmtP(baseLo)} (${bars[baseLoIdx][0]}), depth ${baseDepth.toFixed(1)}% (≤20% req)`
+      detail: `Base ${baseLen} bars (${(baseLen/5).toFixed(1)}w, ${bars[hiIdx][0]} → ${bars[baseEnd][0]}), pivot ${fmtP(pivot)}, low ${fmtP(baseLo)} (${bars[baseLoIdx][0]}), depth ${baseDepth.toFixed(1)}% (≤22% req)`
     });
 
-    // 3. Tightness: close within 12% of pivot; last 10 bars' H-L range <= 10%
+    // 3. Tightness: close within 15% of pivot; last 10 bars' H-L range <= 12%
     const ext = pivot > 0 ? ((c - pivot) / pivot) * 100 : -999;
     let hi10 = -Infinity, lo10 = Infinity;
     for(let i = Math.max(0, n - 10); i < n; i++){
@@ -2311,11 +2303,11 @@ function evaluateStock(stock, niftyMap, marketRegime){
       if(lows[i] < lo10) lo10 = lows[i];
     }
     const rng10 = (hi10 > 0 && lo10 < Infinity) ? ((hi10 - lo10) / hi10) * 100 : 999;
-    const tightPass = Math.abs(ext) <= 12 && rng10 <= 10;
+    const tightPass = Math.abs(ext) <= 15 && rng10 <= 12;
     crit.push({
-      name:'3 · Tightness (Close Within 12% of Pivot & Last 10D Range ≤ 10%)',
+      name:'3 · Tightness (Close Within 15% of Pivot & Last 10D Range ≤ 12%)',
       status: tightPass ? 'Pass' : 'Fail',
-      detail: `Close ${fmtP(c)} vs pivot ${fmtP(pivot)} (${fmtPct(ext)}); last 10D H–L range ${rng10.toFixed(1)}% (${fmtP(lo10)}–${fmtP(hi10)}, ≤10% req)`
+      detail: `Close ${fmtP(c)} vs pivot ${fmtP(pivot)} (${fmtPct(ext)}); last 10D H–L range ${rng10.toFixed(1)}% (${fmtP(lo10)}–${fmtP(hi10)}, ≤12% req)`
     });
 
     // 4. Trend: close > 50 SMA AND close > 200 SMA
@@ -2327,7 +2319,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
       detail: `Close ${fmtP(c)} vs 50 SMA ${fmtP(sma50[n - 1])}, 200 SMA ${has200?fmtP(sma200[n - 1]):'n/a (<200 bars)'}`
     });
 
-    // 5. Volume: avg vol in base <= 1.1x 50D avg; up to 1 heavy distribution day (>3% down on >1.5x 50D avg vol)
+    // 5. Volume: avg vol in base <= 1.2x 50D avg; up to 2 heavy distribution days (>3% down on >1.5x 50D avg vol)
     let bVolSum = 0, bVolCnt = 0, distDays = 0;
     for(let i = hiIdx; i <= baseEnd; i++){
       bVolSum += vols[i]; bVolCnt++;
@@ -2337,22 +2329,22 @@ function evaluateStock(stock, niftyMap, marketRegime){
     }
     const bAvgVol = bVolCnt ? bVolSum / bVolCnt : Infinity;
     const bVolRatio = avgVol50 > 0 ? bAvgVol / avgVol50 : NaN;
-    const volPass = avgVol50 > 0 && bAvgVol <= avgVol50 * 1.1 && distDays <= 1;
+    const volPass = avgVol50 > 0 && bAvgVol <= avgVol50 * 1.2 && distDays <= 2;
     crit.push({
-      name:'5 · Volume (Base Avg ≤ 1.1× 50D Avg & ≤ 1 Heavy Distribution Day)',
+      name:'5 · Volume (Base Avg ≤ 1.2× 50D Avg & ≤ 2 Heavy Distribution Days)',
       status: volPass ? 'Pass' : 'Fail',
-      detail: `Base avg vol ${isNaN(bVolRatio)?'n/a':bVolRatio.toFixed(2)+'×'} 50D avg (≤1.10× req); heavy distribution days (>3% down, >1.5× vol): ${distDays} (≤1 allowed)`
+      detail: `Base avg vol ${isNaN(bVolRatio)?'n/a':bVolRatio.toFixed(2)+'×'} 50D avg (≤1.20× req); heavy distribution days (>3% down, >1.5× vol): ${distDays} (≤2 allowed)`
     });
 
     // 6. Verdict
     const corePass = priorPass && basePass && tightPass && trendPass && volPass;
     const inBoZone = ext >= 0 && ext <= 5.0;
-    const inWatchBelow = ext >= -7.0 && ext < 0;
+    const inWatchBelow = ext >= -8.0 && ext < 0;
     const isValid = corePass && inBoZone && rvol >= 1.2;
     const isWatch = corePass && (inWatchBelow || (inBoZone && rvol < 1.2));
 
     crit.push({
-      name:'6 · Trigger & Zone (Valid 0..+5% w/ RVOL ≥ 1.2×; Watch -7%..0% or Low-Vol BO)',
+      name:'6 · Trigger & Zone (Valid 0..+5% w/ RVOL ≥ 1.2×; Watch -8%..0% or Low-Vol BO)',
       status: isValid ? 'Pass' : (isWatch ? 'Unclear' : 'Fail'),
       detail: `Close ${fmtP(c)} (${fmtPct(ext)} vs pivot ${fmtP(pivot)}); RVOL ${rvol.toFixed(2)}× (≥1.2× for Valid)`
     });
@@ -2376,7 +2368,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
       }
     } else {
       if(corePass && ext > 5.0) keyReason = `Extended +${ext.toFixed(1)}% above Flat Base pivot (> +5% limit)`;
-      else if(corePass && ext < -7.0) keyReason = `Price ${Math.abs(ext).toFixed(1)}% below pivot (outside -7% Watchlist zone)`;
+      else if(corePass && ext < -8.0) keyReason = `Price ${Math.abs(ext).toFixed(1)}% below pivot (outside -8% Watchlist zone)`;
       else {
         const failed = crit.find(x => x.status === 'Fail');
         keyReason = failed ? failed.name + ' failed' : 'Flat Base incomplete';
