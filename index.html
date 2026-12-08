@@ -2902,24 +2902,41 @@ function evaluateStock(stock, niftyMap, marketRegime){
     }
 
     // --- COMPRESSION ---
-    if(n >= 15 && !isNaN(sma50[n - 1]) && c > sma50[n - 1] && avgVol50 > 0){
+    if(n >= 15 && !isNaN(sma50[n - 1]) && c > sma50[n - 1] && ema10[n - 1] > ema20[n - 1] && avgVol50 > 0 && stock.rs != null && stock.rs >= 60){
       const c3 = [closes[n-1], closes[n-2], closes[n-3]];
       const band3 = (Math.max(...c3) - Math.min(...c3)) / Math.max(0.01, Math.min(...c3)) * 100;
       const avgVol3 = (vols[n-1] + vols[n-2] + vols[n-3]) / 3;
-      if(band3 <= 2.0 && avgVol3 <= avgVol50) hits.push('tight_d');
+      const offHi52D = hi52 > 0 ? ((hi52 - c) / hi52) * 100 : 999;
+      if(band3 <= 1.5 && offHi52D <= 15 && avgVol3 <= avgVol50 * 0.8 && (h - l) <= avgRng14 * 0.8) hits.push('tight_d');
     }
-    let wAboveSma30 = false;
+    let wAboveSma30 = false, wSma30Rising = false;
     if(wn >= 1){
       const wSmaLen = Math.min(30, wn);
       let wSmaSum = 0;
       for(let i = wn - wSmaLen; i < wn; i++) wSmaSum += wk[i][4];
       const wSma30 = wSmaSum / wSmaLen;
       wAboveSma30 = wk[wn - 1][4] > wSma30;
+      if(wn >= 5){
+        const prevEnd = wn - 4;
+        const wSmaPrevLen = Math.min(30, prevEnd);
+        let wSmaPrevSum = 0;
+        for(let i = prevEnd - wSmaPrevLen; i < prevEnd; i++) wSmaPrevSum += wk[i][4];
+        const wSma30Prev = wSmaPrevSum / wSmaPrevLen;
+        wSma30Rising = wSma30 > wSma30Prev;
+      }
     }
-    if(wn >= 10 && wAboveSma30){
+    if(wn >= 10 && wAboveSma30 && wSma30Rising && stock.rs != null && stock.rs >= 60){
       const w3 = [wk[wn-1][4], wk[wn-2][4], wk[wn-3][4]];
       const wBand = (Math.max(...w3) - Math.min(...w3)) / Math.max(0.01, Math.min(...w3)) * 100;
-      if(wBand <= 3.0) hits.push('tight_w');
+      let wHi52 = -Infinity;
+      for(let i = Math.max(0, wn - 52); i < wn; i++) if(wk[i][2] > wHi52) wHi52 = wk[i][2];
+      const wOffHi52 = wHi52 > 0 ? ((wHi52 - wk[wn - 1][4]) / wHi52) * 100 : 999;
+      const wVolLen = Math.min(50, wn);
+      let wVolSum50 = 0;
+      for(let i = wn - wVolLen; i < wn; i++) wVolSum50 += wk[i][5];
+      const wAvgVol50 = wVolLen ? wVolSum50 / wVolLen : 0;
+      const wAvgVol3 = (wk[wn - 1][5] + wk[wn - 2][5] + wk[wn - 3][5]) / 3;
+      if(wBand <= 2.5 && wOffHi52 <= 20 && wAvgVol50 > 0 && wAvgVol3 <= wAvgVol50 * 0.9) hits.push('tight_w');
     }
     if(wn >= 4 && wAboveSma30){
       const w0 = wk[wn-1], w1 = wk[wn-2], w2 = wk[wn-3];
@@ -2959,49 +2976,43 @@ function evaluateStock(stock, niftyMap, marketRegime){
       const bull1 = c1 > o1, bear1 = c1 < o1;
       const bear2 = c2 < o2;
 
-      let v20Sum = 0, v20Cnt = 0;
-      for(let i = Math.max(0, n - 20); i < n; i++){ v20Sum += vols[i]; v20Cnt++; }
-      const avgVol20 = v20Cnt ? v20Sum / v20Cnt : 0;
-      const csVol10 = avgVol20 > 0 && vols[n - 1] >= avgVol20 * 1.0;
-      const csVol12 = avgVol20 > 0 && vols[n - 1] >= avgVol20 * 1.2;
-
-      // Prior short-term trend context (10-bar swing high/low & 5-bar / 10-EMA direction)
+      // Prior short-term trend context (10-bar swing high/low & 6-bar / 10-EMA direction)
       let lo10 = Infinity, hi10 = -Infinity;
       for(let i = n - 10; i < n; i++){
         if(lows[i] < lo10) lo10 = lows[i];
         if(highs[i] > hi10) hi10 = highs[i];
       }
-      const nearSwingLow = Math.min(l0, l1, l2) <= lo10 * 1.025;
-      const nearSwingHigh = Math.max(h0, h1) >= hi10 * 0.975;
-      const prevDown = nearSwingLow && (c1 < closes[n-7] * 0.985 || c1 < ema10[n-2]);
-      const prevUp   = nearSwingHigh && (c1 > closes[n-7] * 1.015 || c1 > ema10[n-2]);
+      const nearSwingLow = Math.min(l0, l1, l2) <= lo10 * 1.04;
+      const nearSwingHigh = Math.max(h0, h1, h2) >= hi10 * 0.96;
+      const prevDown = nearSwingLow && (c1 <= closes[n-7] * 0.99 || c1 < ema10[n-2]);
+      const prevUp   = nearSwingHigh && (c1 >= closes[n-7] * 1.01 || c1 > ema10[n-2]);
 
       // Morning Star (requires prior downtrend)
-      if(prevDown && csVol10 && r2 > 0 && r0 > 0 && r0 >= avgRng14 * 0.7 && bear2 && body2 >= r2 * 0.45 && body1 <= Math.max(r1, r2) * 0.35 && bull0 && body0 >= r0 * 0.45 && c0 > (o2 + c2) / 2){
+      if(prevDown && r2 > 0 && r0 > 0 && bear2 && body2 >= r2 * 0.40 && body1 <= Math.max(r1, r2) * 0.40 && bull0 && body0 >= r0 * 0.40 && c0 > (o2 + c2) / 2){
         hits.push('cs_morning_star');
       }
       // Shooting Star (requires prior uptrend)
-      if(prevUp && csVol10 && r0 > 0 && r0 >= avgRng14 * 0.6 && body0 <= r0 * 0.3 && uw0 >= Math.max(body0 * 2, r0 * 0.55) && lw0 <= r0 * 0.20 && h0 >= hi10 * 0.99){
+      if(prevUp && r0 > 0 && r0 >= avgRng14 * 0.5 && body0 <= r0 * 0.35 && uw0 >= Math.max(body0 * 2, r0 * 0.50) && lw0 <= r0 * 0.20 && h0 >= hi10 * 0.99){
         hits.push('cs_shooting_star');
       }
       // Bullish Engulfing (requires prior downtrend)
-      if(prevDown && csVol12 && bear1 && bull0 && body1 > 0 && r0 >= avgRng14 * 0.7 && o0 <= c1 && c0 >= o1 && body0 > body1){
+      if(prevDown && bear1 && bull0 && body1 > 0 && o0 <= c1 && c0 >= o1 && body0 >= body1){
         hits.push('cs_bull_engulf');
       }
       // Dragonfly Bullish (requires prior downtrend)
-      if(prevDown && csVol10 && r0 > 0 && r0 >= avgRng14 * 0.5 && body0 <= r0 * 0.2 && lw0 >= r0 * 0.6 && uw0 <= r0 * 0.20 && l0 <= lo10 * 1.01){
+      if(prevDown && r0 > 0 && r0 >= avgRng14 * 0.4 && body0 <= r0 * 0.25 && lw0 >= r0 * 0.55 && uw0 <= r0 * 0.20 && l0 <= lo10 * 1.01){
         hits.push('cs_dragonfly');
       }
       // Bullish Harami (requires prior downtrend)
-      if(prevDown && csVol10 && bear1 && bull0 && r1 > 0 && r1 >= avgRng14 * 1.0 && body1 >= r1 * 0.45 && o0 >= c1 && c0 <= o1 && body0 < body1 * 0.60){
+      if(prevDown && bear1 && bull0 && r1 > 0 && body1 >= r1 * 0.40 && o0 >= c1 && c0 <= o1 && body0 < body1 * 0.70){
         hits.push('cs_bull_harami');
       }
       // Bearish Harami (requires prior uptrend)
-      if(prevUp && csVol10 && bull1 && bear0 && r1 > 0 && r1 >= avgRng14 * 1.0 && body1 >= r1 * 0.45 && o0 <= c1 && c0 >= o1 && body0 < body1 * 0.60){
+      if(prevUp && bull1 && bear0 && r1 > 0 && body1 >= r1 * 0.40 && o0 <= c1 && c0 >= o1 && body0 < body1 * 0.70){
         hits.push('cs_bear_harami');
       }
       // Piercing Line Bullish (requires prior downtrend)
-      if(prevDown && csVol10 && bear1 && bull0 && r1 > 0 && r0 >= avgRng14 * 0.7 && body1 >= r1 * 0.45 && o0 <= c1 && c0 >= c1 + body1 * 0.55 && c0 < o1){
+      if(prevDown && bear1 && bull0 && r1 > 0 && body1 >= r1 * 0.40 && o0 <= c1 && c0 > (o1 + c1) / 2 && c0 < o1){
         hits.push('cs_piercing');
       }
     }
