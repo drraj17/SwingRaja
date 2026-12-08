@@ -153,7 +153,8 @@ button{cursor:pointer;border:none;background:none}
 .card-right{display:flex;flex-direction:column;min-width:0}
 @media (min-width:900px), (orientation:landscape) and (min-width:560px){
   body.wide-layout #patternsFeed.feed,
-  body.wide-layout #returnsFeed.feed{grid-template-columns:1fr}
+  body.wide-layout #returnsFeed.feed,
+  body.wide-layout .sec-stock-feed.feed{grid-template-columns:1fr}
   body.wide-layout .card.split-card .card-body{flex-direction:row;align-items:stretch}
   body.wide-layout .card.split-card .card-left{flex:1 1 auto;border-right:1px solid var(--border)}
   body.wide-layout .card.split-card .card-left .chart-wrap{height:310px;flex:1 1 auto}
@@ -426,6 +427,18 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 .ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .ex-grid .btn-sm{padding:10px 8px;text-align:center}
 .sec-path{font-size:10.5px;color:var(--dim);font-weight:600;margin-top:2px}
+.sec-chart-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px}
+@media(max-width:420px){.sec-chart-grid{grid-template-columns:1fr}}
+.sec-chart-card{background:linear-gradient(180deg,rgba(21,30,51,.85),rgba(15,22,38,.97));border:1px solid var(--border);border-left:4px solid var(--qc,#475569);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s}
+.sec-chart-card:hover{border-color:var(--accent)}
+.sec-chart-card.open{grid-column:1/-1;border-color:var(--qc,var(--accent));box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.sec-chart-card.open .sec-caret{transform:rotate(90deg)}
+.sec-idx-wrap{height:215px}
+.sec-chart-card.open .sec-idx-wrap{height:270px}
+@media(max-width:600px){.sec-chart-card.open .sec-idx-wrap{height:225px}}
+.sec-chart-foot{padding:7px 12px;background:var(--surface2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+.sec-stocks-wrap{padding:12px;border-top:1px solid var(--border);background:rgba(7,11,20,.55)}
+.sec-stocks-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:12px;font-weight:800;color:#c4b5fd;text-transform:uppercase;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -865,7 +878,7 @@ const STATE = {
   syncDirty: (function(){ try{ return localStorage.getItem('sr_sync_dirty') === '1'; }catch(e){ return false; } })(),
   syncRemoteNewer: false,
   syncRemoteTime: '',
-  secQuad: 'all', secSort: 'r3m', secStockSort: 'ret3m', secLevel: 'sector', secMin: 3, secSmall: 0, openSecs: new Set(), sectors: [], secBench: null, secUnclassified: 0, cfAvail: {}, loadToken: 0, sig: '', marked: loadMarked(), exFmt: (function(){ try{ return localStorage.getItem('sr_exfmt') || 'tv'; }catch(e){ return 'tv'; } })(),
+  secQuad: 'all', secSort: 'r3m', secStockSort: 'ret3m', secLevel: 'sector', secView: 'list', secMin: 3, secSmall: 0, openSecs: new Set(), sectors: [], secIndexMap: new Map(), secBench: null, secUnclassified: 0, cfAvail: {}, loadToken: 0, sig: '', marked: loadMarked(), exFmt: (function(){ try{ return localStorage.getItem('sr_exfmt') || 'tv'; }catch(e){ return 'tv'; } })(),
   verdict: 'vw',
   tf: 'D',
   range: 130,
@@ -4176,7 +4189,7 @@ function drawChart(canvas, stock, opts={}){
   }
 
   // Purple dot above candle ONLY in Day chart when Volume > 500,000 AND Change > +5%
-  if(tf === 'D' && STATE.showDot)
+  if(tf === 'D' && STATE.showDot && !stock.isSectorIndex)
   for(let i=0;i<vis.length;i++){
     const gi = startIdx + i;
     if(gi <= 0) continue;
@@ -4512,6 +4525,11 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
 
 // ================= RENDERING UI =================
 let observer = null, _drawQueue = [], _drawRaf = 0;
+function lookupChartStock(sym){
+  return (STATE.secIndexMap && STATE.secIndexMap.get(sym))
+    || (STATE.stockMap && STATE.stockMap.get(sym))
+    || STATE.stocks.find(x=>x.symbol===sym);
+}
 function _flushDrawQueue(){
   _drawRaf = 0;
   let budget = 2;
@@ -4519,7 +4537,7 @@ function _flushDrawQueue(){
     const cv = _drawQueue.shift();
     if(!cv.isConnected) continue;
     const sym = cv.dataset.sym;
-    const st = (STATE.stockMap && STATE.stockMap.get(sym)) || STATE.stocks.find(x=>x.symbol===sym);
+    const st = lookupChartStock(sym);
     if(st){
       drawChart(cv, st, getChartView(sym));
       attachChartInteraction(cv, st, null);
@@ -5085,7 +5103,7 @@ function bindCardEvents(container){
   });
   container.querySelectorAll('.chart-mini-bar').forEach(bar => {
     const sym = bar.dataset.cbar;
-    const st = STATE.stocks.find(x => x.symbol === sym);
+    const st = lookupChartStock(sym);
     const cv = bar.nextElementSibling && bar.nextElementSibling.querySelector('canvas');
     bar.onclick = e => e.stopPropagation();
     bar.querySelectorAll('[data-ctf]').forEach(btn => btn.onclick = e => {
@@ -5274,9 +5292,13 @@ function renderAll(){
   renderSetupBar();
   renderLegend();
   renderAlertBtn();
-  const hideMainTb = STATE.tab === 'sectors' || STATE.tab === 'results';
+  const isSec = STATE.tab === 'sectors';
+  const isSecChart = isSec && STATE.secView === 'charts';
+  const hideMainTb = (isSec && !isSecChart) || STATE.tab === 'results';
   document.querySelector('.toolbar').style.display = hideMainTb ? 'none' : '';
   document.getElementById('emaLegend').style.display = hideMainTb ? 'none' : '';
+  document.getElementById('verdictSeg').style.display = isSec ? 'none' : '';
+  document.getElementById('sortSel').style.display = isSec ? 'none' : '';
   if(STATE.tab === 'patterns') renderPatterns();
   else if(STATE.tab === 'sectors') renderSectors();
   else if(STATE.tab === 'results') renderResultsTab();
@@ -5412,8 +5434,10 @@ function renderSecLevelBar(){
   const isCust = STATE.secLevel === 'custom';
   el.innerHTML = '<span style="font-size:11px;color:var(--dim);flex-shrink:0">View</span>' + LEVELS.map(([id,label]) =>
     `<button class="chip ${STATE.secLevel===id?'active':''}" data-lv="${id}">${label}</button>`
-  ).join('') + (isCust ? `<button class="chip chip-add" id="manageCiBtn">+ Manage Custom Industries (${STATE.customIndustries.length})</button>` : `<select id="secMinSel" class="sel">${[1,3,5,10].map(n => `<option value="${n}" ${STATE.secMin===n?'selected':''}>Min ${n} stocks</option>`).join('')}</select>`);
-  el.querySelectorAll('[data-lv]').forEach(b => b.onclick = ()=>{ STATE.secLevel = b.dataset.lv; STATE.openSecs.clear(); STATE.secQuad = 'all'; computeSectors(); renderSectors(); });
+  ).join('') + (isCust ? `<button class="chip chip-add" id="manageCiBtn">+ Manage Custom Industries (${STATE.customIndustries.length})</button>` : `<select id="secMinSel" class="sel">${[1,3,5,10].map(n => `<option value="${n}" ${STATE.secMin===n?'selected':''}>Min ${n} stocks</option>`).join('')}</select>`)
+  + `<div class="seg" id="secViewSeg" style="margin-left:auto"><button data-sv="list" class="${STATE.secView==='list'?'active':''}">List</button><button data-sv="charts" class="${STATE.secView==='charts'?'active':''}">Charts</button></div>`;
+  el.querySelectorAll('[data-lv]').forEach(b => b.onclick = ()=>{ STATE.secLevel = b.dataset.lv; STATE.openSecs.clear(); STATE.secQuad = 'all'; computeSectors(); renderAll(); });
+  el.querySelectorAll('#secViewSeg button').forEach(b => b.onclick = ()=>{ STATE.secView = b.dataset.sv; renderAll(); });
   const minSel = document.getElementById('secMinSel');
   if(minSel) minSel.onchange = e => { STATE.secMin = +e.target.value; computeSectors(); renderSectors(); };
   const mci = document.getElementById('manageCiBtn');
@@ -5480,6 +5504,77 @@ function computeSectors(){
   out.sort((a,b) => nz(b.r3m) - nz(a.r3m));
   out.forEach((s,i) => s.idx = i);
   STATE.sectors = out; STATE.secBench = bench; STATE.secUnclassified = unclassified; STATE.secSmall = small;
+  STATE.secIndexMap = new Map();
+}
+function sectorIndexKey(sc){
+  return '__SEC_' + STATE.secLevel + '_' + String(sc.name || '').replace(/[^a-zA-Z0-9]+/g, '_');
+}
+function getSectorIndexStock(sc){
+  if(sc._idxStock) return sc._idxStock;
+  const key = sectorIndexKey(sc);
+  const byDate = new Map();
+  for(const s of sc.stocks){
+    const b = s.bars;
+    if(!b || b.length < 2) continue;
+    for(let i = 1; i < b.length; i++){
+      const prevC = b[i - 1][4];
+      if(!(prevC > 0)) continue;
+      const cur = b[i];
+      const oR = cur[1] / prevC, hR = cur[2] / prevC, lR = cur[3] / prevC, cR = cur[4] / prevC;
+      if(!(cR > 0.2 && cR < 5 && oR > 0.2 && oR < 5 && hR > 0.2 && hR < 5 && lR > 0.2 && lR < 5)) continue;
+      const dt = cur[0];
+      let acc = byDate.get(dt);
+      if(!acc){ acc = [0, 0, 0, 0, 0, 0]; byDate.set(dt, acc); }
+      acc[0] += oR; acc[1] += hR; acc[2] += lR; acc[3] += cR; acc[4] += 1; acc[5] += (cur[5] || 0);
+    }
+  }
+  const dates = [...byDate.keys()].sort();
+  const bars = [];
+  let idxVal = 100;
+  for(const dt of dates){
+    const acc = byDate.get(dt);
+    const cnt = acc[4];
+    if(!cnt) continue;
+    const bo = idxVal * (acc[0] / cnt);
+    const bc = idxVal * (acc[3] / cnt);
+    const bh = Math.max(bo, bc, idxVal * (acc[1] / cnt));
+    const bl = Math.min(bo, bc, idxVal * (acc[2] / cnt));
+    bars.push([dt, +bo.toFixed(2), +bh.toFixed(2), +bl.toFixed(2), +bc.toFixed(2), Math.round(acc[5])]);
+    idxVal = bc;
+  }
+  if(!bars.length && sc.stocks[0] && sc.stocks[0].bars && sc.stocks[0].bars.length){
+    const fb = sc.stocks[0].bars;
+    const base = fb[0][4] || 1;
+    for(const cur of fb){
+      bars.push([cur[0], +(cur[1]/base*100).toFixed(2), +(cur[2]/base*100).toFixed(2), +(cur[3]/base*100).toFixed(2), +(cur[4]/base*100).toFixed(2), Math.round(cur[5]||0)]);
+    }
+  }
+  const n = bars.length;
+  const closes = new Float64Array(n);
+  for(let i = 0; i < n; i++) closes[i] = bars[i][4];
+  const last = bars[n - 1] || ['', 100, 100, 100, 100, 0];
+  const prev = bars[Math.max(0, n - 2)] || last;
+  const chg1d = prev[4] > 0 ? ((last[4] - prev[4]) / prev[4]) * 100 : 0;
+  const idxStock = {
+    symbol: key,
+    name: sc.name,
+    isSectorIndex: true,
+    sectorRef: sc,
+    bars,
+    lastClose: last[4],
+    lastDate: last[0],
+    chg1d,
+    rs: null,
+    setups: {},
+    best: null,
+    ema10: calcEMA(closes, 10),
+    ema20: calcEMA(closes, 20),
+    ema50: calcEMA(closes, 50),
+    ema200: calcEMA(closes, 200)
+  };
+  sc._idxStock = idxStock;
+  STATE.secIndexMap.set(key, idxStock);
+  return idxStock;
 }
 function heat(v){
   if(v == null || isNaN(v)) return '';
@@ -5528,48 +5623,99 @@ function renderSectors(){
   const k = STATE.secSort;
   const rows = secs.filter(s => STATE.secQuad === 'all' || s.quad === STATE.secQuad).sort((a,b) => nz(b[k]) - nz(a[k]));
   const q = (STATE.search || '').toLowerCase();
-  list.innerHTML = rows.map(sc => {
-    const open = STATE.openSecs.has(sc.name);
-    const qc = sc.quad ? QUAD[sc.quad] : {c:'#475569', bg:'rgba(71,85,105,.2)'};
-    let body = '';
-    if(open){
-      let st = sc.stocks.filter(passCF);
-      if(q) st = st.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
-      const sk = STATE.secStockSort; st = [...st].sort((a,b) => nz(b[sk]) - nz(a[sk]));
-      body = `<div class="sec-body">${st.length ? `<table>
-        <thead><tr><th>Stock</th><th>Close</th><th>1D</th><th>1W</th><th>1M</th><th>3M</th><th>RS</th><th>RVOL</th><th>Prom (QoQ)</th><th>FII (QoQ)</th><th>DII (QoQ)</th><th>Setup</th></tr></thead>
-        <tbody>${st.map(s => `<tr data-open="${s.symbol}" style="cursor:pointer">
-          <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${hvChip(s)} ${symTools(s.symbol)}</td><td class="mono">${fmtP(s.lastClose)}</td>
-          <td class="mono" style="${heat(s.chg1d)}">${fmtPct(s.chg1d)}</td><td class="mono" style="${heat(s.ret1w)}">${fmtPct(s.ret1w)}</td>
-          <td class="mono" style="${heat(s.ret1m)}">${fmtPct(s.ret1m)}</td><td class="mono" style="${heat(s.ret3m)}">${fmtPct(s.ret3m)}</td>
-          <td class="mono">${s.rs != null ? s.rs : '\u2014'}</td><td class="mono">${s.rvol.toFixed(1)}x</td>
-          <td class="mono">${s.sh?fmtSHCell(s.sh.prom, s.sh.promQ):'—'}</td><td class="mono">${s.sh?fmtSHCell(s.sh.fii, s.sh.fiiQ):'—'}</td><td class="mono">${s.sh?fmtSHCell(s.sh.dii, s.sh.diiQ):'—'}</td>
-          <td>${s.best ? `<span class="badge ${s.best.verdict==='Valid'?'b-valid':'b-watch'}">${s.best.name}</span>` : '\u2014'}</td></tr>`).join('')}</tbody></table>
-        ${st.length < sc.count ? `<div style="padding:6px 12px;font-size:11px;color:var(--dim)">Showing ${st.length} of ${sc.count} (filters/search on)</div>` : ''}`
-        : `<div style="padding:14px;color:var(--muted);font-size:12px">No stocks in this sector pass your filters.</div>`}</div>`;
+  if(STATE.secView === 'charts'){
+    setupObserver();
+    if(!rows.length){
+      list.innerHTML = `<div class="empty">No sectors in this quadrant.</div>`;
+    } else {
+      list.innerHTML = `<div class="sec-chart-grid">${rows.map(sc => {
+        const open = STATE.openSecs.has(sc.name);
+        const qc = sc.quad ? QUAD[sc.quad] : {c:'#475569', bg:'rgba(71,85,105,.2)'};
+        const idxStock = getSectorIndexStock(sc);
+        let st = sc.stocks.filter(passCF);
+        if(q) st = st.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+        const sk = STATE.secStockSort;
+        st = [...st].sort((a,b) => nz(b[sk]) - nz(a[sk]));
+        const stocksHTML = open ? `
+          <div class="sec-stocks-wrap">
+            <div class="sec-stocks-head">
+              <span>${sc.name} · Individual Stock Charts (${st.length}${st.length < sc.count ? ' of ' + sc.count : ''})</span>
+              <button type="button" class="btn-sm" data-si="${sc.idx}" style="padding:3px 9px;font-size:11px">Collapse ▴</button>
+            </div>
+            ${st.length ? `<div class="feed sec-stock-feed">${st.map(cardHTML).join('')}</div>`
+              : `<div class="empty" style="padding:20px">No stocks in this sector pass your filters.</div>`}
+          </div>` : '';
+        return `<div class="sec-chart-card ${open?'open':''}" id="sec-${sc.idx}" style="--qc:${qc.c}">
+          <button type="button" class="sec-head" data-si="${sc.idx}">
+            <div class="sec-name"><span class="sec-caret">\u25b8</span> ${sc.name} <small>${sc.count} stocks</small>${sc.path && sc.path.length ? `<div class="sec-path">${sc.path.join(' \u203a ')}</div>` : ''}</div>
+            <span class="badge" style="background:${qc.bg};color:${qc.c};border:1px solid ${qc.c}">${sc.quad || '\u2014'}</span>
+            <div class="sec-rets">
+              <div class="sec-ret" style="${heat(sc.r1w)}"><small>1W</small>${fmtPct(sc.r1w)}</div>
+              <div class="sec-ret" style="${heat(sc.r1m)}"><small>1M</small>${fmtPct(sc.r1m)}</div>
+              <div class="sec-ret" style="${heat(sc.r3m)}"><small>3M</small>${fmtPct(sc.r3m)}</div>
+            </div>
+            <div class="sec-rs mono">Idx ${idxStock.lastClose.toFixed(1)} (<span class="${idxStock.chg1d>=0?'pos':'neg'}">${fmtPct(idxStock.chg1d)}</span>) \u00b7 RS ${sc.rs != null ? sc.rs.toFixed(1) : '\u2014'} \u00b7 Mom ${sc.mom != null ? sc.mom.toFixed(1) : '\u2014'}</div>
+          </button>
+          ${miniBarHTML(idxStock.symbol)}
+          <div class="chart-wrap sec-idx-wrap" ${open ? '' : `data-si="${sc.idx}"`}>
+            <canvas data-sym="${idxStock.symbol}"></canvas>
+          </div>
+          ${open ? '' : `<div class="sec-chart-foot"><span>Equal-weighted ${STATE.secLevel==='custom'?'custom industry':'sector'} index</span><button type="button" class="report-btn" data-si="${sc.idx}">Expand ${st.length} Stocks ▾</button></div>`}
+          ${stocksHTML}
+        </div>`;
+      }).join('')}</div>`;
+      bindCardEvents(list);
     }
-    return `<div class="sec-card ${open?'open':''}" id="sec-${sc.idx}" style="--qc:${qc.c}">
-      <button class="sec-head" data-si="${sc.idx}">
-        <div class="sec-name"><span class="sec-caret">\u25b8</span> ${sc.name} <small>${sc.count} stocks</small>${sc.path && sc.path.length ? `<div class=\"sec-path\">${sc.path.join(' \u203a ')}</div>` : ''}</div>
-        <span class="badge" style="background:${qc.bg};color:${qc.c};border:1px solid ${qc.c}">${sc.quad || '\u2014'}</span>
-        <div class="sec-rets">
-          <div class="sec-ret" style="${heat(sc.r1w)}"><small>1W</small>${fmtPct(sc.r1w)}</div>
-          <div class="sec-ret" style="${heat(sc.r1m)}"><small>1M</small>${fmtPct(sc.r1m)}</div>
-          <div class="sec-ret" style="${heat(sc.r3m)}"><small>3M</small>${fmtPct(sc.r3m)}</div>
-        </div>
-        <div class="sec-rs mono">RS ${sc.rs != null ? sc.rs.toFixed(1) : '\u2014'} \u00b7 Mom ${sc.mom != null ? sc.mom.toFixed(1) : '\u2014'}</div>
-      </button>${body}</div>`;
-  }).join('') || `<div class="empty">No sectors in this quadrant.</div>`;
+  } else {
+    list.innerHTML = rows.map(sc => {
+      const open = STATE.openSecs.has(sc.name);
+      const qc = sc.quad ? QUAD[sc.quad] : {c:'#475569', bg:'rgba(71,85,105,.2)'};
+      let body = '';
+      if(open){
+        let st = sc.stocks.filter(passCF);
+        if(q) st = st.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+        const sk = STATE.secStockSort; st = [...st].sort((a,b) => nz(b[sk]) - nz(a[sk]));
+        body = `<div class="sec-body">${st.length ? `<table>
+          <thead><tr><th>Stock</th><th>Close</th><th>1D</th><th>1W</th><th>1M</th><th>3M</th><th>RS</th><th>RVOL</th><th>Prom (QoQ)</th><th>FII (QoQ)</th><th>DII (QoQ)</th><th>Setup</th></tr></thead>
+          <tbody>${st.map(s => `<tr data-open="${s.symbol}" style="cursor:pointer">
+            <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${hvChip(s)} ${symTools(s.symbol)}</td><td class="mono">${fmtP(s.lastClose)}</td>
+            <td class="mono" style="${heat(s.chg1d)}">${fmtPct(s.chg1d)}</td><td class="mono" style="${heat(s.ret1w)}">${fmtPct(s.ret1w)}</td>
+            <td class="mono" style="${heat(s.ret1m)}">${fmtPct(s.ret1m)}</td><td class="mono" style="${heat(s.ret3m)}">${fmtPct(s.ret3m)}</td>
+            <td class="mono">${s.rs != null ? s.rs : '\u2014'}</td><td class="mono">${s.rvol.toFixed(1)}x</td>
+            <td class="mono">${s.sh?fmtSHCell(s.sh.prom, s.sh.promQ):'—'}</td><td class="mono">${s.sh?fmtSHCell(s.sh.fii, s.sh.fiiQ):'—'}</td><td class="mono">${s.sh?fmtSHCell(s.sh.dii, s.sh.diiQ):'—'}</td>
+            <td>${s.best ? `<span class="badge ${s.best.verdict==='Valid'?'b-valid':'b-watch'}">${s.best.name}</span>` : '\u2014'}</td></tr>`).join('')}</tbody></table>
+          ${st.length < sc.count ? `<div style="padding:6px 12px;font-size:11px;color:var(--dim)">Showing ${st.length} of ${sc.count} (filters/search on)</div>` : ''}`
+          : `<div style="padding:14px;color:var(--muted);font-size:12px">No stocks in this sector pass your filters.</div>`}</div>`;
+      }
+      return `<div class="sec-card ${open?'open':''}" id="sec-${sc.idx}" style="--qc:${qc.c}">
+        <button class="sec-head" data-si="${sc.idx}">
+          <div class="sec-name"><span class="sec-caret">\u25b8</span> ${sc.name} <small>${sc.count} stocks</small>${sc.path && sc.path.length ? `<div class=\"sec-path\">${sc.path.join(' \u203a ')}</div>` : ''}</div>
+          <span class="badge" style="background:${qc.bg};color:${qc.c};border:1px solid ${qc.c}">${sc.quad || '\u2014'}</span>
+          <div class="sec-rets">
+            <div class="sec-ret" style="${heat(sc.r1w)}"><small>1W</small>${fmtPct(sc.r1w)}</div>
+            <div class="sec-ret" style="${heat(sc.r1m)}"><small>1M</small>${fmtPct(sc.r1m)}</div>
+            <div class="sec-ret" style="${heat(sc.r3m)}"><small>3M</small>${fmtPct(sc.r3m)}</div>
+          </div>
+          <div class="sec-rs mono">RS ${sc.rs != null ? sc.rs.toFixed(1) : '\u2014'} \u00b7 Mom ${sc.mom != null ? sc.mom.toFixed(1) : '\u2014'}</div>
+        </button>${body}</div>`;
+    }).join('') || `<div class="empty">No sectors in this quadrant.</div>`;
+    list.querySelectorAll('[data-open]').forEach(tr => tr.onclick = ()=> openReportModal(tr.dataset.open));
+  }
 
   bar.querySelectorAll('[data-sq]').forEach(c => c.onclick = ()=>{ STATE.secQuad = c.dataset.sq; renderSectors(); });
   document.getElementById('secSortSel').onchange = e => { STATE.secSort = e.target.value; renderSectors(); };
   document.getElementById('secStockSel').onchange = e => { STATE.secStockSort = e.target.value; renderSectors(); };
   list.querySelectorAll('[data-si]').forEach(h => h.onclick = ()=>{
-    const name = STATE.sectors[+h.dataset.si].name;
-    if(STATE.openSecs.has(name)) STATE.openSecs.delete(name); else STATE.openSecs.add(name);
+    const sc = STATE.sectors[+h.dataset.si];
+    if(!sc) return;
+    const wasOpen = STATE.openSecs.has(sc.name);
+    if(wasOpen) STATE.openSecs.delete(sc.name); else STATE.openSecs.add(sc.name);
     renderSectors();
+    if(!wasOpen){
+      const el = document.getElementById('sec-' + sc.idx);
+      if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    }
   });
-  list.querySelectorAll('[data-open]').forEach(tr => tr.onclick = ()=> openReportModal(tr.dataset.open));
   document.querySelectorAll('#secQuad [data-go]').forEach(c => c.onclick = ()=>{
     const sc = STATE.sectors[+c.dataset.go];
     STATE.openSecs.add(sc.name); STATE.secQuad = 'all'; renderSectors();
@@ -6706,7 +6852,7 @@ document.getElementById('wideBtn').onclick = () => {
 };
 function redrawVisibleCharts(){
   document.querySelectorAll('canvas[data-sym]').forEach(cv => {
-    const st = STATE.stocks.find(x => x.symbol === cv.dataset.sym);
+    const st = lookupChartStock(cv.dataset.sym);
     if(st) drawChart(cv, st, getChartView(st.symbol));
   });
   const fsModal = document.getElementById('fsModal');
@@ -6723,12 +6869,33 @@ applyWideLayout();
 
 // ================= FULLSCREEN INTERACTIVE CHART WITH PREV/NEXT & ZOOM =================
 function openFullscreenChart(sym){
-  let list = currentViewStocks();
-  let idx = list.findIndex(x => x.symbol === sym);
-  if(idx < 0){
-    const st = STATE.stocks.find(x => x.symbol === sym);
-    if(!st) return;
-    list = [st]; idx = 0;
+  let list, idx;
+  if(STATE.secIndexMap && STATE.secIndexMap.has(sym)){
+    const idxSt = STATE.secIndexMap.get(sym);
+    const sc = idxSt.sectorRef;
+    if(sc && STATE.openSecs.has(sc.name)){
+      const q = (STATE.search || '').toLowerCase();
+      let st = sc.stocks.filter(passCF);
+      if(q) st = st.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+      const sk = STATE.secStockSort;
+      st = [...st].sort((a,b) => nz(b[sk]) - nz(a[sk]));
+      list = [idxSt, ...st];
+      idx = 0;
+    } else {
+      const k = STATE.secSort;
+      const rows = (STATE.sectors || []).filter(s => STATE.secQuad === 'all' || s.quad === STATE.secQuad).sort((a,b) => nz(b[k]) - nz(a[k]));
+      list = rows.map(getSectorIndexStock);
+      idx = list.findIndex(x => x.symbol === sym);
+      if(idx < 0){ list = [idxSt]; idx = 0; }
+    }
+  } else {
+    list = currentViewStocks();
+    idx = list.findIndex(x => x.symbol === sym);
+    if(idx < 0){
+      const st = lookupChartStock(sym);
+      if(!st) return;
+      list = [st]; idx = 0;
+    }
   }
   STATE.fsList = list;
   STATE.fsIndex = idx;
@@ -6749,16 +6916,26 @@ function renderFullscreenChart(){
   document.getElementById('fsIdx').textContent = `${STATE.fsIndex + 1} / ${STATE.fsList.length}`;
   document.getElementById('fsPrevBtn').disabled = STATE.fsIndex <= 0;
   document.getElementById('fsNextBtn').disabled = STATE.fsIndex >= STATE.fsList.length - 1;
-  document.getElementById('fsSym').textContent = sym;
-  document.getElementById('fsFlagWrap').innerHTML = symTools(sym);
-  document.getElementById('fsPrice').textContent = fmtP(s.lastClose);
+  document.getElementById('fsSym').textContent = s.isSectorIndex ? s.name : sym;
+  const fw = document.getElementById('fsFlagWrap');
+  const stBtn = document.getElementById('fsStar');
+  if(s.isSectorIndex){
+    fw.innerHTML = '';
+    fw.style.display = 'none';
+    stBtn.style.display = 'none';
+    document.getElementById('fsPrice').textContent = 'Idx ' + s.lastClose.toFixed(2);
+  } else {
+    fw.style.display = '';
+    fw.innerHTML = symTools(sym);
+    stBtn.style.display = '';
+    stBtn.textContent = isStarred(sym) ? '★' : '☆';
+    stBtn.className = 'star-btn ' + (isStarred(sym) ? 'starred' : '');
+    stBtn.onclick = () => openWlModal(sym);
+    document.getElementById('fsPrice').textContent = fmtP(s.lastClose);
+  }
   const ch = document.getElementById('fsChg');
   ch.textContent = fmtPct(s.chg1d);
   ch.className = 'mono chg ' + (s.chg1d >= 0 ? 'pos' : 'neg');
-  const stBtn = document.getElementById('fsStar');
-  stBtn.textContent = isStarred(sym) ? '★' : '☆';
-  stBtn.className = 'star-btn ' + (isStarred(sym) ? 'starred' : '');
-  stBtn.onclick = () => openWlModal(sym);
 
   const v = getChartView(sym);
   document.querySelectorAll('#fsTfSeg button').forEach(b => b.classList.toggle('active', b.dataset.fstf === v.tf));
