@@ -138,6 +138,41 @@ button{cursor:pointer;border:none;background:none}
 .dd-foot input:focus{border-color:var(--accent)}
 .dd-empty{padding:10px 6px;text-align:center;font-size:11.5px;color:var(--dim)}
 .dd-sec-lbl{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);padding:4px 4px 1px}
+/* Active Filter Pills next to Clear & All Pattern Button */
+.af-chip{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(139,92,246,.16);border:1px solid rgba(167,139,250,.48);color:#e9d5ff;white-space:nowrap}
+.af-chip.af-flag{background:rgba(250,204,21,.13);border-color:rgba(250,204,21,.45);color:#fef08a}
+.af-chip.af-setup{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.45);color:#a7f3d0}
+.af-chip.af-pat{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.45);color:#bae6fd}
+.af-chip.af-cf{background:rgba(167,139,250,.18);border-color:rgba(167,139,250,.5);color:#e9d5ff}
+.af-x{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:10.5px;line-height:1;background:rgba(255,255,255,.10);color:inherit;transition:.12s}
+.af-x:hover{background:rgba(244,63,94,.45);color:#fff}
+.chip-allpat{border-color:rgba(56,189,248,.45);color:#7dd3fc;background:rgba(56,189,248,.10);font-weight:700}
+.chip-allpat:hover{border-color:#38bdf8;color:#e0f2fe;background:rgba(56,189,248,.18)}
+.chip-allpat.active{background:linear-gradient(135deg,rgba(56,189,248,.28),rgba(139,92,246,.24));border-color:#38bdf8;color:#fff;box-shadow:0 0 12px rgba(56,189,248,.25)}
+
+/* Modern Watchlist Edit & Paste Modal */
+#wlEditModal{z-index:132}
+.wle-tabs{display:inline-flex;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:2px;gap:2px;margin-bottom:10px;width:100%}
+.wle-tabs button{flex:1;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:700;color:var(--muted);transition:.12s}
+.wle-tabs button.active{background:var(--grad);color:#fff}
+.wle-sym-list{display:flex;flex-direction:column;gap:5px;max-height:46vh;overflow-y:auto;padding-right:2px}
+.wle-sym-row{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;background:var(--surface2);border:1px solid var(--border);transition:.12s}
+.wle-sym-row:hover{border-color:var(--border2)}
+.wle-sym-row.dragging{opacity:.45;border-style:dashed;border-color:var(--accent)}
+.wle-sym-row.drag-over{border-color:#38bdf8;background:rgba(56,189,248,.12)}
+.wle-grip{cursor:grab;color:var(--dim);font-size:13px;letter-spacing:-1px;user-select:none;padding:0 2px}
+.wle-idx{font-family:var(--mono);font-size:10.5px;color:var(--dim);min-width:24px}
+.wle-sym-info{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden}
+.wle-sym-meta{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.wle-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.wle-toolbar input{flex:1;min-width:120px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:12px;outline:none}
+.wle-toolbar input:focus{border-color:var(--accent)}
+.dd-mini.add-btn{color:#34ff9a;border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.12)}
+.dd-mini.add-btn:hover{background:rgba(16,185,129,.28);border-color:#10b981;color:#fff}
+.dd-mini.edit-btn{color:#7dd3fc;border-color:rgba(56,189,248,.4);background:rgba(56,189,248,.10)}
+.dd-mini.edit-btn:hover{background:rgba(56,189,248,.25);border-color:#38bdf8;color:#fff}
+.dd-search{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px;outline:none;margin-bottom:2px}
+.dd-search:focus{border-color:var(--accent)}
 
 /* Per-symbol Note box below data box */
 .note-wrap{border-top:1px solid var(--border);background:rgba(11,16,28,.75);padding:7px 10px;flex-shrink:0}
@@ -545,6 +580,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
         <option value="rvol">Sort: RVOL</option>
         <option value="mc">Sort: Market Cap</option>
         <option value="sym">Sort: A–Z</option>
+        <option value="wl_order">Sort: Watchlist Order</option>
       </select>
     </div>
   </div>
@@ -694,6 +730,20 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
         <input id="wlBulkFile" type="file" accept=".csv,.txt,text/csv,text/plain" style="display:none">
       </div>
     </div>
+  </div>
+</div>
+
+<!-- MODERN WATCHLIST PASTE / EDIT MODAL -->
+<div id="wlEditModal" class="modal-bg">
+  <div class="modal wl-modal" style="max-width:480px">
+    <div class="modal-head">
+      <div>
+        <strong id="wleTitle">Watchlist</strong>
+        <div id="wleSub" style="font-size:11px;color:var(--muted)"></div>
+      </div>
+      <button id="closeWleBtn" class="close-btn">✕</button>
+    </div>
+    <div class="modal-body" id="wleBody"></div>
   </div>
 </div>
 
@@ -1323,6 +1373,10 @@ const CHART_PATTERNS = [
 ];
 const CHART_PAT_MAP = {};
 for(const g of CHART_PATTERNS) for(const it of g.items) CHART_PAT_MAP[it.id] = it;
+const ALL_CHART_PAT_IDS = CHART_PATTERNS.flatMap(g => g.items.map(it => it.id));
+function isAllPatternsSelected(){
+  return ALL_CHART_PAT_IDS.length > 0 && ALL_CHART_PAT_IDS.every(id => STATE.patSel.has(id));
+}
 
 function evaluateStock(stock, niftyMap, marketRegime){
   const bars = stock.bars;
@@ -3652,7 +3706,10 @@ function renderFlagPanel(){
   el.style.display = STATE.flagOpen ? 'flex' : 'none';
   if(!STATE.flagOpen) return;
   let base = STATE.stocks;
-  if(STATE.activeWl !== 'all'){
+  if(STATE.activeWl === 'all_wl'){
+    const set = getAllWatchlistSymbolsSet();
+    base = base.filter(s => set.has(s.symbol));
+  } else if(STATE.activeWl !== 'all'){
     const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
     const set = new Set(wl ? wl.symbols : []);
     base = base.filter(s => set.has(s.symbol));
@@ -3916,9 +3973,19 @@ function matchSingleSetup(s, id, tabKey){
 }
 
 // Stage 0: watchlist + search + custom filters + flags (+ optional patterns)
+function getAllWatchlistSymbolsSet(){
+  const set = new Set();
+  for(const w of STATE.watchlists){
+    for(const sym of (w.symbols || [])) set.add(sym);
+  }
+  return set;
+}
 function baseStocks(skipPatterns=false){
   let arr = STATE.stocks;
-  if(STATE.activeWl !== 'all'){
+  if(STATE.activeWl === 'all_wl'){
+    const set = getAllWatchlistSymbolsSet();
+    arr = arr.filter(s => set.has(s.symbol));
+  } else if(STATE.activeWl !== 'all'){
     const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
     const set = new Set(wl ? wl.symbols : []);
     arr = arr.filter(s => set.has(s.symbol));
@@ -3970,6 +4037,14 @@ function getFilteredStocks(forReturns=false){
   const selSet = activeSetupSel(forReturns);
   const tabKey = forReturns ? 'returns' : 'patterns';
   arr = [...setupFilter(arr, selSet, tabKey)];    // ...then selected setups
+  if(STATE.sort === 'wl_order'){
+    const orderList = STATE.activeWl === 'all_wl'
+      ? [...getAllWatchlistSymbolsSet()]
+      : (STATE.watchlists.find(w => w.id === STATE.activeWl)?.symbols || []);
+    const posMap = new Map(orderList.map((sym, idx) => [sym, idx]));
+    arr.sort((a,b) => (posMap.has(a.symbol) ? posMap.get(a.symbol) : 1e9) - (posMap.has(b.symbol) ? posMap.get(b.symbol) : 1e9));
+    return arr;
+  }
   arr.sort((a,b)=>{
     if(STATE.sort === 'sym') return a.symbol.localeCompare(b.symbol);
     if(STATE.sort === 'chg') return b.chg1d - a.chg1d;
@@ -4140,7 +4215,7 @@ function drawChart(canvas, stock, opts={}){
     } else if(tf === 'W'){
       if(STATE.emaVis.w10){
         if(!tc.w10) tc.w10 = calcEMA(rawBars.map(b=>b[4]), 10);
-        emaSets.push({arr:tc.w10, color:EMA_COL.e10});
+        emaSets.push({arr:tc.w10, color:EMA_COL.e50});
       }
       if(STATE.emaVis.w40){
         if(!tc.w40) tc.w40 = calcEMA(rawBars.map(b=>b[4]), 40);
@@ -4693,13 +4768,28 @@ function openWlDropPop(anchorEl){
   const already = pop.classList.contains('open');
   closeAllPopovers();
   if(already) return;
+  let wlQuery = '';
   const renderPop = () => {
+    const allWlCnt = getAllWatchlistSymbolsSet().size;
+    const isAllWl = STATE.activeWl === 'all_wl';
+    const q = wlQuery.trim().toLowerCase();
+    const filteredWls = STATE.watchlists.map((w, idx) => ({w, idx}))
+      .filter(({w}) => !q || w.name.toLowerCase().includes(q) || w.symbols.some(s => s.toLowerCase().includes(q)));
     pop.innerHTML = `
       <div class="dd-head">
         <span>Watchlists</span>
-        <button type="button" class="btn-sm" id="ddManageWlBtn" style="padding:3px 8px;font-size:11px">Manage / Bulk</button>
+        <button type="button" class="btn-sm" id="ddManageWlBtn" style="padding:3px 8px;font-size:11px">Manage All</button>
       </div>
-      ${STATE.watchlists.map((w, idx) => {
+      <input id="ddSearchWlInp" class="dd-search" type="text" placeholder="Filter watchlists or symbol..." value="${wlQuery.replace(/"/g,'&quot;')}">
+      <div class="dd-row wl-row ${isAllWl?'active':''}" data-pick-wl="all_wl">
+        <div class="dd-row-main">
+          <span class="dd-chk">${isAllWl?'✓':'★'}</span>
+          <span class="dd-row-name">All Watchlists</span>
+          <span class="cnt" style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">${allWlCnt}</span>
+        </div>
+      </div>
+      <div class="dd-sec-lbl">Custom Watchlists</div>
+      ${filteredWls.length ? filteredWls.map(({w, idx}) => {
         const isAct = STATE.activeWl === w.id;
         return `<div class="dd-row wl-row ${isAct?'active':''}" data-pick-wl="${w.id}">
           <div class="dd-row-main">
@@ -4708,21 +4798,44 @@ function openWlDropPop(anchorEl){
             <span class="cnt" style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">${w.symbols.length}</span>
           </div>
           <div class="dd-acts">
+            <button type="button" class="dd-mini add-btn" data-add-wl="${w.id}" title="Paste / add symbols to ${w.name}">+</button>
+            <button type="button" class="dd-mini edit-btn" data-edit-wl="${w.id}" title="Edit, arrange &amp; remove symbols">✎</button>
             <button type="button" class="dd-mini" data-mv-wl="${idx}" data-dir="-1" title="Move up" ${idx===0?'disabled':''}>↑</button>
             <button type="button" class="dd-mini" data-mv-wl="${idx}" data-dir="1" title="Move down" ${idx===STATE.watchlists.length-1?'disabled':''}>↓</button>
           </div>
         </div>`;
-      }).join('')}
+      }).join('') : `<div class="dd-empty">No matching watchlist</div>`}
       <div class="dd-foot">
-        <input id="ddNewWlInp" type="text" placeholder="Create new watchlist...">
+        <input id="ddNewWlInp" type="text" placeholder="New watchlist name...">
         <button type="button" class="btn-sm primary" id="ddNewWlBtn" style="padding:5px 10px;font-size:11.5px">+ Create</button>
       </div>`;
+
+    const sInp = document.getElementById('ddSearchWlInp');
+    if(sInp){
+      sInp.oninput = e => {
+        wlQuery = e.target.value;
+        const pos = sInp.selectionStart;
+        renderPop();
+        const ni = document.getElementById('ddSearchWlInp');
+        if(ni){ ni.focus(); try{ ni.setSelectionRange(pos, pos); }catch(err){} }
+      };
+    }
     pop.querySelectorAll('[data-pick-wl]').forEach(row => row.onclick = e => {
       if(e.target.closest('.dd-acts')) return;
       STATE.activeWl = row.dataset.pickWl;
       STATE.shownCount = 20;
       pop.classList.remove('open');
       renderAll();
+    });
+    pop.querySelectorAll('[data-add-wl]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      pop.classList.remove('open');
+      openWlEditModal(btn.dataset.addWl, 'paste');
+    });
+    pop.querySelectorAll('[data-edit-wl]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      pop.classList.remove('open');
+      openWlEditModal(btn.dataset.editWl, 'edit');
     });
     pop.querySelectorAll('[data-mv-wl]').forEach(btn => btn.onclick = e => {
       e.stopPropagation();
@@ -4933,32 +5046,160 @@ function openFavSetupPop(anchorEl){
   positionPopover(pop, anchorEl);
 }
 
+function formatCfChipLabel(r){
+  const f = CF_FIELDS.find(x => x.id === r.f);
+  const shortMap = {
+    mc:'MC', listDate:'Listed', listMonths:'Age(m)', priceEma:'EMA', emaDist:'EMA Δ', emaCross:'EMA Cross',
+    rs:'RS', rvol:'RVOL', hv:'HV', price:'Price', chg1d:'1D%', ret1w:'1W%', ret1m:'1M%', ret3m:'3M%',
+    ret6m:'6M%', ret1y:'1Y%', offHigh:'Off 52W', baseWeeks:'Base W', baseDepth:'Depth%', conf:'Conf',
+    prom:'Prom%', fii:'FII%', dii:'DII%', promQ:'Prom QoQ', fiiQ:'FII QoQ', diiQ:'DII QoQ',
+    prom3y:'Prom 3Y', fii3y:'FII 3Y', dii3y:'DII 3Y', inst:'Inst%', instQ:'Inst QoQ', inst3y:'Inst 3Y',
+    resDate:'Res Date', sQoQ:'Sales QoQ', sYoY:'Sales YoY', opm:'OPM%', npQoQ:'NP QoQ', npYoY:'NP YoY',
+    epsQoQ:'EPS QoQ', epsYoY:'EPS YoY'
+  };
+  const lbl = shortMap[r.f] || (f ? f.label : r.f);
+  if(r.f === 'hv'){
+    const sel = Array.isArray(r.hv) ? r.hv : [];
+    const tag = sel.length === 3 ? 'All' : sel.join('/');
+    return `HV: ${tag} (${r.lb || 5}d)`;
+  }
+  if(r.f === 'priceEma') return `Price ${r.op === 'below' ? '<' : '>'} EMA${r.v}`;
+  if(r.f === 'emaDist') return `EMA${r.p} Δ ${r.op === 'between' ? `${r.v}..${r.v2}%` : `${r.op}${r.v}%`}`;
+  if(r.f === 'emaCross'){
+    const sym = r.op === 'cross_dn' ? '×↓' : (r.op === 'above' ? '>' : (r.op === 'below' ? '<' : '×↑'));
+    return `EMA${r.v} ${sym} EMA${r.v2}`;
+  }
+  const opStr = r.op === '>=' ? '≥' : (r.op === '<=' ? '≤' : r.op);
+  if(r.op === 'between') return `${lbl} ${r.v}..${r.v2}`;
+  return `${lbl} ${opStr} ${r.v}`;
+}
+
+function getActiveFilterChips(){
+  const chips = [];
+  // 1. Flags
+  if(STATE.flagSel.has('any_flag')){
+    chips.push({kind:'flag', key:'any_flag', label:'⚑ Any Flag', cls:'af-flag'});
+  } else {
+    for(const fid of STATE.flagSel){
+      const fc = FLAG_MAP[fid];
+      if(fc) chips.push({kind:'flag', key:fid, label:fc.name, dot:fc.hex, cls:'af-flag'});
+    }
+  }
+  // 2. Custom Filters (individual rules)
+  STATE.cf.forEach((r, idx) => {
+    if(cfRuleOk(r)) chips.push({kind:'cf', key:String(idx), label:formatCfChipLabel(r), cls:'af-cf'});
+  });
+  // 3. Setups & sub-filters
+  const isRet = STATE.tab === 'returns';
+  const tabKey = isRet ? 'returns' : 'patterns';
+  const selSet = activeSetupSel(isRet);
+  for(const sid of selSet){
+    const it = SETUP_ITEM_MAP[sid];
+    chips.push({kind:'setup', key:sid, label:it ? it.label : sid, cls:'af-setup'});
+  }
+  if(selSet.has('swing') && STATE.swingSub[tabKey] !== 'any'){
+    chips.push({kind:'swingSub', key:STATE.swingSub[tabKey], label:'Swing: ' + (STATE.swingSub[tabKey]==='ib'?'Inside Bar':'Doji'), cls:'af-setup'});
+  }
+  if(selSet.has('emac') && STATE.emacSub[tabKey] !== 'any'){
+    chips.push({kind:'emacSub', key:STATE.emacSub[tabKey], label:'EMA: ' + STATE.emacSub[tabKey].toUpperCase(), cls:'af-setup'});
+  }
+  // 4. Patterns & Candlesticks
+  if(isAllPatternsSelected()){
+    chips.push({kind:'all_pat', key:'all_pat', label:'✦ All Pattern', cls:'af-pat'});
+  } else {
+    for(const pid of STATE.patSel){
+      const pm = CHART_PAT_MAP[pid];
+      chips.push({kind:'pat', key:pid, label:pm ? pm.label : pid, cls:'af-pat'});
+    }
+  }
+  // 5. Result Filters
+  const rf = STATE.resF;
+  if(rf.datePreset !== 'all'){
+    chips.push({kind:'resF', key:'datePreset', label:'Res Date: ' + rf.datePreset, cls:'af-cf'});
+  }
+  const rfDefs = [['mcMin','Res MC ≥'],['promMin','Res Prom ≥'],['fiiMin','Res FII ≥'],['diiMin','Res DII ≥'],['sChgMin','Res Sales Δ ≥'],['npChgMin','Res Profit Δ ≥'],['epsChgMin','Res EPS Δ ≥']];
+  for(const [k, lbl] of rfDefs){
+    if(cfNum(rf[k])) chips.push({kind:'resF', key:k, label:`${lbl} ${rf[k]}`, cls:'af-cf'});
+  }
+  return chips;
+}
+
+function removeActiveFilterChip(kind, key){
+  const isRet = STATE.tab === 'returns';
+  const tabKey = isRet ? 'returns' : 'patterns';
+  if(kind === 'flag'){
+    STATE.flagSel.delete(key);
+    renderFlagPanel();
+  } else if(kind === 'cf'){
+    const idx = +key;
+    if(idx >= 0 && idx < STATE.cf.length){
+      STATE.cf.splice(idx, 1);
+      if(!activeCfCount()) STATE.activeSavedCfId = null;
+      saveCF();
+      renderCFPanel();
+    }
+  } else if(kind === 'setup'){
+    activeSetupSel(isRet).delete(key);
+    if(key === 'swing') STATE.swingSub[tabKey] = 'any';
+    if(key === 'emac') STATE.emacSub[tabKey] = 'any';
+  } else if(kind === 'swingSub'){
+    STATE.swingSub[tabKey] = 'any';
+  } else if(kind === 'emacSub'){
+    STATE.emacSub[tabKey] = 'any';
+  } else if(kind === 'all_pat'){
+    STATE.patSel.clear();
+  } else if(kind === 'pat'){
+    STATE.patSel.delete(key);
+  } else if(kind === 'resF'){
+    if(key === 'datePreset'){ STATE.resF.datePreset = 'all'; STATE.resF.dateFrom = ''; STATE.resF.dateTo = ''; }
+    else { STATE.resF[key] = ''; }
+    if(STATE.tab === 'results') renderResFilterPanel();
+  }
+  STATE.shownCount = 20;
+  STATE.resShown = 24;
+  renderAll();
+}
+
 function renderWatchlistBar(){
   const bar = document.getElementById('wlBar');
-  const activeWlObj = STATE.activeWl !== 'all' ? STATE.watchlists.find(w => w.id === STATE.activeWl) : null;
-  if(STATE.activeWl !== 'all' && !activeWlObj) STATE.activeWl = 'all';
+  const allWlCnt = getAllWatchlistSymbolsSet().size;
+  const activeWlObj = (STATE.activeWl !== 'all' && STATE.activeWl !== 'all_wl')
+    ? STATE.watchlists.find(w => w.id === STATE.activeWl) : null;
+  if(STATE.activeWl !== 'all' && STATE.activeWl !== 'all_wl' && !activeWlObj) STATE.activeWl = 'all';
 
   const cfCnt = activeCfCount();
   const activeSaved = (STATE.activeSavedCfId && cfCnt > 0) ? STATE.savedCf.find(x => x.id === STATE.activeSavedCfId) : null;
   const cfLabel = activeSaved ? activeSaved.name : 'Filters';
   const anyActive = hasAnyActiveFilter();
+  const activeChips = getActiveFilterChips();
 
-  // Exact Order: All NSE, Watchlist (dropdown), Flags, Filters (dropdown), Clear button, Export
+  // Order: All NSE, All Watchlists, Watchlists (dropdown), Flags, Filters (dropdown), Clear, [Active filter chips w/ x], Export
   let html = `<button class="chip wl ${STATE.activeWl==='all'?'active':''}" data-wl="all">All NSE <span class="cnt">${STATE.stocks.length}</span></button>`;
-  html += `<button class="chip dd-chip ${activeWlObj?'wl-on':''}" id="wlDropBtn" title="Switch, create or reorder watchlists">★ ${activeWlObj ? activeWlObj.name + ` <span class="cnt">${activeWlObj.symbols.length}</span>` : 'Watchlists'} <span class="dd-caret">▾</span></button>`;
+  html += `<button class="chip wl ${STATE.activeWl==='all_wl'?'active':''}" data-wl="all_wl" title="Show all symbols across all your watchlists">★ All Watchlists <span class="cnt">${allWlCnt}</span></button>`;
+  html += `<button class="chip dd-chip ${activeWlObj?'wl-on':''}" id="wlDropBtn" title="Switch, create, paste or edit custom watchlists">★ ${activeWlObj ? activeWlObj.name + ` <span class="cnt">${activeWlObj.symbols.length}</span>` : 'Watchlists'} <span class="dd-caret">▾</span></button>`;
   html += `<button class="chip ${STATE.flagSel.size?'active':''}" id="flagFilterBtn">⚑ Flags${STATE.flagSel.size?` <span class="cnt">${STATE.flagSel.size}</span>`:''}</button>`;
   html += `<button class="chip dd-chip ${cfCnt?'cf-on':''}" id="cfBtn" title="Select saved filters or build custom rules">⚙ ${cfLabel}${cfCnt?` <span class="cnt">${cfCnt}</span>`:''} <span class="dd-caret">▾</span></button>`;
   html += `<button class="chip chip-clear ${anyActive?'has-active':''}" id="clearAllBtn" title="Clear all active filters, flags &amp; setups">✕ Clear</button>`;
+  for(const ac of activeChips){
+    html += `<span class="af-chip ${ac.cls}">${ac.dot ? `<span class="flag-dot" style="background:${ac.dot}"></span>` : ''}${ac.label}<button type="button" class="af-x" data-rm-kind="${ac.kind}" data-rm-key="${ac.key}" title="Remove ${ac.label}">✕</button></span>`;
+  }
   html += `<button class="chip" id="exportBtn"></button>`;
   bar.innerHTML = html;
 
   bar.querySelector('[data-wl="all"]').onclick = () => {
     STATE.activeWl = 'all'; STATE.shownCount = 20; renderAll();
   };
+  bar.querySelector('[data-wl="all_wl"]').onclick = () => {
+    STATE.activeWl = 'all_wl'; STATE.shownCount = 20; renderAll();
+  };
   document.getElementById('wlDropBtn').onclick = e => { e.stopPropagation(); openWlDropPop(e.currentTarget); };
   document.getElementById('flagFilterBtn').onclick = () => { STATE.flagOpen = !STATE.flagOpen; renderFlagPanel(); };
   document.getElementById('cfBtn').onclick = e => { e.stopPropagation(); openCfDropPop(e.currentTarget); };
   document.getElementById('clearAllBtn').onclick = clearAllFiltersAndSetups;
+  bar.querySelectorAll('.af-x').forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    removeActiveFilterChip(btn.dataset.rmKind, btn.dataset.rmKey);
+  });
   document.getElementById('exportBtn').onclick = openExportModal;
   updateExportChip();
 }
@@ -4981,7 +5222,10 @@ function renderSetupBar(){
   let base = baseStocks(true);
   if(isRet) base = returnStage(base);
 
+  const allPatOn = isAllPatternsSelected();
+  const allPatCnt = base.filter(s => s.patterns && s.patterns.length > 0).length;
   let html = `<button class="chip ${totalSel?'active':''}" id="${patterns?'patRowBtn':'retPatRowBtn'}">◫ Patterns &amp; Candles${totalSel?` <span class="cnt">${totalSel}</span>`:''}</button>`;
+  html += `<button class="chip chip-allpat ${allPatOn?'active':''}" id="${patterns?'allPatBtn':'retAllPatBtn'}" title="Select all chart patterns &amp; candlestick filters to show all pattern symbols">✦ All Pattern <span class="cnt">${allPatCnt}</span></button>`;
   html += `<button class="chip chip-fav-add" id="${patterns?'favAddBtn':'retFavAddBtn'}" title="Add / reorder favourite setups for quick select">+</button>`;
 
   for(const fid of STATE.favSetups){
@@ -4999,6 +5243,16 @@ function renderSetupBar(){
 
   const patBtn = document.getElementById(patterns ? 'patRowBtn' : 'retPatRowBtn');
   if(patBtn) patBtn.onclick = () => { STATE.patOpen = !STATE.patOpen; renderPatPanel(); };
+  const allPatBtn = document.getElementById(patterns ? 'allPatBtn' : 'retAllPatBtn');
+  if(allPatBtn) allPatBtn.onclick = () => {
+    if(isAllPatternsSelected()){
+      STATE.patSel.clear();
+    } else {
+      STATE.patSel = new Set(ALL_CHART_PAT_IDS);
+    }
+    STATE.shownCount = 20;
+    renderAll();
+  };
   const favBtn = document.getElementById(patterns ? 'favAddBtn' : 'retFavAddBtn');
   if(favBtn) favBtn.onclick = e => { e.stopPropagation(); openFavSetupPop(e.currentTarget); };
 
@@ -5071,7 +5325,7 @@ function renderLegend(){
   if(STATE.tf === 'D'){
     el.innerHTML = ebtn('e10',EMA_COL.e10,'10 EMA') + ebtn('e20',EMA_COL.e20,'20 EMA') + ebtn('e50',EMA_COL.e50,'50 EMA') + ebtn('e200',EMA_COL.e200,'200 EMA') + dot('#f59e0b','Pivot') + hv;
   } else {
-    el.innerHTML = ebtn('w10',EMA_COL.e10,'10W EMA') + ebtn('w40',EMA_COL.e200,'40W EMA') + dot('#f59e0b','Pivot') + hv;
+    el.innerHTML = ebtn('w10',EMA_COL.e50,'10W EMA') + ebtn('w40',EMA_COL.e200,'40W EMA') + dot('#f59e0b','Pivot') + hv;
   }
   el.querySelectorAll('[data-etog]').forEach(b => b.onclick = () => {
     const k = b.dataset.etog;
@@ -6051,6 +6305,8 @@ function renderWlModalList(){
         <span>${w.name} <small style="color:var(--dim)">(${w.symbols.length})</small></span>
       </label>
       <div class="wl-actions">
+        <button class="dd-mini add-btn" data-add-wlm="${w.id}" title="Paste / add symbols">+</button>
+        <button class="dd-mini edit-btn" data-edit-wlm="${w.id}" title="Edit, arrange &amp; remove symbols">✎</button>
         <button class="dd-mini" data-mv-wlm="${idx}" data-dir="-1" title="Move up" ${idx===0?'disabled':''}>↑</button>
         <button class="dd-mini" data-mv-wlm="${idx}" data-dir="1" title="Move down" ${idx===STATE.watchlists.length-1?'disabled':''}>↓</button>
         <button class="btn-sm" data-ren-wl="${w.id}">Rename</button>
@@ -6073,6 +6329,12 @@ function renderWlModalList(){
       const fs = document.getElementById('fsStar');
       fs.textContent = isStarred(sym)?'★':'☆'; fs.className = 'star-btn ' + (isStarred(sym)?'starred':'');
     }
+  });
+  wrap.querySelectorAll('[data-add-wlm]').forEach(b => b.onclick = () => {
+    openWlEditModal(b.dataset.addWlm, 'paste');
+  });
+  wrap.querySelectorAll('[data-edit-wlm]').forEach(b => b.onclick = () => {
+    openWlEditModal(b.dataset.editWlm, 'edit');
   });
   wrap.querySelectorAll('[data-mv-wlm]').forEach(b => b.onclick = () => {
     if(moveInArray(STATE.watchlists, +b.dataset.mvWlm, +b.dataset.dir)){
@@ -6097,6 +6359,208 @@ function renderWlModalList(){
     else if(STATE.activeWl !== 'all' && STATE.watchlists.some(w => w.id === STATE.activeWl)) sel.value = STATE.activeWl;
   }
 }
+
+let _wleState = {wlId: null, mode: 'paste', filter: ''};
+function openWlEditModal(wlId, mode='paste'){
+  const w = STATE.watchlists.find(x => x.id === wlId);
+  if(!w) return;
+  _wleState = {wlId, mode, filter: ''};
+  renderWlEditModal();
+  document.getElementById('wlEditModal').classList.add('open');
+}
+function renderWlEditModal(){
+  const w = STATE.watchlists.find(x => x.id === _wleState.wlId);
+  if(!w){ document.getElementById('wlEditModal').classList.remove('open'); return; }
+  const isPaste = _wleState.mode === 'paste';
+  document.getElementById('wleTitle').textContent = w.name;
+  document.getElementById('wleSub').textContent = `${w.symbols.length} symbol${w.symbols.length===1?'':'s'} in this watchlist`;
+  const body = document.getElementById('wleBody');
+
+  const tabsHtml = `<div class="wle-tabs">
+    <button type="button" data-wlemode="paste" class="${isPaste?'active':''}">+ Paste / Add Symbols</button>
+    <button type="button" data-wlemode="edit" class="${!isPaste?'active':''}">✎ Edit, Arrange &amp; Remove (${w.symbols.length})</button>
+  </div>`;
+
+  if(isPaste){
+    body.innerHTML = tabsHtml + `
+      <div class="sync-box" style="margin-bottom:0">
+        <label for="wlePasteTa">Paste symbols into <strong>${w.name}</strong> (comma, space, newline, or NSE:SYM)</label>
+        <textarea id="wlePasteTa" rows="5" placeholder="RELIANCE, TCS, INFY&#10;NSE:BEL, HAL&#10;TRENT"></textarea>
+        <div id="wlePastePreview" style="font-size:11.5px;color:var(--muted);margin-bottom:8px">0 symbols ready to add</div>
+        <div class="ex-grid" style="margin-bottom:0">
+          <button type="button" id="wlePasteAddBtn" class="btn-sm primary">+ Add to ${w.name}</button>
+          <button type="button" id="wlePasteFileBtn" class="btn-sm">⬆ Upload CSV / TXT</button>
+        </div>
+        <input id="wlePasteFile" type="file" accept=".csv,.txt,text/csv,text/plain" style="display:none">
+      </div>`;
+
+    const ta = document.getElementById('wlePasteTa');
+    const prevEl = document.getElementById('wlePastePreview');
+    const existSet = new Set(w.symbols);
+    const updatePreview = () => {
+      const parsed = parseBulkSymbols(ta.value, false);
+      const fresh = parsed.filter(s => !existSet.has(s));
+      prevEl.innerHTML = parsed.length
+        ? `<strong style="color:#34ff9a">${fresh.length} new</strong> (${parsed.length} total detected${parsed.length - fresh.length ? `, ${parsed.length - fresh.length} already in watchlist` : ''})`
+        : '0 symbols ready to add';
+    };
+    ta.oninput = updatePreview;
+    setTimeout(() => ta.focus(), 30);
+
+    const addSymsToThisWl = (syms) => {
+      if(!syms.length){ toast('No valid symbols found'); return; }
+      const set = new Set(w.symbols);
+      let added = 0;
+      for(const s of syms){
+        if(!set.has(s)){ w.symbols.push(s); set.add(s); added++; }
+      }
+      saveWatchlists();
+      renderAll();
+      if(document.getElementById('wlModal').classList.contains('open')) renderWlModalList();
+      renderWlEditModal();
+      toast(added ? `Added ${added} symbol${added>1?'s':''} to ${w.name}` : `All ${syms.length} already in ${w.name}`);
+    };
+    document.getElementById('wlePasteAddBtn').onclick = () => {
+      const syms = parseBulkSymbols(ta.value, false);
+      addSymsToThisWl(syms);
+    };
+    document.getElementById('wlePasteFileBtn').onclick = () => document.getElementById('wlePasteFile').click();
+    document.getElementById('wlePasteFile').onchange = e => {
+      const file = e.target.files && e.target.files[0];
+      if(!file) return;
+      const isCsv = file.name.toLowerCase().endsWith('.csv');
+      const reader = new FileReader();
+      reader.onload = () => addSymsToThisWl(parseBulkSymbols(reader.result, isCsv));
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+  } else {
+    const q = (_wleState.filter || '').trim().toLowerCase();
+    const items = w.symbols.map((sym, idx) => ({sym, idx}))
+      .filter(({sym}) => !q || sym.toLowerCase().includes(q));
+    body.innerHTML = tabsHtml + `
+      <div class="wle-toolbar">
+        <input id="wleRenInp" type="text" value="${w.name.replace(/"/g,'&quot;')}" placeholder="Watchlist name">
+        <button type="button" id="wleRenBtn" class="btn-sm">Rename</button>
+        ${STATE.watchlists.length > 1 ? `<button type="button" id="wleDelWlBtn" class="btn-sm" style="color:var(--red)">Delete WL</button>` : ''}
+      </div>
+      <div class="wle-toolbar">
+        <input id="wleFilterInp" type="text" value="${_wleState.filter.replace(/"/g,'&quot;')}" placeholder="Filter symbols...">
+        <button type="button" id="wleSortAzBtn" class="btn-sm" title="Sort symbols A–Z">A–Z</button>
+        ${w.symbols.length ? `<button type="button" id="wleClearAllBtn" class="btn-sm" style="color:var(--red)" title="Remove all symbols from this watchlist">Clear All</button>` : ''}
+      </div>
+      <div class="wle-sym-list" id="wleSymList">
+        ${items.length ? items.map(({sym, idx}) => {
+          const st = (STATE.stockMap && STATE.stockMap.get(sym)) || STATE.stocks.find(x => x.symbol === sym);
+          const meta = st ? `${fmtP(st.lastClose)} <span class="${st.chg1d>=0?'pos':'neg'}">${fmtPct(st.chg1d)}</span>` : '<span style="color:var(--dim)">Not in EOD</span>';
+          return `<div class="wle-sym-row" draggable="${!q}" data-sidx="${idx}">
+            <span class="wle-grip" title="${q?'Clear filter to drag':'Drag to reorder'}">⋮⋮</span>
+            <span class="wle-idx">#${idx + 1}</span>
+            <div class="wle-sym-info">
+              <strong style="font-size:13px">${sym}</strong>
+              <span class="wle-sym-meta">${meta}</span>
+            </div>
+            <div class="dd-acts">
+              <button type="button" class="dd-mini" data-smv="${idx}" data-sdir="-1" title="Move up" ${idx===0?'disabled':''}>↑</button>
+              <button type="button" class="dd-mini" data-smv="${idx}" data-sdir="1" title="Move down" ${idx===w.symbols.length-1?'disabled':''}>↓</button>
+              <button type="button" class="dd-mini del" data-srm="${idx}" title="Remove ${sym}">✕</button>
+            </div>
+          </div>`;
+        }).join('') : `<div class="dd-empty">${w.symbols.length ? 'No matching symbols.' : 'Watchlist is empty. Switch to <strong>+ Paste / Add Symbols</strong> to add stocks.'}</div>`}
+      </div>`;
+
+    document.getElementById('wleRenBtn').onclick = () => {
+      const nv = document.getElementById('wleRenInp').value.trim();
+      if(!nv) return;
+      w.name = nv;
+      saveWatchlists(); renderAll();
+      if(document.getElementById('wlModal').classList.contains('open')) renderWlModalList();
+      renderWlEditModal();
+      toast('Renamed watchlist to "' + nv + '"');
+    };
+    const delWlBtn = document.getElementById('wleDelWlBtn');
+    if(delWlBtn) delWlBtn.onclick = () => {
+      if(!confirm(`Delete watchlist "${w.name}"?`)) return;
+      STATE.watchlists = STATE.watchlists.filter(x => x.id !== w.id);
+      if(STATE.activeWl === w.id) STATE.activeWl = 'all';
+      saveWatchlists();
+      document.getElementById('wlEditModal').classList.remove('open');
+      if(document.getElementById('wlModal').classList.contains('open')) renderWlModalList();
+      renderAll();
+      toast('Deleted watchlist');
+    };
+    const fInp = document.getElementById('wleFilterInp');
+    fInp.oninput = e => {
+      _wleState.filter = e.target.value;
+      const pos = fInp.selectionStart;
+      renderWlEditModal();
+      const nf = document.getElementById('wleFilterInp');
+      if(nf){ nf.focus(); try{ nf.setSelectionRange(pos, pos); }catch(err){} }
+    };
+    document.getElementById('wleSortAzBtn').onclick = () => {
+      w.symbols.sort((a,b) => a.localeCompare(b));
+      saveWatchlists(); renderAll(); renderWlEditModal();
+      toast('Sorted symbols A–Z');
+    };
+    const clrAllBtn = document.getElementById('wleClearAllBtn');
+    if(clrAllBtn) clrAllBtn.onclick = () => {
+      if(!confirm(`Remove all ${w.symbols.length} symbols from "${w.name}"?`)) return;
+      w.symbols = [];
+      saveWatchlists(); renderAll();
+      if(document.getElementById('wlModal').classList.contains('open')) renderWlModalList();
+      renderWlEditModal();
+    };
+    body.querySelectorAll('[data-smv]').forEach(btn => btn.onclick = () => {
+      if(moveInArray(w.symbols, +btn.dataset.smv, +btn.dataset.sdir)){
+        saveWatchlists(); renderAll(); renderWlEditModal();
+      }
+    });
+    body.querySelectorAll('[data-srm]').forEach(btn => btn.onclick = () => {
+      const idx = +btn.dataset.srm;
+      const removed = w.symbols.splice(idx, 1)[0];
+      saveWatchlists(); renderAll();
+      if(document.getElementById('wlModal').classList.contains('open')) renderWlModalList();
+      renderWlEditModal();
+      toast('Removed ' + removed);
+    });
+    // Drag-and-drop reorder when unfiltered
+    let dragFrom = -1;
+    body.querySelectorAll('.wle-sym-row[draggable="true"]').forEach(row => {
+      row.ondragstart = e => {
+        dragFrom = +row.dataset.sidx;
+        row.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      };
+      row.ondragend = () => {
+        row.classList.remove('dragging');
+        body.querySelectorAll('.wle-sym-row.drag-over').forEach(x => x.classList.remove('drag-over'));
+      };
+      row.ondragover = e => {
+        e.preventDefault();
+        row.classList.add('drag-over');
+      };
+      row.ondragleave = () => row.classList.remove('drag-over');
+      row.ondrop = e => {
+        e.preventDefault();
+        row.classList.remove('drag-over');
+        const to = +row.dataset.sidx;
+        if(dragFrom >= 0 && to >= 0 && dragFrom !== to){
+          const [moved] = w.symbols.splice(dragFrom, 1);
+          w.symbols.splice(to, 0, moved);
+          saveWatchlists(); renderAll(); renderWlEditModal();
+        }
+        dragFrom = -1;
+      };
+    });
+  }
+
+  body.querySelectorAll('[data-wlemode]').forEach(btn => btn.onclick = () => {
+    _wleState.mode = btn.dataset.wlemode;
+    renderWlEditModal();
+  });
+}
+document.getElementById('closeWleBtn').onclick = () => document.getElementById('wlEditModal').classList.remove('open');
+document.getElementById('wlEditModal').onclick = e => { if(e.target.id === 'wlEditModal') e.target.classList.remove('open'); };
 
 function parseBulkSymbols(rawText, isCsv=false){
   if(!rawText) return [];
