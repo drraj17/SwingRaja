@@ -408,7 +408,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 .chip[data-setup]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#64748b);flex-shrink:0}
 .chip[data-setup="vcp"]{--c:#a78bfa;--cb:rgba(167,139,250,.16)}.chip[data-setup="mybo"]{--c:#34d399;--cb:rgba(52,211,153,.16)}
 .chip[data-setup="ipo"]{--c:#22d3ee;--cb:rgba(34,211,238,.16)}.chip[data-setup="coil"]{--c:#fbbf24;--cb:rgba(251,191,36,.16)}
-.chip[data-setup="swing"]{--c:#f472b6;--cb:rgba(244,114,182,.16)}.chip[data-setup="emac"]{--c:#38bdf8;--cb:rgba(56,189,248,.16)}.chip[data-setup="flat_base"]{--c:#84cc16;--cb:rgba(132,204,22,.16)}.chip[data-setup="darvas"]{--c:#fb923c;--cb:rgba(251,146,60,.16)}.chip[data-setup="any"]{--c:#94a3b8;--cb:rgba(148,163,184,.16)}.chip[data-setup="all"]{--c:#60a5fa;--cb:rgba(96,165,250,.16)}
+.chip[data-setup="swing"]{--c:#f472b6;--cb:rgba(244,114,182,.16)}.chip[data-setup="emac"]{--c:#38bdf8;--cb:rgba(56,189,248,.16)}.chip[data-setup="flat_base"]{--c:#84cc16;--cb:rgba(132,204,22,.16)}.chip[data-setup="darvas"]{--c:#fb923c;--cb:rgba(251,146,60,.16)}.chip[data-setup="small_doji"]{--c:#2dd4bf;--cb:rgba(45,212,191,.16)}.chip[data-setup="any"]{--c:#94a3b8;--cb:rgba(148,163,184,.16)}.chip[data-setup="all"]{--c:#60a5fa;--cb:rgba(96,165,250,.16)}
 .chip[data-setup].active{border-color:var(--c);color:var(--c);background:var(--cb)}
 .chip[data-sub="ib"]{--c:#22d3ee}.chip[data-sub="doji"]{--c:#f472b6}.chip[data-sub="4ema"]{--c:#10b981}.chip[data-sub="3ema"]{--c:#38bdf8}.chip[data-sub="2ema"]{--c:#f59e0b}
 .sync-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px}
@@ -1092,7 +1092,8 @@ const SETUP_ITEMS = [
   {id:'swing',     label:'Swing Pullback'},
   {id:'emac',      label:'EMA Conv.'},
   {id:'flat_base', label:'Flat Base'},
-  {id:'darvas',    label:'Darvas Box'}
+  {id:'darvas',     label:'Darvas Box'},
+  {id:'small_doji', label:'Small Doji Entry'}
 ];
 const SETUP_ITEM_MAP = {};
 for(const it of SETUP_ITEMS) SETUP_ITEM_MAP[it.id] = it;
@@ -2664,6 +2665,178 @@ function evaluateStock(stock, niftyMap, marketRegime){
     };
   }
 
+  // ==================== SETUP 9: SMALL DOJI ENTRY ====================
+  function evalSmallDoji(){
+    const crit = [];
+    if(n < 60){
+      return {id:'small_doji', name:'Small Doji Entry', verdict:'Not valid', conf:1, pivot:null, keyReason:'Insufficient history (< 60 daily bars)', criteria:crit};
+    }
+
+    // Signal bar (latest completed daily bar)
+    const rng = h - l;
+    const body = Math.abs(c - o);
+    const upperWick = h - Math.max(o, c);
+    const lowerWick = Math.min(o, c) - l;
+    const bodyPctRng = rng > 0 ? (body / rng) * 100 : 999;
+    const bodyPctClose = c > 0 ? (body / c) * 100 : 999;
+    const uwPctRng = rng > 0 ? (upperWick / rng) * 100 : 999;
+    const uwPctClose = c > 0 ? (upperWick / c) * 100 : 999;
+    const lwPctRng = rng > 0 ? (lowerWick / rng) * 100 : 0;
+    const rngRatio14 = avgRng14 > 0 ? rng / avgRng14 : 0;
+
+    // 1. Small body: <= 15% of range AND <= 0.6% of close AND body < (upperWick + lowerWick)
+    const r1Pass = rng > 0 && c > 0 && bodyPctRng <= 15 && bodyPctClose <= 0.6 && body < (upperWick + lowerWick);
+    crit.push({
+      name:'1 · Small Body (≤ 15% Range, ≤ 0.6% Close & Body < Wicks)',
+      status: r1Pass ? 'Pass' : 'Fail',
+      detail: rng > 0
+        ? `Body ${body.toFixed(2)} (${bodyPctRng.toFixed(1)}% of range, ${bodyPctClose.toFixed(2)}% of close); wicks ${(upperWick + lowerWick).toFixed(2)}`
+        : 'Zero-range bar'
+    });
+
+    // 2. Small upper wick allowed: <= 25% of range AND <= 0.8% of close
+    const r2Pass = rng > 0 && c > 0 && uwPctRng <= 25 && uwPctClose <= 0.8;
+    crit.push({
+      name:'2 · Upper Wick (≤ 25% Range & ≤ 0.8% Close)',
+      status: r2Pass ? 'Pass' : 'Fail',
+      detail: rng > 0
+        ? `Upper wick ${upperWick.toFixed(2)} (${uwPctRng.toFixed(1)}% of range, ${uwPctClose.toFixed(2)}% of close)`
+        : 'Zero-range bar'
+    });
+
+    // 3. Small bar: 0.3x <= range / 14D avg range <= 0.8x
+    const r3Pass = avgRng14 > 0 && rngRatio14 >= 0.3 && rngRatio14 <= 0.8;
+    crit.push({
+      name:'3 · Small Bar (0.3× to 0.8× of 14D Avg Range)',
+      status: r3Pass ? 'Pass' : 'Fail',
+      detail: `Range ${rng.toFixed(2)} is ${rngRatio14.toFixed(2)}× of 14D avg range ${avgRng14.toFixed(2)} (0.30×–0.80× req)`
+    });
+
+    // 4. Lower wick may be any size
+    const r4Pass = true;
+    crit.push({
+      name:'4 · Lower Wick (Any Size Allowed)',
+      status: 'Pass',
+      detail: `Lower wick ${lowerWick.toFixed(2)} (${lwPctRng.toFixed(1)}% of range${lwPctRng > 60 ? ' — >60% hammer-like, -1 conf' : ''})`
+    });
+
+    // 5. Trend: close > rising 50 SMA (today > 10 bars ago), and 10 EMA > 20 EMA
+    const ma50Rising = !isNaN(sma50[n - 1]) && !isNaN(sma50[n - 11]) && sma50[n - 1] > sma50[n - 11];
+    const r5Pass = !isNaN(sma50[n - 1]) && c > sma50[n - 1] && ma50Rising && ema10[n - 1] > ema20[n - 1];
+    crit.push({
+      name:'5 · Trend (Close > Rising 50 SMA & 10 EMA > 20 EMA)',
+      status: r5Pass ? 'Pass' : 'Fail',
+      detail: `Close ${fmtP(c)} vs 50 SMA ${fmtP(sma50[n - 1])} (${ma50Rising ? 'rising vs 10d ago' : 'not rising'}); 10 EMA ${fmtP(ema10[n - 1])} vs 20 EMA ${fmtP(ema20[n - 1])}`
+    });
+
+    // 6. Location: low within +/-1.5% of 10 or 20 EMA, OR pullback 3% to 12% from 20-bar high
+    const lowDist10 = ema10[n - 1] > 0 ? ((l - ema10[n - 1]) / ema10[n - 1]) * 100 : 999;
+    const lowDist20 = ema20[n - 1] > 0 ? ((l - ema20[n - 1]) / ema20[n - 1]) * 100 : 999;
+    const near10or20 = Math.abs(lowDist10) <= 1.5 || Math.abs(lowDist20) <= 1.5;
+    let hi20 = -Infinity;
+    for(let i = Math.max(0, n - 20); i < n; i++){
+      if(highs[i] > hi20) hi20 = highs[i];
+    }
+    const pb20 = hi20 > 0 ? ((hi20 - c) / hi20) * 100 : -999;
+    const inPb20 = pb20 >= 3 && pb20 <= 12;
+    const r6Pass = near10or20 || inPb20;
+    crit.push({
+      name:'6 · Location (Low Within ±1.5% of 10/20 EMA OR 3%–12% Below 20D High)',
+      status: r6Pass ? 'Pass' : 'Fail',
+      detail: `Low vs 10 EMA ${fmtPct(lowDist10)}, vs 20 EMA ${fmtPct(lowDist20)}; pullback ${pb20.toFixed(1)}% from 20D high ${fmtP(hi20)}`
+    });
+
+    // 7. RS Score >= 60
+    const rsv = stock.rs;
+    const r7Pass = rsv != null && rsv >= 60;
+    crit.push({
+      name:'7 · RS Score (≥ 60)',
+      status: rsv == null ? 'Unclear' : (r7Pass ? 'Pass' : 'Fail'),
+      detail: rsv == null ? 'RS Score unavailable' : `RS Score ${rsv} (≥60 required)`
+    });
+
+    // 8. Quiet volume: signal bar volume <= 1.0x 50D avg
+    const r8Pass = avgVol50 > 0 && v <= avgVol50;
+    crit.push({
+      name:'8 · Quiet Volume (≤ 1.0× 50D Avg)',
+      status: r8Pass ? 'Pass' : 'Fail',
+      detail: `Signal bar RVOL ${rvol.toFixed(2)}× (≤1.00× req)`
+    });
+
+    // 9. No heavy distribution in last 5 bars (down > 2.5% on volume > 1.4x 50D avg)
+    let distDays5 = 0;
+    for(let i = Math.max(1, n - 5); i < n; i++){
+      if(closes[i - 1] > 0 && ((closes[i - 1] - closes[i]) / closes[i - 1]) * 100 > 2.5 && vols[i] > avgVol50 * 1.4){
+        distDays5++;
+      }
+    }
+    const r9Pass = avgVol50 > 0 && distDays5 === 0;
+    crit.push({
+      name:'9 · No Heavy Distribution in Last 5 Bars (>2.5% Down on >1.4× Vol)',
+      status: r9Pass ? 'Pass' : 'Fail',
+      detail: `Heavy distribution days in last 5 bars: ${distDays5} (0 allowed)`
+    });
+
+    // Entry levels & Risk %
+    const entry = h;
+    const stop = l;
+    const riskPct = entry > 0 ? ((entry - stop) / entry) * 100 : 999;
+
+    // Verdict
+    const sigPass = r1Pass && r2Pass && r3Pass && r4Pass;
+    const ctxChecks = [
+      [r6Pass, 'Location'],
+      [r7Pass, 'RS Score'],
+      [r8Pass, 'Quiet Volume'],
+      [r9Pass, 'Distribution']
+    ];
+    const failedCtx = ctxChecks.filter(x => !x[0]).map(x => x[1]);
+    const isValid = sigPass && r5Pass && failedCtx.length === 0;
+    const isWatch = sigPass && r5Pass && failedCtx.length === 1;
+
+    let verdict = 'Not valid', conf = 2, keyReason = '';
+    if(isValid || isWatch){
+      conf = 6;
+      if(rsv != null && rsv >= 80) conf += 1;
+      if(Math.abs(lowDist20) <= 0.5) conf += 1;
+      if(avgVol50 > 0 && v <= avgVol50 * 0.7) conf += 1;
+      if(uwPctRng > 15) conf -= 1;
+      if(lwPctRng > 60) conf -= 1;
+      if(riskPct > 4) conf -= 1;
+      conf = Math.max(1, Math.min(10, conf));
+      if(isValid){
+        verdict = 'Valid';
+        keyReason = `Buy > ${fmtP(entry)}, Stop < ${fmtP(stop)}, Risk ${riskPct.toFixed(2)}% (RS ${rsv}, RVOL ${rvol.toFixed(2)}×)`;
+      } else {
+        verdict = 'Watchlist';
+        keyReason = `Watchlist (${failedCtx[0]} missed) · Buy > ${fmtP(entry)}, Stop < ${fmtP(stop)}, Risk ${riskPct.toFixed(2)}%`;
+      }
+    } else {
+      const failed = crit.find(x => x.status === 'Fail');
+      keyReason = failed ? failed.name + ' failed' : 'Small Doji Entry criteria not met';
+      conf = (sigPass && r5Pass) ? 3 : 2;
+    }
+    if(marketRegime === 'CONFIRMED DOWNTREND') conf = Math.max(1, conf - 2);
+
+    const piv = (isValid || isWatch) ? entry : null;
+    const rAmt = Math.max(0.01, entry - stop);
+    const t2r = entry + 2 * rAmt;
+    const t3r = entry + 3 * rAmt;
+    const {checks, overhead} = piv ? buildRiskChecks(piv, 5, false) : {checks:[], overhead:[]};
+
+    return {
+      id:'small_doji', name:'Small Doji Entry', verdict, conf, pivot:piv, pivotDate:d,
+      entry, stop, riskPct, keyReason, criteria:crit, riskChecks:checks,
+      plan: piv ? {
+        entry: `Buy above ${fmtP(entry)} (doji high on ${d})`,
+        stop: `Below ${fmtP(stop)} (doji low · Risk ${riskPct.toFixed(2)}%)`,
+        targets: `2R: ${fmtP(t2r)}, 3R: ${fmtP(t3r)}` + (overhead[0] ? `, Res: ${fmtP(overhead[0].price)}` : ''),
+        rr: `Risk ${riskPct.toFixed(2)}% · 2.0:1 / 3.0:1`,
+        invalidation: `Daily close below doji low ${fmtP(stop)} (${d}) or 20 EMA ${fmtP(ema20[n - 1])}`
+      } : null
+    };
+  }
+
   function illiquidSetup(id, name){
     const reason = `Illiquid: 20D avg traded value ₹${avgVal20Cr.toFixed(2)} Cr < ₹1.00 Cr`;
     const base = {
@@ -2687,7 +2860,8 @@ function evaluateStock(stock, niftyMap, marketRegime){
     swing: illiquidSetup('swing', 'Swing Pullback'),
     emac: illiquidSetup('emac', 'EMA Conv.'),
     flat_base: illiquidSetup('flat_base', 'Flat Base'),
-    darvas: illiquidSetup('darvas', 'Darvas Box')
+    darvas: illiquidSetup('darvas', 'Darvas Box'),
+    small_doji: illiquidSetup('small_doji', 'Small Doji Entry')
   } : {
     vcp: evalVCP(),
     mybo: evalMYBO(),
@@ -2696,9 +2870,10 @@ function evaluateStock(stock, niftyMap, marketRegime){
     swing: evalSwing(),
     emac: evalEMAConv(),
     flat_base: evalFlatBase(),
-    darvas: evalDarvasBox()
+    darvas: evalDarvasBox(),
+    small_doji: evalSmallDoji()
   };
-  const list = [setups.vcp, setups.mybo, setups.ipo, setups.coil, setups.swing, setups.emac, setups.flat_base, setups.darvas];
+  const list = [setups.vcp, setups.mybo, setups.ipo, setups.coil, setups.swing, setups.emac, setups.flat_base, setups.darvas, setups.small_doji];
   const validOrWatch = list.filter(s => s.verdict === 'Valid' || s.verdict === 'Watchlist');
   validOrWatch.sort((a,b) => (b.verdict==='Valid'?100:0)+b.conf - ((a.verdict==='Valid'?100:0)+a.conf));
   const best = validOrWatch[0] || null;
@@ -3833,7 +4008,7 @@ function renderPatPanel(){
 
 // ---- Alerts: new "Valid" setups since the previous trading day's data (checked whenever the app loads / refreshes) ----
 const ALERT_KEY = 'sr_alerts_v1';
-const SETUP_IDS = ['vcp','mybo','ipo','coil','swing','emac','flat_base','darvas'];
+const SETUP_IDS = ['vcp','mybo','ipo','coil','swing','emac','flat_base','darvas','small_doji'];
 function computeAlerts(){
   const keys = [];
   for(const s of STATE.stocks) for(const k of SETUP_IDS) if(s.setups[k].verdict === 'Valid') keys.push(s.symbol + '|' + k);
@@ -5338,7 +5513,7 @@ function renderLegend(){
 function cardHTML(s){
   const activeSetup = bestSelectedSetup(s);
   const badges = [];
-  for(const k of ['vcp','mybo','ipo','coil','swing','emac','flat_base','darvas']){
+  for(const k of ['vcp','mybo','ipo','coil','swing','emac','flat_base','darvas','small_doji']){
     const st = s.setups[k];
     if(st.verdict === 'Valid') badges.push(`<span class="badge b-valid">✓ ${st.name}</span>`);
     else if(st.verdict === 'Watchlist') badges.push(`<span class="badge b-watch">◉ ${st.name}</span>`);
@@ -6072,7 +6247,7 @@ function renderSectors(){
 // ================= STRICT 5-SECTION ANALYST REPORT MODAL =================
 function buildMarkdownReport(s){
   const sw = s.setups.swing;
-  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw, s.setups.emac, s.setups.flat_base, s.setups.darvas];
+  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw, s.setups.emac, s.setups.flat_base, s.setups.darvas, s.setups.small_doji];
   let md = `# Technical Analyst Evaluation — ${s.symbol} (${s.lastDate} | ${fmtP(s.lastClose)})\n`;
   md += `**Market Regime:** ${STATE.market?.regime || 'UPTREND'}\n\n`;
   md += `## 1. Summary Table\n| Setup | Verdict | Key Reason | Pivot | Conf | Swing Details |\n|---|---|---|---|---|---|\n`;
@@ -6118,7 +6293,7 @@ function openReportModal(sym){
   ms.onclick = ()=> openWlModal(sym);
 
   const sw = s.setups.swing;
-  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw, s.setups.emac, s.setups.flat_base, s.setups.darvas];
+  const rows = [s.setups.vcp, s.setups.mybo, s.setups.ipo, s.setups.coil, sw, s.setups.emac, s.setups.flat_base, s.setups.darvas, s.setups.small_doji];
   const vw = rows.filter(r => r.verdict === 'Valid' || r.verdict === 'Watchlist');
   const failed = rows.filter(r => r.verdict === 'Not valid');
 
