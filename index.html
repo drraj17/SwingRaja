@@ -2684,40 +2684,40 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const lwPctRng = rng > 0 ? (lowerWick / rng) * 100 : 0;
     const rngRatio14 = avgRng14 > 0 ? rng / avgRng14 : 0;
 
-    // 1. Small body: <= 15% of range AND <= 0.6% of close AND body < (upperWick + lowerWick)
-    const r1Pass = rng > 0 && c > 0 && bodyPctRng <= 15 && bodyPctClose <= 0.6 && body < (upperWick + lowerWick);
+    // 1. Small body: <= 0.6% of close AND <= 40% of high-low range (no minimum body-to-wick ratio)
+    const r1Pass = rng > 0 && c > 0 && bodyPctClose <= 0.6 && bodyPctRng <= 40;
     crit.push({
-      name:'1 · Small Body (≤ 15% Range, ≤ 0.6% Close & Body < Wicks)',
+      name:'1 · Small Body (≤ 0.6% Close & ≤ 40% Range)',
       status: r1Pass ? 'Pass' : 'Fail',
       detail: rng > 0
-        ? `Body ${body.toFixed(2)} (${bodyPctRng.toFixed(1)}% of range, ${bodyPctClose.toFixed(2)}% of close); wicks ${(upperWick + lowerWick).toFixed(2)}`
+        ? `Body ${body.toFixed(2)} (${bodyPctClose.toFixed(2)}% of close, ${bodyPctRng.toFixed(1)}% of range)`
         : 'Zero-range bar'
     });
 
-    // 2. Small upper wick allowed: <= 25% of range AND <= 0.8% of close
-    const r2Pass = rng > 0 && c > 0 && uwPctRng <= 25 && uwPctClose <= 0.8;
+    // 2. Small upper wick allowed: <= 0.8% of close AND <= 35% of range
+    const r2Pass = rng > 0 && c > 0 && uwPctClose <= 0.8 && uwPctRng <= 35;
     crit.push({
-      name:'2 · Upper Wick (≤ 25% Range & ≤ 0.8% Close)',
+      name:'2 · Upper Wick (≤ 0.8% Close & ≤ 35% Range)',
       status: r2Pass ? 'Pass' : 'Fail',
       detail: rng > 0
-        ? `Upper wick ${upperWick.toFixed(2)} (${uwPctRng.toFixed(1)}% of range, ${uwPctClose.toFixed(2)}% of close)`
+        ? `Upper wick ${upperWick.toFixed(2)} (${uwPctClose.toFixed(2)}% of close, ${uwPctRng.toFixed(1)}% of range)`
         : 'Zero-range bar'
     });
 
-    // 3. Small bar: 0.3x <= range / 14D avg range <= 0.8x
-    const r3Pass = avgRng14 > 0 && rngRatio14 >= 0.3 && rngRatio14 <= 0.8;
+    // 3. Lower wick: any size, small or large
+    const r3Pass = true;
     crit.push({
-      name:'3 · Small Bar (0.3× to 0.8× of 14D Avg Range)',
-      status: r3Pass ? 'Pass' : 'Fail',
-      detail: `Range ${rng.toFixed(2)} is ${rngRatio14.toFixed(2)}× of 14D avg range ${avgRng14.toFixed(2)} (0.30×–0.80× req)`
+      name:'3 · Lower Wick (Any Size Allowed)',
+      status: 'Pass',
+      detail: `Lower wick ${lowerWick.toFixed(2)} (${lwPctRng.toFixed(1)}% of range)`
     });
 
-    // 4. Lower wick may be any size
-    const r4Pass = true;
+    // 4. Small bar: 0.3x <= range / 14D avg range <= 1.0x
+    const r4Pass = avgRng14 > 0 && rngRatio14 >= 0.3 && rngRatio14 <= 1.0;
     crit.push({
-      name:'4 · Lower Wick (Any Size Allowed)',
-      status: 'Pass',
-      detail: `Lower wick ${lowerWick.toFixed(2)} (${lwPctRng.toFixed(1)}% of range${lwPctRng > 60 ? ' — >60% hammer-like, -1 conf' : ''})`
+      name:'4 · Small Bar (0.3× to 1.0× of 14D Avg Range)',
+      status: r4Pass ? 'Pass' : 'Fail',
+      detail: `Range ${rng.toFixed(2)} is ${rngRatio14.toFixed(2)}× of 14D avg range ${avgRng14.toFixed(2)} (0.30×–1.00× req)`
     });
 
     // 5. Trend: close > rising 50 SMA (today > 10 bars ago), and 10 EMA > 20 EMA
@@ -2729,19 +2729,19 @@ function evaluateStock(stock, niftyMap, marketRegime){
       detail: `Close ${fmtP(c)} vs 50 SMA ${fmtP(sma50[n - 1])} (${ma50Rising ? 'rising vs 10d ago' : 'not rising'}); 10 EMA ${fmtP(ema10[n - 1])} vs 20 EMA ${fmtP(ema20[n - 1])}`
     });
 
-    // 6. Location: low within +/-1.5% of 10 or 20 EMA, OR pullback 3% to 12% from 20-bar high
+    // 6. Location: low within +/-2% of 10 or 20 EMA, OR pullback 3% to 15% from 20-bar high
     const lowDist10 = ema10[n - 1] > 0 ? ((l - ema10[n - 1]) / ema10[n - 1]) * 100 : 999;
     const lowDist20 = ema20[n - 1] > 0 ? ((l - ema20[n - 1]) / ema20[n - 1]) * 100 : 999;
-    const near10or20 = Math.abs(lowDist10) <= 1.5 || Math.abs(lowDist20) <= 1.5;
+    const near10or20 = Math.abs(lowDist10) <= 2.0 || Math.abs(lowDist20) <= 2.0;
     let hi20 = -Infinity;
     for(let i = Math.max(0, n - 20); i < n; i++){
       if(highs[i] > hi20) hi20 = highs[i];
     }
     const pb20 = hi20 > 0 ? ((hi20 - c) / hi20) * 100 : -999;
-    const inPb20 = pb20 >= 3 && pb20 <= 12;
+    const inPb20 = pb20 >= 3 && pb20 <= 15;
     const r6Pass = near10or20 || inPb20;
     crit.push({
-      name:'6 · Location (Low Within ±1.5% of 10/20 EMA OR 3%–12% Below 20D High)',
+      name:'6 · Location (Low Within ±2% of 10/20 EMA OR 3%–15% Below 20D High)',
       status: r6Pass ? 'Pass' : 'Fail',
       detail: `Low vs 10 EMA ${fmtPct(lowDist10)}, vs 20 EMA ${fmtPct(lowDist20)}; pullback ${pb20.toFixed(1)}% from 20D high ${fmtP(hi20)}`
     });
@@ -2755,12 +2755,12 @@ function evaluateStock(stock, niftyMap, marketRegime){
       detail: rsv == null ? 'RS Score unavailable' : `RS Score ${rsv} (≥60 required)`
     });
 
-    // 8. Quiet volume: signal bar volume <= 1.0x 50D avg
-    const r8Pass = avgVol50 > 0 && v <= avgVol50;
+    // 8. Quiet volume: signal bar volume <= 1.1x 50D avg
+    const r8Pass = avgVol50 > 0 && v <= avgVol50 * 1.1;
     crit.push({
-      name:'8 · Quiet Volume (≤ 1.0× 50D Avg)',
+      name:'8 · Quiet Volume (≤ 1.1× 50D Avg)',
       status: r8Pass ? 'Pass' : 'Fail',
-      detail: `Signal bar RVOL ${rvol.toFixed(2)}× (≤1.00× req)`
+      detail: `Signal bar RVOL ${rvol.toFixed(2)}× (≤1.10× req)`
     });
 
     // 9. No heavy distribution in last 5 bars (down > 2.5% on volume > 1.4x 50D avg)
@@ -2801,7 +2801,6 @@ function evaluateStock(stock, niftyMap, marketRegime){
       if(Math.abs(lowDist20) <= 0.5) conf += 1;
       if(avgVol50 > 0 && v <= avgVol50 * 0.7) conf += 1;
       if(uwPctRng > 15) conf -= 1;
-      if(lwPctRng > 60) conf -= 1;
       if(riskPct > 4) conf -= 1;
       conf = Math.max(1, Math.min(10, conf));
       if(isValid){
@@ -2828,11 +2827,11 @@ function evaluateStock(stock, niftyMap, marketRegime){
       id:'small_doji', name:'Small Doji Entry', verdict, conf, pivot:piv, pivotDate:d,
       entry, stop, riskPct, keyReason, criteria:crit, riskChecks:checks,
       plan: piv ? {
-        entry: `Buy above ${fmtP(entry)} (doji high on ${d})`,
-        stop: `Below ${fmtP(stop)} (doji low · Risk ${riskPct.toFixed(2)}%)`,
+        entry: `Buy above ${fmtP(entry)} (signal bar high on ${d})`,
+        stop: `Below ${fmtP(stop)} (signal bar low · Risk ${riskPct.toFixed(2)}%)`,
         targets: `2R: ${fmtP(t2r)}, 3R: ${fmtP(t3r)}` + (overhead[0] ? `, Res: ${fmtP(overhead[0].price)}` : ''),
         rr: `Risk ${riskPct.toFixed(2)}% · 2.0:1 / 3.0:1`,
-        invalidation: `Daily close below doji low ${fmtP(stop)} (${d}) or 20 EMA ${fmtP(ema20[n - 1])}`
+        invalidation: `Daily close below signal bar low ${fmtP(stop)} (${d}) or 20 EMA ${fmtP(ema20[n - 1])}`
       } : null
     };
   }
