@@ -552,6 +552,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
         <button data-v="all">All</button>
       </div>
       <div class="seg" id="tfSeg">
+        <button data-tf="1H">1H</button>
         <button data-tf="D" class="active">D</button>
         <button data-tf="W">W</button>
         <button data-tf="M">M</button>
@@ -858,6 +859,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   <div class="fs-top">
     <div class="fs-controls" style="flex:1">
       <div class="seg" id="fsTfSeg">
+        <button data-fstf="1H">1H</button>
         <button data-fstf="D">D</button>
         <button data-fstf="W">W</button>
         <button data-fstf="M">M</button>
@@ -938,6 +940,11 @@ const STATE = {
   verdict: 'vw',
   tf: 'D',
   range: 130,
+  bars1h: null,
+  bars1hLoading: false,
+  bars1hFailed: false,
+  bars1hSig: '',
+  _p1h: null,
   chartOverrides: {},
   cardTab: {},
   cardResMode: {},
@@ -996,7 +1003,7 @@ function getChartView(sym){
 }
 function miniBarHTML(sym){
   const v = getChartView(sym);
-  const tfs = ['D','W','M'];
+  const tfs = ['1H','D','W','M'];
   const rngs = [[65,'3M'],[130,'6M'],[260,'1Y'],[780,'3Y'],[1300,'5Y']];
   return `<div class="chart-mini-bar" data-cbar="${sym}">
     <div class="mini-seg">${tfs.map(t=>`<button type="button" data-ctf="${t}" class="${v.tf===t?'active':''}">${t}</button>`).join('')}</div>
@@ -1306,6 +1313,8 @@ function saveEmaVis(silent=false){
 function fmtDate(d){
   if(!d) return '—';
   const s = String(d).trim();
+  const mt = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/);
+  if(mt) return `${mt[3]}/${mt[2]} ${mt[4]}`;
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if(m) return `${m[3]}/${m[2]}/${m[1]}`;
   const m2 = s.match(/^(\d{4})-(\d{2})$/);
@@ -3475,6 +3484,117 @@ async function fetchLiveEOD(force){
   return await r2.json();
 }
 
+async function fetchLive1H(force){
+  const opts = {cache: force ? 'reload' : 'no-cache'};
+  try{
+    const r = await fetchWithTimeout('./data/eod_1h.json.gz', opts, 25000);
+    if(r.ok){
+      const buf = await r.arrayBuffer();
+      const u = new Uint8Array(buf);
+      let txt;
+      if(u[0] === 0x1f && u[1] === 0x8b){
+        if(typeof DecompressionStream === 'undefined') throw new Error('no gzip support');
+        txt = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      } else {
+        txt = new TextDecoder().decode(buf);
+      }
+      return JSON.parse(txt);
+    }
+  }catch(e){}
+  const r2 = await fetchWithTimeout('./data/eod_1h.json', opts, 25000);
+  if(!r2.ok) throw new Error('No 1H EOD file found (data/eod_1h.json.gz)');
+  return await r2.json();
+}
+
+function apply1hPayload(raw){
+  if(!raw || !raw.bars || typeof raw.bars !== 'object') return false;
+  STATE.bars1h = raw.bars;
+  STATE.bars1hSig = raw.updatedAt || raw.tradingDate || String(Date.now());
+  STATE.bars1hFailed = false;
+  for(const s of STATE.stocks){ if(s._tfCache) delete s._tfCache['1H']; }
+  if(STATE.secIndexMap){
+    STATE.secIndexMap.forEach(s => { if(s._tfCache) delete s._tfCache['1H']; delete s._bars1h; });
+  }
+  return true;
+}
+
+async function ensure1hData(force=false){
+  if(!force && STATE.bars1h) return true;
+  if(STATE._p1h) return await STATE._p1h;
+  STATE.bars1hLoading = true;
+  STATE.bars1hFailed = false;
+  STATE._p1h = (async () => {
+    try{
+      const netP = fetchLive1H(force).then(raw => ({raw}), err => ({err}));
+      if(!force && !STATE.bars1h){
+        const cached = await idbGet('live_1h_payload');
+        if(cached && apply1hPayload(cached)){
+          STATE.bars1hLoading = false;
+          redrawVisibleCharts();
+        }
+      }
+      const res = await netP;
+      if(res.err){
+        if(!STATE.bars1h){
+          STATE.bars1hFailed = true;
+          toast('1H data not available yet — run Fetch NSE EOD workflow');
+        }
+        return !!STATE.bars1h;
+      }
+      const sig = res.raw.updatedAt || res.raw.tradingDate || '';
+      if(!STATE.bars1h || !sig || sig !== STATE.bars1hSig){
+        apply1hPayload(res.raw);
+        setTimeout(() => idbSet('live_1h_payload', res.raw), 600);
+      }
+      return true;
+    } finally {
+      STATE.bars1hLoading = false;
+      STATE._p1h = null;
+      redrawVisibleCharts();
+    }
+  })();
+  return await STATE._p1h;
+}
+
+function get1hBarsForStock(stock){
+  if(!STATE.bars1h) return null;
+  if(stock.isSectorIndex && stock.sectorRef){
+    if(stock._bars1h && stock._bars1hSig === STATE.bars1hSig) return stock._bars1h;
+    const byDt = new Map();
+    for(const s of stock.sectorRef.stocks){
+      const b = STATE.bars1h[s.symbol];
+      if(!b || b.length < 2) continue;
+      for(let i = 1; i < b.length; i++){
+        const prevC = b[i - 1][4];
+        if(!(prevC > 0)) continue;
+        const cur = b[i];
+        const oR = cur[1]/prevC, hR = cur[2]/prevC, lR = cur[3]/prevC, cR = cur[4]/prevC;
+        if(!(cR > 0.5 && cR < 2 && oR > 0.5 && oR < 2 && hR > 0.5 && hR < 2 && lR > 0.5 && lR < 2)) continue;
+        const dt = cur[0];
+        let acc = byDt.get(dt);
+        if(!acc){ acc = [0,0,0,0,0,0]; byDt.set(dt, acc); }
+        acc[0] += oR; acc[1] += hR; acc[2] += lR; acc[3] += cR; acc[4] += 1; acc[5] += (cur[5] || 0);
+      }
+    }
+    const dates = [...byDt.keys()].sort();
+    const out = [];
+    let idxVal = 100;
+    for(const dt of dates){
+      const acc = byDt.get(dt), cnt = acc[4];
+      if(!cnt) continue;
+      const bo = idxVal * (acc[0]/cnt), bc = idxVal * (acc[3]/cnt);
+      const bh = Math.max(bo, bc, idxVal * (acc[1]/cnt));
+      const bl = Math.min(bo, bc, idxVal * (acc[2]/cnt));
+      out.push([dt, +bo.toFixed(2), +bh.toFixed(2), +bl.toFixed(2), +bc.toFixed(2), Math.round(acc[5])]);
+      idxVal = bc;
+    }
+    stock._bars1h = out;
+    stock._bars1hSig = STATE.bars1hSig;
+    return out;
+  }
+  return STATE.bars1h[stock.symbol] || null;
+}
+
 function setStatus(text, cls){
   const sp = document.getElementById('statusPill');
   sp.className = 'pill ' + cls; sp.textContent = text;
@@ -3564,6 +3684,7 @@ async function initData(forceNetwork=false){
     }
     STATE.sig = sig;
     await ingestData(fresh);
+    if(forceNetwork && (STATE.tf === '1H' || STATE.bars1h)) ensure1hData(true);
     if(forceNetwork) toast('Synced latest NSE EOD data');
     setTimeout(()=> idbSet('live_payload', fresh), 800);     // cache after the UI is ready
   }catch(e){
@@ -3699,6 +3820,8 @@ function cfRuleOk(r){
   return cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2));
 }
 function activeCfCount(){ return STATE.cf.filter(cfRuleOk).length; }
+function hasMcFilter(){ return STATE.cf.some(r => r.f === 'mc' && cfRuleOk(r)); }
+function missingMc(s){ return s.mc == null || isNaN(s.mc); }
 function passCF(s){
   for(const r of STATE.cf){
     if(!cfRuleOk(r)) continue;
@@ -3776,7 +3899,10 @@ function passCF(s){
     }
 
     const v = f.get(s);
-    if(v == null || isNaN(v)) return false;
+    if(v == null || isNaN(v)){
+      if(r.f === 'mc') continue; // Do not skip stocks without market cap; keep them at the end of the list
+      return false;
+    }
     const a = +r.v;
     if(r.op === '>'  && !(v >  a)) return false;
     if(r.op === '>=' && !(v >= a)) return false;
@@ -4295,15 +4421,26 @@ function getFilteredStocks(forReturns=false){
   const selSet = activeSetupSel(forReturns);
   const tabKey = forReturns ? 'returns' : 'patterns';
   arr = [...setupFilter(arr, selSet, tabKey)];    // ...then selected setups
+  const mcFilterOn = hasMcFilter();
   if(STATE.sort === 'wl_order'){
     const orderList = STATE.activeWl === 'all_wl'
       ? [...getAllWatchlistSymbolsSet()]
       : (STATE.watchlists.find(w => w.id === STATE.activeWl)?.symbols || []);
     const posMap = new Map(orderList.map((sym, idx) => [sym, idx]));
-    arr.sort((a,b) => (posMap.has(a.symbol) ? posMap.get(a.symbol) : 1e9) - (posMap.has(b.symbol) ? posMap.get(b.symbol) : 1e9));
+    arr.sort((a,b) => {
+      if(mcFilterOn){
+        const ma = missingMc(a) ? 1 : 0, mb = missingMc(b) ? 1 : 0;
+        if(ma !== mb) return ma - mb;
+      }
+      return (posMap.has(a.symbol) ? posMap.get(a.symbol) : 1e9) - (posMap.has(b.symbol) ? posMap.get(b.symbol) : 1e9);
+    });
     return arr;
   }
   arr.sort((a,b)=>{
+    if(mcFilterOn || STATE.sort === 'mc'){
+      const ma = missingMc(a) ? 1 : 0, mb = missingMc(b) ? 1 : 0;
+      if(ma !== mb) return ma - mb;
+    }
     if(STATE.sort === 'sym') return a.symbol.localeCompare(b.symbol);
     if(STATE.sort === 'chg') return b.chg1d - a.chg1d;
     if(STATE.sort === 'ret3m') return (b.ret3m||-999) - (a.ret3m||-999);
@@ -4455,17 +4592,53 @@ function drawChart(canvas, stock, opts={}){
   const range = Math.max(18, Math.min(1500, Math.round(opts.zoom != null ? opts.zoom : (STATE.chartZoom[stock.symbol] || baseRange))));
   if(!stock._tfCache) stock._tfCache = {};
   let tc = stock._tfCache[tf];
-  if(!tc){
+  if(tf === '1H'){
+    if(!STATE.bars1h && !STATE.bars1hFailed){
+      ensure1hData(false);
+    }
+    if(STATE.bars1hLoading || !STATE.bars1h){
+      ctx.fillStyle = '#0b111e';
+      ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(STATE.bars1hFailed ? '1H data unavailable — run Fetch NSE EOD workflow' : 'Loading 1H chart data…', W/2, H/2);
+      ctx.textAlign = 'left';
+      return;
+    }
+    if(!tc || tc.sig !== STATE.bars1hSig){
+      const raw1h = get1hBarsForStock(stock);
+      if(!raw1h || !raw1h.length){
+        ctx.fillStyle = '#0b111e';
+        ctx.fillRect(0,0,W,H);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '12px system-ui,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('No 1H bars available for ' + (stock.isSectorIndex ? stock.name : stock.symbol), W/2, H/2);
+        ctx.textAlign = 'left';
+        return;
+      }
+      const c1h = new Float64Array(raw1h.length);
+      for(let i=0;i<raw1h.length;i++) c1h[i] = raw1h[i][4];
+      tc = {raw:raw1h, ha:null, sig:STATE.bars1hSig, e10:calcEMA(c1h,10), e20:calcEMA(c1h,20), e50:calcEMA(c1h,50), e200:calcEMA(c1h,200)};
+      stock._tfCache['1H'] = tc;
+    }
+  } else if(!tc){
     const raw = resampleBars(stock.bars, tf);
     tc = {raw, ha:null, w10:null, w40:null};
     stock._tfCache[tf] = tc;
   }
   const rawBars = tc.raw;
 
-  // Exact EMAs per timeframe (reuse precomputed Daily EMAs & cache Weekly EMAs)
+  // Exact EMAs per timeframe (1H & D: 10, 20, 50, 200 EMAs; W: 10W & 40W EMAs)
   const emaSets = [];
   if(STATE.showEma){
-    if(tf === 'D'){
+    if(tf === '1H'){
+      if(STATE.emaVis.e10)  emaSets.push({arr:tc.e10,  color:EMA_COL.e10});
+      if(STATE.emaVis.e20)  emaSets.push({arr:tc.e20,  color:EMA_COL.e20});
+      if(STATE.emaVis.e50)  emaSets.push({arr:tc.e50,  color:EMA_COL.e50});
+      if(STATE.emaVis.e200) emaSets.push({arr:tc.e200, color:EMA_COL.e200});
+    } else if(tf === 'D'){
       if(STATE.emaVis.e10)  emaSets.push({arr:stock.ema10, color:EMA_COL.e10});
       if(STATE.emaVis.e20)  emaSets.push({arr:stock.ema20, color:EMA_COL.e20});
       if(STATE.emaVis.e50)  emaSets.push({arr:stock.ema50, color:EMA_COL.e50});
@@ -4487,7 +4660,7 @@ function drawChart(canvas, stock, opts={}){
     if(!tc.ha) tc.ha = toHeikinAshi(rawBars);
     barsToUse = tc.ha;
   }
-  const maxVisible = tf==='D' ? range : (tf==='W' ? Math.max(40, Math.round(range/5)) : Math.max(24, Math.round(range/21)));
+  const maxVisible = tf==='1H' ? Math.max(45, Math.min(460, Math.round(range * 1.1))) : (tf==='D' ? range : (tf==='W' ? Math.max(40, Math.round(range/5)) : Math.max(24, Math.round(range/21))));
   const maxPan = Math.max(0, barsToUse.length - maxVisible);
   const minPan = -Math.max(12, Math.round(maxVisible * 0.35));
   const rawPan = opts.pan != null ? opts.pan : (STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3);
@@ -4548,7 +4721,7 @@ function drawChart(canvas, stock, opts={}){
   const cw = Math.max(1.5, Math.min(11, stepW * 0.72));
   if(STATE.showVol){
     const volBase = H - padB;
-    const [wq, wy] = tf === 'D' ? [63,252] : (tf === 'W' ? [13,52] : [3,12]);
+    const [wq, wy] = tf === '1H' ? [140,420] : (tf === 'D' ? [63,252] : (tf === 'W' ? [13,52] : [3,12]));
     let lastLbl = -99;
     ctx.save();
     ctx.font = 'bold 8px ui-sans-serif,system-ui,sans-serif'; ctx.textAlign = 'center';
@@ -5580,7 +5753,7 @@ function renderLegend(){
     el.innerHTML = `<span>${STATE.tf === 'M' ? 'Monthly Chart \u2014 No EMAs' : 'EMAs Hidden'}</span>` + hv;
     return;
   }
-  if(STATE.tf === 'D'){
+  if(STATE.tf === 'D' || STATE.tf === '1H'){
     el.innerHTML = ebtn('e10',EMA_COL.e10,'10 EMA') + ebtn('e20',EMA_COL.e20,'20 EMA') + ebtn('e50',EMA_COL.e50,'50 EMA') + ebtn('e200',EMA_COL.e200,'200 EMA') + dot('#f59e0b','Pivot') + hv;
   } else {
     el.innerHTML = ebtn('w10',EMA_COL.e50,'10W EMA') + ebtn('w40',EMA_COL.e200,'40W EMA') + dot('#f59e0b','Pivot') + hv;
@@ -5714,12 +5887,14 @@ function bindCardEvents(container){
       e.stopPropagation();
       STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), tf: btn.dataset.ctf};
       bar.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b === btn));
+      if(btn.dataset.ctf === '1H') ensure1hData(false);
       if(st && cv) drawChart(cv, st, getChartView(sym));
     });
     bar.querySelectorAll('[data-cr]').forEach(btn => btn.onclick = e => {
       e.stopPropagation();
       const r = +btn.dataset.cr;
-      const autoTf = r >= 780 ? 'W' : 'D';
+      const curTf = getChartView(sym).tf;
+      const autoTf = r >= 780 ? 'W' : (curTf === '1H' ? '1H' : 'D');
       STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), range: r, tf: autoTf};
       delete STATE.chartZoom[sym];
       bar.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', b === btn));
@@ -6271,8 +6446,8 @@ function renderSectors(){
         const idxStock = getSectorIndexStock(sc);
         let st = sc.stocks.filter(passCF);
         if(q) st = st.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
-        const sk = STATE.secStockSort;
-        st = [...st].sort((a,b) => nz(b[sk]) - nz(a[sk]));
+        const sk = STATE.secStockSort, secMcOn = hasMcFilter() || sk === 'mc';
+        st = [...st].sort((a,b) => { if(secMcOn){ const ma = missingMc(a)?1:0, mb = missingMc(b)?1:0; if(ma !== mb) return ma - mb; } return nz(b[sk]) - nz(a[sk]); });
         const stocksHTML = open ? `
           <div class="sec-stocks-wrap">
             <div class="sec-stocks-head">
@@ -6311,7 +6486,7 @@ function renderSectors(){
       if(open){
         let st = sc.stocks.filter(passCF);
         if(q) st = st.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
-        const sk = STATE.secStockSort; st = [...st].sort((a,b) => nz(b[sk]) - nz(a[sk]));
+        const sk = STATE.secStockSort, secMcOn = hasMcFilter() || sk === 'mc'; st = [...st].sort((a,b) => { if(secMcOn){ const ma = missingMc(a)?1:0, mb = missingMc(b)?1:0; if(ma !== mb) return ma - mb; } return nz(b[sk]) - nz(a[sk]); });
         body = `<div class="sec-body">${st.length ? `<table>
           <thead><tr><th>Stock</th><th>Close</th><th>1D</th><th>1W</th><th>1M</th><th>3M</th><th>RS</th><th>RVOL</th><th>Prom (QoQ)</th><th>FII (QoQ)</th><th>DII (QoQ)</th><th>Setup</th></tr></thead>
           <tbody>${st.map(s => `<tr data-open="${s.symbol}" style="cursor:pointer">
@@ -6548,12 +6723,14 @@ function openReportModal(sym){
       mBar.querySelectorAll('[data-ctf]').forEach(btn => btn.onclick = () => {
         STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), tf: btn.dataset.ctf};
         mBar.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b === btn));
+        if(btn.dataset.ctf === '1H') ensure1hData(false);
         drawChart(cv, s, getChartView(sym));
         syncCard();
       });
       mBar.querySelectorAll('[data-cr]').forEach(btn => btn.onclick = () => {
         const r = +btn.dataset.cr;
-        const autoTf = r >= 780 ? 'W' : 'D';
+        const curTf = getChartView(sym).tf;
+        const autoTf = r >= 780 ? 'W' : (curTf === '1H' ? '1H' : 'D');
         STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), range: r, tf: autoTf};
         delete STATE.chartZoom[sym];
         mBar.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', b === btn));
@@ -6915,13 +7092,14 @@ document.querySelectorAll('#tfSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#tfSeg button').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); STATE.tf = b.dataset.tf;
   for(const k in STATE.chartOverrides) delete STATE.chartOverrides[k].tf;
+  if(STATE.tf === '1H') ensure1hData(false);
   renderAll();
 });
 document.querySelectorAll('#rangeSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); STATE.range = +b.dataset.r;
   for(const k in STATE.chartOverrides) delete STATE.chartOverrides[k].range;
-  const autoTf = STATE.range >= 780 ? 'W' : 'D';
+  const autoTf = STATE.range >= 780 ? 'W' : (STATE.tf === '1H' ? '1H' : 'D');
   STATE.tf = autoTf;
   document.querySelectorAll('#tfSeg button').forEach(x => x.classList.toggle('active', x.dataset.tf === autoTf));
   for(const k in STATE.chartOverrides) delete STATE.chartOverrides[k].tf;
@@ -7323,7 +7501,7 @@ function getFilteredResultsStocks(){
   }
 
   // Own custom filters (Mkt Cap, Prom, FII, DII, Sales Δ%, Profit Δ%, EPS Δ%)
-  if(cfNum(rf.mcMin)) arr = arr.filter(s => s.mc != null && s.mc >= +rf.mcMin);
+  if(cfNum(rf.mcMin)) arr = arr.filter(s => missingMc(s) || s.mc >= +rf.mcMin);
   if(cfNum(rf.promMin)) arr = arr.filter(s => s.sh && s.sh.prom != null && s.sh.prom >= +rf.promMin);
   if(cfNum(rf.fiiMin)) arr = arr.filter(s => s.sh && s.sh.fii != null && s.sh.fii >= +rf.fiiMin);
   if(cfNum(rf.diiMin)) arr = arr.filter(s => s.sh && s.sh.dii != null && s.sh.dii >= +rf.diiMin);
@@ -7333,9 +7511,14 @@ function getFilteredResultsStocks(){
   if(cfNum(rf.npChgMin)) arr = arr.filter(s => { const v = isAnn ? s.res.a[5] : (useYoY ? s.res.q[7] : s.res.q[6]); return v != null && v >= +rf.npChgMin; });
   if(cfNum(rf.epsChgMin)) arr = arr.filter(s => { const v = isAnn ? s.res.a[7] : (useYoY ? s.res.q[10] : s.res.q[9]); return v != null && v >= +rf.epsChgMin; });
 
-  // Sorting (default: latest announced date to old)
+  // Sorting (default: latest announced date to old; stocks with missing mcap at end when mcap filter is on)
+  const resMcOn = hasMcFilter() || cfNum(rf.mcMin);
   arr = [...arr].sort((a, b) => {
     const k = STATE.resSort;
+    if(resMcOn || k === 'mc'){
+      const ma = missingMc(a) ? 1 : 0, mb = missingMc(b) ? 1 : 0;
+      if(ma !== mb) return ma - mb;
+    }
     if(k === 'date'){
       const da = a.res.ad || '', db = b.res.ad || '';
       if(db !== da) return db.localeCompare(da);
@@ -7740,6 +7923,12 @@ function redrawVisibleCharts(){
     const st = lookupChartStock(cv.dataset.sym);
     if(st) drawChart(cv, st, getChartView(st.symbol));
   });
+  const repModal = document.getElementById('reportModal');
+  if(repModal && repModal.classList.contains('open') && STATE.modalSym){
+    const mcv = document.getElementById('modalCanvas');
+    const ms = lookupChartStock(STATE.modalSym);
+    if(mcv && ms) drawChart(mcv, ms, getChartView(STATE.modalSym));
+  }
   const fsModal = document.getElementById('fsModal');
   if(fsModal && fsModal.classList.contains('open') && STATE.fsIndex >= 0){
     renderFullscreenChart();
@@ -7762,8 +7951,8 @@ function openFullscreenChart(sym){
       const q = (STATE.search || '').toLowerCase();
       let st = sc.stocks.filter(passCF);
       if(q) st = st.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
-      const sk = STATE.secStockSort;
-      st = [...st].sort((a,b) => nz(b[sk]) - nz(a[sk]));
+      const sk = STATE.secStockSort, secMcOn = hasMcFilter() || sk === 'mc';
+      st = [...st].sort((a,b) => { if(secMcOn){ const ma = missingMc(a)?1:0, mb = missingMc(b)?1:0; if(ma !== mb) return ma - mb; } return nz(b[sk]) - nz(a[sk]); });
       list = [idxSt, ...st];
       idx = 0;
     } else {
@@ -7847,12 +8036,14 @@ document.getElementById('fsNextBtn').onclick = () => { if(STATE.fsIndex < STATE.
 document.querySelectorAll('#fsTfSeg button').forEach(b => b.onclick = () => {
   const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
   STATE.chartOverrides[s.symbol] = {...(STATE.chartOverrides[s.symbol]||{}), tf: b.dataset.fstf};
+  if(b.dataset.fstf === '1H') ensure1hData(false);
   renderFullscreenChart();
 });
 document.querySelectorAll('#fsRngSeg button').forEach(b => b.onclick = () => {
   const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
   const r = +b.dataset.fsr;
-  const autoTf = r >= 780 ? 'W' : 'D';
+  const curTf = getChartView(s.symbol).tf;
+  const autoTf = r >= 780 ? 'W' : (curTf === '1H' ? '1H' : 'D');
   STATE.chartOverrides[s.symbol] = {...(STATE.chartOverrides[s.symbol]||{}), range: r, tf: autoTf};
   delete STATE.chartZoom[s.symbol];
   renderFullscreenChart();
