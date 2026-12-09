@@ -385,7 +385,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .wl-actions{display:flex;gap:6px}
 
 .empty{text-align:center;padding:40px 16px;color:var(--muted);background:var(--surface);border:1px dashed var(--border);border-radius:12px}
-.load-more{display:block;width:100%;max-width:300px;margin:16px auto 0;padding:10px;border-radius:10px;background:var(--surface2);border:1px solid var(--border2);font-weight:700;font-size:13px}
+.load-more{display:block;width:100%;max-width:300px;margin:16px auto 0;padding:10px;border-radius:10px;background:var(--surface2);border:1px solid var(--border2);font-weight:700;font-size:13px;overflow-anchor:none}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;border:1px solid var(--accent);padding:8px 16px;border-radius:999px;font-size:12px;font-weight:700;z-index:120;opacity:0;pointer-events:none;transition:.2s}
 .toast.show{opacity:1}
 .cf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:8px}
@@ -2836,11 +2836,7 @@ function evaluateStock(stock, niftyMap, marketRegime){
   // ==================== SETUP 10: DOJI ====================
   function evalDoji(){
     const crit = [];
-    if(n < 20){
-      return {id:'doji', name:'Doji', verdict:'Not valid', conf:5, pivot:null, keyReason:'Insufficient history (< 20 daily bars)', criteria:crit};
-    }
-
-    // Signal bar (latest completed daily bar)
+    // Uses ONLY the latest completed daily candle (O, H, L, C) — no minimum bar count or past-bar indicators
     const rng = h - l;
     const body = Math.abs(c - o);
     const upperWick = Math.max(0, h - Math.max(o, c));
@@ -2850,41 +2846,41 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const lwPct = c > 0 ? (lowerWick / c) * 100 : 999;
     const rngPct = c > 0 ? (rng / c) * 100 : 999;
 
-    // 1. Very small body: |close - open| <= 0.5% of close
-    const r1Pass = c > 0 && bodyPct <= 0.5;
+    // 1. Very small body: |close - open| <= 0.8% of close
+    const r1Pass = c > 0 && bodyPct <= 0.8;
     crit.push({
-      name:'1 · Very Small Body (|C - O| ≤ 0.5% of Close)',
+      name:'1 · Very Small Body (|C - O| ≤ 0.8% of Close)',
       status: r1Pass ? 'Pass' : 'Fail',
-      detail: `Body ${body.toFixed(2)} (${bodyPct.toFixed(2)}% of close ${fmtP(c)}, ≤0.50% req)`
+      detail: `Body ${body.toFixed(2)} (${bodyPct.toFixed(2)}% of close ${fmtP(c)}, ≤0.80% req)`
     });
 
-    // 2. Small wicks: upper wick <= 1.0% of close AND lower wick <= 1.0% of close (either wick can be 0)
-    const r2Pass = c > 0 && uwPct <= 1.0 && lwPct <= 1.0;
+    // 2. Small wicks: upper wick <= 1.5% of close AND lower wick <= 1.5% of close (either wick can be zero)
+    const r2Pass = c > 0 && uwPct <= 1.5 && lwPct <= 1.5;
     crit.push({
-      name:'2 · Small Wicks (Upper ≤ 1.0% & Lower ≤ 1.0% of Close)',
+      name:'2 · Small Wicks (Upper ≤ 1.5% & Lower ≤ 1.5% of Close)',
       status: r2Pass ? 'Pass' : 'Fail',
       detail: `Upper wick ${upperWick.toFixed(2)} (${uwPct.toFixed(2)}% of close), Lower wick ${lowerWick.toFixed(2)} (${lwPct.toFixed(2)}% of close)`
     });
 
-    // 3. Small total bar: high-low range <= 2.0% of close
-    const r3Pass = c > 0 && rngPct <= 2.0;
+    // 3. Small total candle: high-low range <= 3.5% of close
+    const r3Pass = c > 0 && rngPct <= 3.5;
     crit.push({
-      name:'3 · Small Total Bar (Range ≤ 2.0% of Close)',
+      name:'3 · Small Total Candle (Range ≤ 3.5% of Close)',
       status: r3Pass ? 'Pass' : 'Fail',
-      detail: `Range ${rng.toFixed(2)} (${rngPct.toFixed(2)}% of close, ≤2.00% req)`
+      detail: `Range ${rng.toFixed(2)} (${rngPct.toFixed(2)}% of close, ≤3.50% req)`
     });
 
-    // 4. Minimum range: high-low range >= 0.3% of close
-    const r4Pass = c > 0 && rngPct >= 0.3;
+    // 4. Minimum size: high-low range >= 0.4% of close
+    const r4Pass = c > 0 && rngPct >= 0.4;
     crit.push({
-      name:'4 · Minimum Range (Range ≥ 0.3% of Close)',
+      name:'4 · Minimum Size (Range ≥ 0.4% of Close)',
       status: r4Pass ? 'Pass' : 'Fail',
-      detail: `Range ${rng.toFixed(2)} (${rngPct.toFixed(2)}% of close, ≥0.30% req)`
+      detail: `Range ${rng.toFixed(2)} (${rngPct.toFixed(2)}% of close, ≥0.40% req)`
     });
 
-    // 5. Direction & zero wick note
+    // 5. Up or down close doesn't matter
     crit.push({
-      name:'5 · Close Direction & Wicks (Up/Down OK, Zero Wick OK)',
+      name:'5 · Close Direction (Up or Down Allowed)',
       status: 'Pass',
       detail: `Body ${bodyPct.toFixed(2)}%, Upper wick ${uwPct.toFixed(2)}%, Lower wick ${lwPct.toFixed(2)}%, Range ${rngPct.toFixed(2)}% of close`
     });
@@ -2913,11 +2909,11 @@ function evaluateStock(stock, niftyMap, marketRegime){
       bodyPct, upperWickPct:uwPct, lowerWickPct:lwPct, rangePct:rngPct,
       entry, stop, riskPct, keyReason, criteria:crit, riskChecks:checks,
       plan: piv ? {
-        entry: `Buy above ${fmtP(entry)} (signal bar high on ${d})`,
-        stop: `Below ${fmtP(stop)} (signal bar low · Risk ${riskPct.toFixed(2)}%)`,
+        entry: `Buy above ${fmtP(entry)} (candle high on ${d})`,
+        stop: `Below ${fmtP(stop)} (candle low · Risk ${riskPct.toFixed(2)}%)`,
         targets: `2R: ${fmtP(t2r)}, 3R: ${fmtP(t3r)}` + (overhead[0] ? `, Res: ${fmtP(overhead[0].price)}` : ''),
         rr: `Risk ${riskPct.toFixed(2)}% · ${statsStr}`,
-        invalidation: `Daily close below signal bar low ${fmtP(stop)} (${d})`
+        invalidation: `Daily close below candle low ${fmtP(stop)} (${d})`
       } : null
     };
   }
@@ -5803,7 +5799,7 @@ function bindCardEvents(container){
   container.querySelectorAll('canvas[data-sym]').forEach(cv => observer.observe(cv));
 }
 
-function renderPatterns(){
+function renderPatterns(appendOnly=false){
   const list = getFilteredStocks(false);
   const feed = document.getElementById('patternsFeed');
   const moreBtn = document.getElementById('loadMoreBtn');
@@ -5812,14 +5808,47 @@ function renderPatterns(){
     moreBtn.style.display = 'none';
     return;
   }
-  const slice = list.slice(0, STATE.shownCount);
-  feed.innerHTML = slice.map(cardHTML).join('');
-  bindCardEvents(feed);
+  const canAppend = appendOnly && feed.children.length > 0 && !feed.querySelector('.empty');
+  let keepPos = null;
+  if(canAppend){
+    const already = feed.children.length;
+    const anchorCard = feed.lastElementChild;
+    const anchorTop = anchorCard ? anchorCard.getBoundingClientRect().top : null;
+    const prevY = window.scrollY;
+    if(STATE.shownCount <= already) STATE.shownCount = already + 20;
+    const extra = list.slice(already, STATE.shownCount);
+    if(extra.length){
+      if(!observer) setupObserver();
+      const tmp = document.createElement('div');
+      tmp.innerHTML = extra.map(cardHTML).join('');
+      const added = [...tmp.children];
+      const frag = document.createDocumentFragment();
+      for(const el of added) frag.appendChild(el);
+      feed.appendChild(frag);
+      for(const el of added) bindCardEvents(el);
+      keepPos = () => {
+        if(anchorCard && anchorTop != null){
+          const dy = anchorCard.getBoundingClientRect().top - anchorTop;
+          if(Math.abs(dy) > 1) window.scrollBy(0, dy);
+        } else if(Math.abs(window.scrollY - prevY) > 1){
+          window.scrollTo(0, prevY);
+        }
+      };
+    }
+  } else {
+    const slice = list.slice(0, STATE.shownCount);
+    feed.innerHTML = slice.map(cardHTML).join('');
+    bindCardEvents(feed);
+  }
   if(list.length > STATE.shownCount){
     moreBtn.style.display = 'block';
     moreBtn.textContent = `Load More (${list.length - STATE.shownCount} remaining)`;
   } else {
     moreBtn.style.display = 'none';
+  }
+  if(keepPos){
+    keepPos();
+    requestAnimationFrame(keepPos);
   }
 }
 
@@ -6876,7 +6905,7 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = ()=>{
 });
 document.getElementById('searchInput').oninput = e => { STATE.search = e.target.value.trim(); STATE.shownCount = 20; renderAll(); };
 document.getElementById('refreshBtn').onclick = ()=> initData(true);
-document.getElementById('loadMoreBtn').onclick = ()=>{ STATE.shownCount += 20; renderPatterns(); };
+document.getElementById('loadMoreBtn').onclick = function(){ this.blur(); STATE.shownCount += 20; renderPatterns(true); };
 
 document.querySelectorAll('#verdictSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#verdictSeg button').forEach(x=>x.classList.remove('active'));
@@ -7489,33 +7518,11 @@ function resultCardHTML(s){
   </article>`;
 }
 
-function renderResultsAnnouncedTable(){
-  const list = getFilteredResultsStocks();
-  const isAnn = STATE.resPeriod === 'a';
-  document.getElementById('resAnnCount').innerHTML = `<span>${isAnn ? 'Annual (FY)' : 'Quarterly'} Results · Latest to Old</span><span class="mono" style="color:var(--muted);text-transform:none">${list.length} stocks</span>`;
-  const feed = document.getElementById('resAnnFeed');
-  const moreBtn = document.getElementById('resLoadMoreBtn');
-  if(!RES_MAP){
-    feed.innerHTML = `<div class="empty" style="grid-column:1/-1">No results data loaded yet (<strong>data/results.json</strong>).<br>Add <strong>scripts/fetch_results.py</strong> and run the <strong>Fetch Financial Results &amp; Calendar</strong> GitHub Action once, then reload.</div>`;
-    moreBtn.style.display = 'none';
-    return;
-  }
-  if(!list.length){
-    feed.innerHTML = `<div class="empty" style="grid-column:1/-1">No announced results match your current filters.</div>`;
-    moreBtn.style.display = 'none';
-    return;
-  }
-  const slice = list.slice(0, STATE.resShown);
-  feed.innerHTML = slice.map(resultCardHTML).join('');
-  if(list.length > STATE.resShown){
-    moreBtn.style.display = 'block';
-    moreBtn.textContent = `Load More (${list.length - STATE.resShown} remaining)`;
-  } else {
-    moreBtn.style.display = 'none';
-  }
-  feed.querySelectorAll('[data-star]').forEach(b => b.onclick = e => { e.stopPropagation(); openWlModal(b.dataset.star); });
-  feed.querySelectorAll('[data-open]').forEach(b => b.onclick = e => { e.stopPropagation(); openReportModal(b.dataset.open); });
-  feed.querySelectorAll('[data-rcard]').forEach(card => {
+function bindResultCardEvents(root){
+  root.querySelectorAll('[data-star]').forEach(b => b.onclick = e => { e.stopPropagation(); openWlModal(b.dataset.star); });
+  root.querySelectorAll('[data-open]').forEach(b => b.onclick = e => { e.stopPropagation(); openReportModal(b.dataset.open); });
+  const cards = (root.matches && root.matches('[data-rcard]')) ? [root] : [...root.querySelectorAll('[data-rcard]')];
+  cards.forEach(card => {
     const sym = card.dataset.rcard;
     const st = STATE.stocks.find(x => x.symbol === sym);
     const tblBox = card.querySelector('[data-rtbl]');
@@ -7536,6 +7543,65 @@ function renderResultsAnnouncedTable(){
       if(st && tblBox) tblBox.innerHTML = resultCardTableHTML(st, m);
     });
   });
+}
+
+function renderResultsAnnouncedTable(appendOnly=false){
+  const list = getFilteredResultsStocks();
+  const isAnn = STATE.resPeriod === 'a';
+  document.getElementById('resAnnCount').innerHTML = `<span>${isAnn ? 'Annual (FY)' : 'Quarterly'} Results · Latest to Old</span><span class="mono" style="color:var(--muted);text-transform:none">${list.length} stocks</span>`;
+  const feed = document.getElementById('resAnnFeed');
+  const moreBtn = document.getElementById('resLoadMoreBtn');
+  if(!RES_MAP){
+    feed.innerHTML = `<div class="empty" style="grid-column:1/-1">No results data loaded yet (<strong>data/results.json</strong>).<br>Add <strong>scripts/fetch_results.py</strong> and run the <strong>Fetch Financial Results &amp; Calendar</strong> GitHub Action once, then reload.</div>`;
+    moreBtn.style.display = 'none';
+    return;
+  }
+  if(!list.length){
+    feed.innerHTML = `<div class="empty" style="grid-column:1/-1">No announced results match your current filters.</div>`;
+    moreBtn.style.display = 'none';
+    return;
+  }
+  const canAppend = appendOnly && feed.children.length > 0 && !feed.querySelector('.empty');
+  let keepPos = null;
+  if(canAppend){
+    const already = feed.children.length;
+    const anchorCard = feed.lastElementChild;
+    const anchorTop = anchorCard ? anchorCard.getBoundingClientRect().top : null;
+    const prevY = window.scrollY;
+    if(STATE.resShown <= already) STATE.resShown = already + 24;
+    const extra = list.slice(already, STATE.resShown);
+    if(extra.length){
+      const tmp = document.createElement('div');
+      tmp.innerHTML = extra.map(resultCardHTML).join('');
+      const added = [...tmp.children];
+      const frag = document.createDocumentFragment();
+      for(const el of added) frag.appendChild(el);
+      feed.appendChild(frag);
+      for(const el of added) bindResultCardEvents(el);
+      keepPos = () => {
+        if(anchorCard && anchorTop != null){
+          const dy = anchorCard.getBoundingClientRect().top - anchorTop;
+          if(Math.abs(dy) > 1) window.scrollBy(0, dy);
+        } else if(Math.abs(window.scrollY - prevY) > 1){
+          window.scrollTo(0, prevY);
+        }
+      };
+    }
+  } else {
+    const slice = list.slice(0, STATE.resShown);
+    feed.innerHTML = slice.map(resultCardHTML).join('');
+    bindResultCardEvents(feed);
+  }
+  if(list.length > STATE.resShown){
+    moreBtn.style.display = 'block';
+    moreBtn.textContent = `Load More (${list.length - STATE.resShown} remaining)`;
+  } else {
+    moreBtn.style.display = 'none';
+  }
+  if(keepPos){
+    keepPos();
+    requestAnimationFrame(keepPos);
+  }
 }
 
 function renderUpcomingResults(){
@@ -7628,9 +7694,10 @@ document.getElementById('resFilterToggle').onclick = () => {
   STATE.resFilterOpen = !STATE.resFilterOpen;
   renderResFilterPanel();
 };
-document.getElementById('resLoadMoreBtn').onclick = () => {
+document.getElementById('resLoadMoreBtn').onclick = function(){
+  this.blur();
   STATE.resShown += 24;
-  renderResultsAnnouncedTable();
+  renderResultsAnnouncedTable(true);
 };
 
 // ================= FLOATING SCROLL-TO-TOP (AUTO-HIDES ON SCROLL) =================
