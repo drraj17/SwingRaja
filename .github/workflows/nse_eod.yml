@@ -22,7 +22,7 @@ jobs:
           python-version: '3.11'
       - name: Install dependencies
         run: pip install --upgrade yfinance pandas requests
-      - name: Fetch 5-Year NSE EOD & NIFTY 50 Data
+      - name: Fetch 5-Year NSE EOD, 1H & NIFTY 50 Data
         run: python scripts/fetch_nse_eod.py
       - name: Update industry map (incremental, never fails the run)
         continue-on-error: true
@@ -32,9 +32,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/eod_data.json.gz
+          git add data/eod_1h.json.gz || true
           git add data/industry.json || true
           if ! git diff --staged --quiet; then
-            git commit -m "chore: update 5Y NSE EOD data"
+            git commit -m "chore: update 5Y NSE EOD & 1H data"
             git pull --rebase
             git push
           fi
