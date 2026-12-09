@@ -2684,27 +2684,27 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const lwPctRng = rng > 0 ? (lowerWick / rng) * 100 : 0;
     const rngRatio14 = avgRng14 > 0 ? rng / avgRng14 : 0;
 
-    // 1. Small body: <= 0.6% of close AND <= 40% of high-low range (no minimum body-to-wick ratio)
-    const r1Pass = rng > 0 && c > 0 && bodyPctClose <= 0.6 && bodyPctRng <= 40;
+    // 1. Small body: <= 0.8% of close AND <= 50% of high-low range (no minimum body-to-wick ratio)
+    const r1Pass = rng > 0 && c > 0 && bodyPctClose <= 0.8 && bodyPctRng <= 50;
     crit.push({
-      name:'1 · Small Body (≤ 0.6% Close & ≤ 40% Range)',
+      name:'1 · Small Body (≤ 0.8% Close & ≤ 50% Range)',
       status: r1Pass ? 'Pass' : 'Fail',
       detail: rng > 0
         ? `Body ${body.toFixed(2)} (${bodyPctClose.toFixed(2)}% of close, ${bodyPctRng.toFixed(1)}% of range)`
         : 'Zero-range bar'
     });
 
-    // 2. Small upper wick allowed: <= 0.8% of close AND <= 35% of range
-    const r2Pass = rng > 0 && c > 0 && uwPctClose <= 0.8 && uwPctRng <= 35;
+    // 2. Small upper wick allowed: <= 1.0% of close AND <= 40% of range
+    const r2Pass = rng > 0 && c > 0 && uwPctClose <= 1.0 && uwPctRng <= 40;
     crit.push({
-      name:'2 · Upper Wick (≤ 0.8% Close & ≤ 35% Range)',
+      name:'2 · Upper Wick (≤ 1.0% Close & ≤ 40% Range)',
       status: r2Pass ? 'Pass' : 'Fail',
       detail: rng > 0
         ? `Upper wick ${upperWick.toFixed(2)} (${uwPctClose.toFixed(2)}% of close, ${uwPctRng.toFixed(1)}% of range)`
         : 'Zero-range bar'
     });
 
-    // 3. Lower wick: any size, small or large
+    // 3. Lower wick: any size
     const r3Pass = true;
     crit.push({
       name:'3 · Lower Wick (Any Size Allowed)',
@@ -2712,70 +2712,64 @@ function evaluateStock(stock, niftyMap, marketRegime){
       detail: `Lower wick ${lowerWick.toFixed(2)} (${lwPctRng.toFixed(1)}% of range)`
     });
 
-    // 4. Small bar: 0.3x <= range / 14D avg range <= 1.0x
-    const r4Pass = avgRng14 > 0 && rngRatio14 >= 0.3 && rngRatio14 <= 1.0;
+    // 4. Bar size: 0.25x <= range / 14D avg range <= 1.2x
+    const r4Pass = avgRng14 > 0 && rngRatio14 >= 0.25 && rngRatio14 <= 1.2;
     crit.push({
-      name:'4 · Small Bar (0.3× to 1.0× of 14D Avg Range)',
+      name:'4 · Bar Size (0.25× to 1.2× of 14D Avg Range)',
       status: r4Pass ? 'Pass' : 'Fail',
-      detail: `Range ${rng.toFixed(2)} is ${rngRatio14.toFixed(2)}× of 14D avg range ${avgRng14.toFixed(2)} (0.30×–1.00× req)`
+      detail: `Range ${rng.toFixed(2)} is ${rngRatio14.toFixed(2)}× of 14D avg range ${avgRng14.toFixed(2)} (0.25×–1.20× req)`
     });
 
-    // 5. Trend: close > rising 50 SMA (today > 10 bars ago), and 10 EMA > 20 EMA
+    // 5. Trend: close > 50 SMA (does not need to be rising), and 10 EMA > 20 EMA
     const ma50Rising = !isNaN(sma50[n - 1]) && !isNaN(sma50[n - 11]) && sma50[n - 1] > sma50[n - 11];
-    const r5Pass = !isNaN(sma50[n - 1]) && c > sma50[n - 1] && ma50Rising && ema10[n - 1] > ema20[n - 1];
+    const r5Pass = !isNaN(sma50[n - 1]) && c > sma50[n - 1] && ema10[n - 1] > ema20[n - 1];
     crit.push({
-      name:'5 · Trend (Close > Rising 50 SMA & 10 EMA > 20 EMA)',
+      name:'5 · Trend (Close > 50 SMA & 10 EMA > 20 EMA)',
       status: r5Pass ? 'Pass' : 'Fail',
-      detail: `Close ${fmtP(c)} vs 50 SMA ${fmtP(sma50[n - 1])} (${ma50Rising ? 'rising vs 10d ago' : 'not rising'}); 10 EMA ${fmtP(ema10[n - 1])} vs 20 EMA ${fmtP(ema20[n - 1])}`
+      detail: `Close ${fmtP(c)} vs 50 SMA ${fmtP(sma50[n - 1])} (${ma50Rising ? 'rising vs 10d ago, +1 conf' : 'flat/not rising'}); 10 EMA ${fmtP(ema10[n - 1])} vs 20 EMA ${fmtP(ema20[n - 1])}`
     });
 
-    // 6. Location: low within +/-2% of 10 or 20 EMA, OR pullback 3% to 15% from 20-bar high
+    // 6. Location: low within +/-3% of 10 or 20 EMA, OR pullback 2% to 18% from 20-bar high
     const lowDist10 = ema10[n - 1] > 0 ? ((l - ema10[n - 1]) / ema10[n - 1]) * 100 : 999;
     const lowDist20 = ema20[n - 1] > 0 ? ((l - ema20[n - 1]) / ema20[n - 1]) * 100 : 999;
-    const near10or20 = Math.abs(lowDist10) <= 2.0 || Math.abs(lowDist20) <= 2.0;
+    const near10or20 = Math.abs(lowDist10) <= 3.0 || Math.abs(lowDist20) <= 3.0;
     let hi20 = -Infinity;
     for(let i = Math.max(0, n - 20); i < n; i++){
       if(highs[i] > hi20) hi20 = highs[i];
     }
     const pb20 = hi20 > 0 ? ((hi20 - c) / hi20) * 100 : -999;
-    const inPb20 = pb20 >= 3 && pb20 <= 15;
+    const inPb20 = pb20 >= 2 && pb20 <= 18;
     const r6Pass = near10or20 || inPb20;
     crit.push({
-      name:'6 · Location (Low Within ±2% of 10/20 EMA OR 3%–15% Below 20D High)',
+      name:'6 · Location (Low Within ±3% of 10/20 EMA OR 2%–18% Below 20D High)',
       status: r6Pass ? 'Pass' : 'Fail',
       detail: `Low vs 10 EMA ${fmtPct(lowDist10)}, vs 20 EMA ${fmtPct(lowDist20)}; pullback ${pb20.toFixed(1)}% from 20D high ${fmtP(hi20)}`
     });
 
-    // 7. RS Score >= 60
+    // 7. RS Score >= 50
     const rsv = stock.rs;
-    const r7Pass = rsv != null && rsv >= 60;
+    const r7Pass = rsv != null && rsv >= 50;
     crit.push({
-      name:'7 · RS Score (≥ 60)',
+      name:'7 · RS Score (≥ 50)',
       status: rsv == null ? 'Unclear' : (r7Pass ? 'Pass' : 'Fail'),
-      detail: rsv == null ? 'RS Score unavailable' : `RS Score ${rsv} (≥60 required)`
+      detail: rsv == null ? 'RS Score unavailable' : `RS Score ${rsv} (≥50 required)`
     });
 
-    // 8. Quiet volume: signal bar volume <= 1.1x 50D avg
-    const r8Pass = avgVol50 > 0 && v <= avgVol50 * 1.1;
+    // 8. Quiet volume: signal bar volume <= 1.2x 50D avg
+    const r8Pass = avgVol50 > 0 && v <= avgVol50 * 1.2;
     crit.push({
-      name:'8 · Quiet Volume (≤ 1.1× 50D Avg)',
+      name:'8 · Quiet Volume (≤ 1.2× 50D Avg)',
       status: r8Pass ? 'Pass' : 'Fail',
-      detail: `Signal bar RVOL ${rvol.toFixed(2)}× (≤1.10× req)`
+      detail: `Signal bar RVOL ${rvol.toFixed(2)}× (≤1.20× req)`
     });
 
-    // 9. No heavy distribution in last 5 bars (down > 2.5% on volume > 1.4x 50D avg)
+    // Heavy distribution check in last 5 bars (confidence modifier: -1 if any down > 2.5% on vol > 1.4x 50D avg)
     let distDays5 = 0;
     for(let i = Math.max(1, n - 5); i < n; i++){
       if(closes[i - 1] > 0 && ((closes[i - 1] - closes[i]) / closes[i - 1]) * 100 > 2.5 && vols[i] > avgVol50 * 1.4){
         distDays5++;
       }
     }
-    const r9Pass = avgVol50 > 0 && distDays5 === 0;
-    crit.push({
-      name:'9 · No Heavy Distribution in Last 5 Bars (>2.5% Down on >1.4× Vol)',
-      status: r9Pass ? 'Pass' : 'Fail',
-      detail: `Heavy distribution days in last 5 bars: ${distDays5} (0 allowed)`
-    });
 
     // Entry levels & Risk %
     const entry = h;
@@ -2787,28 +2781,30 @@ function evaluateStock(stock, niftyMap, marketRegime){
     const ctxChecks = [
       [r6Pass, 'Location'],
       [r7Pass, 'RS Score'],
-      [r8Pass, 'Quiet Volume'],
-      [r9Pass, 'Distribution']
+      [r8Pass, 'Quiet Volume']
     ];
     const failedCtx = ctxChecks.filter(x => !x[0]).map(x => x[1]);
     const isValid = sigPass && r5Pass && failedCtx.length === 0;
-    const isWatch = sigPass && r5Pass && failedCtx.length === 1;
+    const isWatch = sigPass && r5Pass && failedCtx.length >= 1 && failedCtx.length <= 2;
 
     let verdict = 'Not valid', conf = 2, keyReason = '';
     if(isValid || isWatch){
-      conf = 6;
-      if(rsv != null && rsv >= 80) conf += 1;
-      if(Math.abs(lowDist20) <= 0.5) conf += 1;
-      if(avgVol50 > 0 && v <= avgVol50 * 0.7) conf += 1;
-      if(uwPctRng > 15) conf -= 1;
+      conf = 5;
+      if(rsv != null && rsv >= 70) conf += 1;
+      if(rsv != null && rsv >= 85) conf += 1;
+      if(Math.abs(lowDist20) <= 1.0) conf += 1;
+      if(avgVol50 > 0 && v <= avgVol50 * 0.8) conf += 1;
+      if(ma50Rising) conf += 1;
+      if(uwPctRng > 20) conf -= 1;
       if(riskPct > 4) conf -= 1;
+      if(avgVol50 > 0 && distDays5 > 0) conf -= 1;
       conf = Math.max(1, Math.min(10, conf));
       if(isValid){
         verdict = 'Valid';
         keyReason = `Buy > ${fmtP(entry)}, Stop < ${fmtP(stop)}, Risk ${riskPct.toFixed(2)}% (RS ${rsv}, RVOL ${rvol.toFixed(2)}×)`;
       } else {
         verdict = 'Watchlist';
-        keyReason = `Watchlist (${failedCtx[0]} missed) · Buy > ${fmtP(entry)}, Stop < ${fmtP(stop)}, Risk ${riskPct.toFixed(2)}%`;
+        keyReason = `Watchlist (${failedCtx.join(' & ')} missed) · Buy > ${fmtP(entry)}, Stop < ${fmtP(stop)}, Risk ${riskPct.toFixed(2)}%`;
       }
     } else {
       const failed = crit.find(x => x.status === 'Fail');
