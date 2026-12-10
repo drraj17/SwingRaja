@@ -197,6 +197,7 @@ button{cursor:pointer;border:none;background:none}
 .card-right{display:flex;flex-direction:column;min-width:0}
 @media (min-width:900px), (orientation:landscape) and (min-width:560px){
   body.wide-layout #patternsFeed.feed,
+  body.wide-layout #entry1hFeed.feed,
   body.wide-layout #returnsFeed.feed,
   body.wide-layout .sec-stock-feed.feed{grid-template-columns:1fr}
   body.wide-layout .card.split-card .card-body{flex-direction:row;align-items:stretch}
@@ -417,7 +418,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 .chip[data-setup]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#64748b);flex-shrink:0}
 .chip[data-setup="vcp"]{--c:#a78bfa;--cb:rgba(167,139,250,.16)}.chip[data-setup="mybo"]{--c:#34d399;--cb:rgba(52,211,153,.16)}
 .chip[data-setup="ipo"]{--c:#22d3ee;--cb:rgba(34,211,238,.16)}.chip[data-setup="coil"]{--c:#fbbf24;--cb:rgba(251,191,36,.16)}
-.chip[data-setup="swing"]{--c:#f472b6;--cb:rgba(244,114,182,.16)}.chip[data-setup="emac"]{--c:#38bdf8;--cb:rgba(56,189,248,.16)}.chip[data-setup="flat_base"]{--c:#84cc16;--cb:rgba(132,204,22,.16)}.chip[data-setup="darvas"]{--c:#fb923c;--cb:rgba(251,146,60,.16)}.chip[data-setup="small_doji"]{--c:#2dd4bf;--cb:rgba(45,212,191,.16)}.chip[data-setup="doji"]{--c:#facc15;--cb:rgba(250,204,21,.16)}.chip[data-setup="any"]{--c:#94a3b8;--cb:rgba(148,163,184,.16)}.chip[data-setup="all"]{--c:#60a5fa;--cb:rgba(96,165,250,.16)}
+.chip[data-setup="swing"]{--c:#f472b6;--cb:rgba(244,114,182,.16)}.chip[data-setup="emac"]{--c:#38bdf8;--cb:rgba(56,189,248,.16)}.chip[data-setup="flat_base"]{--c:#84cc16;--cb:rgba(132,204,22,.16)}.chip[data-setup="darvas"]{--c:#fb923c;--cb:rgba(251,146,60,.16)}.chip[data-setup="small_doji"]{--c:#2dd4bf;--cb:rgba(45,212,191,.16)}.chip[data-setup="doji"]{--c:#facc15;--cb:rgba(250,204,21,.16)}.chip[data-entry1h]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#64748b);flex-shrink:0}.chip[data-entry1h="all"]{--c:#60a5fa;--cb:rgba(96,165,250,.16)}.chip[data-entry1h="vcp_1h"]{--c:#a78bfa;--cb:rgba(167,139,250,.16)}.chip[data-entry1h="darvas_1h"]{--c:#fb923c;--cb:rgba(251,146,60,.16)}.chip[data-entry1h="breakout_1h"]{--c:#34d399;--cb:rgba(52,211,153,.16)}.chip[data-entry1h="pullback_1h"]{--c:#f472b6;--cb:rgba(244,114,182,.16)}.chip[data-entry1h="small_doji_1h"]{--c:#2dd4bf;--cb:rgba(45,212,191,.16)}.chip[data-entry1h="emac_1h"]{--c:#22d3ee;--cb:rgba(34,211,238,.16)}.chip[data-entry1h].active{border-color:var(--c);color:var(--c);background:var(--cb)}.chip[data-setup="any"]{--c:#94a3b8;--cb:rgba(148,163,184,.16)}.chip[data-setup="all"]{--c:#60a5fa;--cb:rgba(96,165,250,.16)}
 .chip[data-setup].active{border-color:var(--c);color:var(--c);background:var(--cb)}
 .chip[data-sub="ib"]{--c:#22d3ee}.chip[data-sub="doji"]{--c:#f472b6}.chip[data-sub="4ema"]{--c:#10b981}.chip[data-sub="3ema"]{--c:#38bdf8}.chip[data-sub="2ema"]{--c:#f59e0b}
 .sync-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px}
@@ -526,6 +527,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 <div class="nav-wrap">
   <div class="tabs">
     <button class="tab active" data-tab="patterns">Patterns</button>
+    <button class="tab" data-tab="entry1h">1hr Entry Setups</button>
     <button class="tab" data-tab="returns">Returns</button>
     <button class="tab" data-tab="sectors">Sectors</button>
     <button class="tab" data-tab="results">Results</button>
@@ -559,6 +561,12 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
         <button data-v="valid">Valid Only</button>
         <button data-v="watch">Watchlist</button>
         <button data-v="all">All</button>
+      </div>
+      <div class="seg" id="entry1hSeg" style="display:none">
+        <button data-e1h="both" class="active">Triggered + Ready</button>
+        <button data-e1h="triggered">Entry Triggered</button>
+        <button data-e1h="ready">Ready</button>
+        <button data-e1h="all">All</button>
       </div>
       <div class="seg" id="tfSeg">
         <button data-tf="1H">1H</button>
@@ -601,6 +609,14 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   <section id="patternsSec">
     <div id="patternsFeed" class="feed"><div class="empty" style="grid-column:1/-1">Loading market data…</div></div>
     <button id="loadMoreBtn" class="load-more" style="display:none">Load More Stocks</button>
+  </section>
+
+  <!-- 1HR ENTRY SETUPS TAB (SEPARATE FROM DAILY/WEEKLY SETUPS) -->
+  <section id="entry1hSec" style="display:none">
+    <div id="entry1hHead" class="sec-title" style="margin:2px 0 6px"><span>1hr Entry Setups</span></div>
+    <div id="entry1hBar" class="bar"></div>
+    <div id="entry1hFeed" class="feed"><div class="empty" style="grid-column:1/-1">Loading 1-hour candle data…</div></div>
+    <button id="loadMore1hBtn" class="load-more" style="display:none">Load More Stocks</button>
   </section>
 
   <!-- RETURNS TAB -->
@@ -957,7 +973,11 @@ const STATE = {
   bars1hLoading: false,
   bars1hFailed: false,
   bars1hSig: '',
+  bars1hUpdatedAt: '',
   _p1h: null,
+  entry1hSel: new Set(),
+  entry1hStatus: 'both',
+  shown1hCount: 20,
   chartOverrides: {},
   cardTab: {},
   cardResMode: {},
@@ -1010,7 +1030,7 @@ const STATE = {
 function getChartView(sym){
   const ov = STATE.chartOverrides[sym];
   return {
-    tf: (ov && ov.tf) || STATE.tf,
+    tf: (ov && ov.tf) || (STATE.tab === 'entry1h' ? '1H' : STATE.tf),
     range: (ov && ov.range) || STATE.range
   };
 }
@@ -3439,6 +3459,927 @@ function evaluateStock(stock, niftyMap, marketRegime){
   };
 }
 
+
+// ================= 1HR ENTRY SETUPS ENGINE (COMPLETED 1H BARS ONLY — NO DAILY/RS/LIQ/NIFTY FILTERS) =================
+const ENTRY_1H_ITEMS = [
+  {id:'vcp_1h',        label:'VCP (1H)'},
+  {id:'darvas_1h',     label:'Darvas Box (1H)'},
+  {id:'breakout_1h',   label:'Breakout (1H)'},
+  {id:'pullback_1h',   label:'Pullback (1H)'},
+  {id:'small_doji_1h', label:'Small Doji Entry (1H)'},
+  {id:'emac_1h',       label:'EMA Convergence (1H)'}
+];
+const ENTRY_1H_MAP = {};
+for(const it of ENTRY_1H_ITEMS) ENTRY_1H_MAP[it.id] = it;
+
+function getCompleted1hBars(rawBars, refUpdatedAt){
+  if(!Array.isArray(rawBars) || !rawBars.length) return [];
+  const last = rawBars[rawBars.length - 1];
+  if(!last || !last[0]) return rawBars;
+  const m = String(last[0]).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if(!m) return rawBars;
+  // Convert bar start (IST) to UTC ms; NSE hourly bars complete +60m (15:15 completes at 15:30 IST)
+  const y = +m[1], mo = +m[2] - 1, day = +m[3], hh = +m[4], mm = +m[5];
+  const startUtcMs = Date.UTC(y, mo, day, hh, mm) - 5.5 * 3600000;
+  const closeUtcMs = Date.UTC(y, mo, day, 15, 30) - 5.5 * 3600000;
+  const barDurMs = (hh === 15 && mm >= 15) ? 15 * 60000 : 60 * 60000;
+  const completeUtcMs = Math.min(closeUtcMs, startUtcMs + barDurMs);
+  const refMs = refUpdatedAt ? Date.parse(refUpdatedAt) : Date.now();
+  if(!isNaN(refMs) && refMs < completeUtcMs){
+    return rawBars.slice(0, -1);
+  }
+  return rawBars;
+}
+
+function evaluate1hEntrySetupsForStock(rawBars, refUpdatedAt){
+  const bars = getCompleted1hBars(rawBars, refUpdatedAt);
+  const n = bars.length;
+  if(n < 1) return null;
+
+  const opens = new Float64Array(n);
+  const highs = new Float64Array(n);
+  const lows = new Float64Array(n);
+  const closes = new Float64Array(n);
+  const vols = new Float64Array(n);
+  const tr = new Float64Array(n);
+  for(let i = 0; i < n; i++){
+    opens[i] = bars[i][1];
+    highs[i] = bars[i][2];
+    lows[i] = bars[i][3];
+    closes[i] = bars[i][4];
+    vols[i] = bars[i][5];
+    if(i === 0){
+      tr[i] = highs[i] - lows[i];
+    } else {
+      const pc = closes[i - 1];
+      tr[i] = Math.max(highs[i] - lows[i], Math.abs(highs[i] - pc), Math.abs(lows[i] - pc));
+    }
+  }
+
+  const ema10 = calcEMA(closes, 10);
+  const ema20 = calcEMA(closes, 20);
+  const ema50 = calcEMA(closes, 50);
+  const sma50 = calcSMA(closes, 50);
+  const atr14 = calcSMA(tr, 14);
+  const atrPct14 = new Float64Array(n);
+  for(let i = 0; i < n; i++){
+    atrPct14[i] = (!isNaN(atr14[i]) && closes[i] > 0) ? (atr14[i] / closes[i]) * 100 : NaN;
+  }
+
+  const last = bars[n - 1];
+  const d = last[0], o = opens[n - 1], h = highs[n - 1], l = lows[n - 1], c = closes[n - 1], v = vols[n - 1];
+
+  function prevAvgVol(idx, lookback){
+    const start = idx - lookback;
+    if(start < 0 || idx <= 0) return NaN;
+    let sum = 0;
+    for(let i = start; i < idx; i++) sum += vols[i];
+    return sum / lookback;
+  }
+  function avgSlice(arr, a, b){
+    let sum = 0, cnt = 0;
+    for(let i = Math.max(0, a); i <= Math.min(arr.length - 1, b); i++){
+      if(!isNaN(arr[i])){ sum += arr[i]; cnt++; }
+    }
+    return cnt ? sum / cnt : NaN;
+  }
+  function minLowSlice(a, b){
+    let mn = Infinity;
+    for(let i = Math.max(0, a); i <= Math.min(n - 1, b); i++){
+      if(lows[i] < mn) mn = lows[i];
+    }
+    return mn < Infinity ? mn : l;
+  }
+
+  const avgVol50Prev = n >= 51 ? prevAvgVol(n - 1, 50) : NaN;
+  const rvol = (!isNaN(avgVol50Prev) && avgVol50Prev > 0) ? (v / avgVol50Prev) : 0;
+  const lo14 = minLowSlice(n - 14, n - 1);
+
+  function skip1h(id, name, minBars){
+    return {id, name, status:null, skipped:true, entry:null, stop:null, riskPct:null, wideStop:false, pivot:null, keyReason:`Skipped (< ${minBars} 1H bars)`, criteria:[]};
+  }
+  function makeRes(id, name, status, entry, stop, pivot, pivotDate, keyReason, criteria, extra={}){
+    const active = status === 'Entry Triggered' || status === 'Ready';
+    const eVal = (active && entry != null && !isNaN(entry)) ? entry : null;
+    const sVal = (active && stop != null && !isNaN(stop)) ? stop : null;
+    const riskPct = (eVal != null && eVal > 0 && sVal != null) ? ((eVal - sVal) / eVal) * 100 : null;
+    const wideStop = riskPct != null && riskPct > 5;
+    return {
+      id, name, status: active ? status : null, skipped:false,
+      entry: eVal, stop: sVal, riskPct, wideStop,
+      pivot: active ? (pivot ?? eVal) : null, pivotDate: pivotDate || d,
+      keyReason, criteria, ...extra
+    };
+  }
+
+  // ==================== 1. VCP (1H) (needs >= 200 bars) ====================
+  function evalVCP1h(){
+    if(n < 200) return skip1h('vcp_1h', 'VCP (1H)', 200);
+    const crit = [];
+    const lo0 = Math.max(0, n - 150);
+    let hiIdx = lo0;
+    for(let i = lo0; i <= n - 11; i++) if(highs[i] > highs[hiIdx]) hiIdx = i;
+    const pivot = highs[hiIdx];
+    const baseEnd = n - 1;
+    const baseLen = baseEnd - hiIdx;
+    const baseLo = minLowSlice(hiIdx, baseEnd);
+    const baseDepth = pivot > 0 ? ((pivot - baseLo) / pivot) * 100 : 999;
+    const basePass = baseLen >= 35 && baseDepth <= 15;
+    crit.push({
+      name:'1 · Base (≥ 35 1H Bars & Depth ≤ 15%)',
+      status: basePass ? 'Pass' : 'Fail',
+      detail:`Pivot ${fmtP(pivot)} (${fmtDate(bars[hiIdx][0])}), ${baseLen} bars, depth ${baseDepth.toFixed(2)}% (≤15%)`
+    });
+
+    // ATR% tightening: split base in thirds, T3 < T1 with at most 1 violation of T1 > T2 > T3
+    const totalBaseBars = baseEnd - hiIdx + 1;
+    const seg = Math.floor(totalBaseBars / 3);
+    const atrT1 = seg >= 2 ? avgSlice(atrPct14, hiIdx, hiIdx + seg - 1) : NaN;
+    const atrT2 = seg >= 2 ? avgSlice(atrPct14, hiIdx + seg, hiIdx + 2 * seg - 1) : NaN;
+    const atrT3 = seg >= 2 ? avgSlice(atrPct14, hiIdx + 2 * seg, baseEnd) : NaN;
+    const viol = (atrT1 > atrT2 ? 0 : 1) + (atrT2 > atrT3 ? 0 : 1);
+    const tightPass = !isNaN(atrT1) && !isNaN(atrT2) && !isNaN(atrT3) && atrT3 < atrT1 && viol <= 1;
+    crit.push({
+      name:'2 · ATR% Tightening (T3 < T1, ≤ 1 Violation)',
+      status: isNaN(atrT1) ? 'Unclear' : (tightPass ? 'Pass' : 'Fail'),
+      detail: isNaN(atrT1) ? 'Insufficient base bars' : `T1 ${atrT1.toFixed(2)}% | T2 ${atrT2.toFixed(2)}% | T3 ${atrT3.toFixed(2)}% (violations: ${viol})`
+    });
+
+    // Volume dry-up: 2nd-half avg <= 0.85x 1st-half OR last 14 bars avg < 50-bar avg
+    const mid = hiIdx + Math.floor(baseLen / 2);
+    const v1 = avgSlice(vols, hiIdx, mid);
+    const v2 = avgSlice(vols, mid + 1, baseEnd);
+    const volRatio = (!isNaN(v1) && v1 > 0 && !isNaN(v2)) ? (v2 / v1) : NaN;
+    const halfVolPass = !isNaN(volRatio) && volRatio <= 0.85;
+    const avgVol14 = avgSlice(vols, n - 14, n - 1);
+    const vol14Pass = !isNaN(avgVol14) && !isNaN(avgVol50Prev) && avgVol14 < avgVol50Prev;
+    const volPass = halfVolPass || vol14Pass;
+    crit.push({
+      name:'3 · Volume Dry-Up (2nd Half ≤ 0.85× 1st Half OR Last 14H < 50H Avg)',
+      status: volPass ? 'Pass' : 'Fail',
+      detail:`2nd/1st half ${isNaN(volRatio)?'n/a':volRatio.toFixed(2)+'×'} OR 14H/50H ${(!isNaN(avgVol50Prev)&&avgVol50Prev>0)?(avgVol14/avgVol50Prev).toFixed(2)+'×':'n/a'}`
+    });
+
+    const ext = pivot > 0 ? ((c - pivot) / pivot) * 100 : -999;
+    const corePass = basePass && tightPass && volPass;
+    const isTrig = corePass && ext >= 0 && ext <= 2.0 && rvol >= 1.25;
+    const isReady = corePass && !isTrig && ext >= -4.0 && ext < 0;
+    const status = isTrig ? 'Entry Triggered' : (isReady ? 'Ready' : null);
+
+    crit.push({
+      name:'4 · Status (Ready -4%..0%; Triggered 0..+2% w/ RVOL ≥ 1.25×)',
+      status: isTrig ? 'Pass' : (isReady ? 'Unclear' : 'Fail'),
+      detail:`Close ${fmtP(c)} (${fmtPct(ext)} vs pivot ${fmtP(pivot)}), 1H RVOL ${rvol.toFixed(2)}×`
+    });
+
+    const entry = isTrig ? h : pivot;
+    const stop = lo14;
+    const risk = entry > 0 ? ((entry - stop) / entry) * 100 : 0;
+    const keyReason = isTrig
+      ? `Entry Triggered (+${ext.toFixed(2)}% above pivot, RVOL ${rvol.toFixed(2)}×) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+      : (isReady
+        ? `Ready (${Math.abs(ext).toFixed(2)}% below pivot ${fmtP(pivot)}) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+        : (crit.find(x => x.status === 'Fail')?.name + ' failed'));
+    return makeRes('vcp_1h', 'VCP (1H)', status, entry, stop, pivot, bars[hiIdx][0], keyReason, crit);
+  }
+
+  // ==================== 2. DARVAS BOX (1H) (needs >= 150 bars) ====================
+  function evalDarvas1h(){
+    if(n < 150) return skip1h('darvas_1h', 'Darvas Box (1H)', 150);
+    const crit = [];
+    // Box top = highest high of last 100 bars (excluding latest bar n-1 so breakout bar can trigger), confirmed by 2 lower highs, >= 3 bars ago
+    const winStart = Math.max(0, n - 101);
+    let maxHi = -Infinity;
+    for(let i = winStart; i <= n - 2; i++) if(highs[i] > maxHi) maxHi = highs[i];
+    let topIdx = -1;
+    for(let i = n - 4; i >= winStart; i--){
+      if(highs[i] === maxHi && highs[i + 1] < maxHi && highs[i + 2] < maxHi){
+        topIdx = i;
+        break;
+      }
+    }
+    const topFound = topIdx >= 0;
+    const boxTop = topFound ? highs[topIdx] : null;
+    const boxLen = topFound ? (n - 1) - topIdx : 0;
+    crit.push({
+      name:'1 · Box Top (100H High, 2 Lower Highs After, ≥ 3 Bars Ago)',
+      status: topFound ? 'Pass' : 'Fail',
+      detail: topFound ? `Top ${fmtP(boxTop)} at ${fmtDate(bars[topIdx][0])} (${boxLen} bars ago)` : 'No confirmed 100H box top found'
+    });
+
+    // Box bottom = lowest low after top, confirmed by 2 higher lows
+    let boxBot = Infinity, botIdx = -1, botConfirmed = false;
+    if(topFound){
+      for(let i = topIdx + 1; i < n; i++){
+        if(lows[i] < boxBot){ boxBot = lows[i]; botIdx = i; }
+      }
+      if(botIdx >= 0 && botIdx + 2 < n){
+        botConfirmed = lows[botIdx + 1] > boxBot && lows[botIdx + 2] > boxBot;
+      }
+    }
+    crit.push({
+      name:'2 · Box Bottom (Lowest Low After Top & 2 Higher Lows After)',
+      status: (topFound && botConfirmed) ? 'Pass' : 'Fail',
+      detail: !topFound ? 'Awaiting box top' : (botConfirmed ? `Bottom ${fmtP(boxBot)} at ${fmtDate(bars[botIdx][0])}` : `Lowest low ${fmtP(boxBot)} not confirmed by 2 higher lows`)
+    });
+
+    const heightPct = (topFound && boxTop > 0 && boxBot < Infinity) ? ((boxTop - boxBot) / boxTop) * 100 : 999;
+    const sizePass = topFound && boxLen >= 10 && boxLen <= 100 && heightPct >= 2 && heightPct <= 10;
+    crit.push({
+      name:'3 · Box Size (10–100 Bars & Height 2%–10%)',
+      status: sizePass ? 'Pass' : 'Fail',
+      detail: !topFound ? 'No box' : `Duration ${boxLen} bars (10–100), height ${heightPct.toFixed(2)}% (2%–10%)`
+    });
+
+    const ext = (topFound && boxTop > 0) ? ((c - boxTop) / boxTop) * 100 : -999;
+    const corePass = topFound && botConfirmed && sizePass;
+    const isTrig = corePass && ext >= 0 && ext <= 2.0 && rvol >= 1.25;
+    const isReady = corePass && !isTrig && ext >= -2.0 && ext < 0;
+    const status = isTrig ? 'Entry Triggered' : (isReady ? 'Ready' : null);
+    crit.push({
+      name:'4 · Status (Ready -2%..0%; Triggered 0..+2% w/ RVOL ≥ 1.25×)',
+      status: isTrig ? 'Pass' : (isReady ? 'Unclear' : 'Fail'),
+      detail: !topFound ? 'No box top' : `Close ${fmtP(c)} (${fmtPct(ext)} vs top ${fmtP(boxTop)}), 1H RVOL ${rvol.toFixed(2)}×`
+    });
+
+    const entry = isTrig ? h : boxTop;
+    const stop = (topFound && boxBot < Infinity) ? Math.max(boxBot, lo14) : lo14;
+    const risk = (entry != null && entry > 0) ? ((entry - stop) / entry) * 100 : 0;
+    const keyReason = isTrig
+      ? `Entry Triggered (+${ext.toFixed(2)}% above top, RVOL ${rvol.toFixed(2)}×) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+      : (isReady
+        ? `Ready (${Math.abs(ext).toFixed(2)}% below top ${fmtP(boxTop)}, ${boxLen}H box) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+        : (crit.find(x => x.status === 'Fail')?.name + ' failed'));
+    return makeRes('darvas_1h', 'Darvas Box (1H)', status, entry, stop, boxTop, topFound ? bars[topIdx][0] : d, keyReason, crit);
+  }
+
+  // ==================== 3. BREAKOUT (1H) (needs >= 200 bars) ====================
+  function evalBreakout1h(){
+    if(n < 200) return skip1h('breakout_1h', 'Breakout (1H)', 200);
+    const crit = [];
+    const startIdx = Math.max(0, n - 300);
+    const endIdx = n - 1 - 20;
+    let hiIdx = startIdx;
+    for(let i = startIdx; i <= endIdx; i++) if(highs[i] > highs[hiIdx]) hiIdx = i;
+    const lid = highs[hiIdx];
+    const ageBars = (n - 1) - hiIdx;
+    const agePass = ageBars >= 60;
+
+    // Tests: >= 2 highs within 2% of lid, 15+ bars apart
+    const pre = [];
+    let lastPre = hiIdx;
+    for(let i = hiIdx - 15; i >= startIdx; i--){
+      if(highs[i] >= lid * 0.98 && (lastPre - i) >= 15){ pre.push(i); lastPre = i; }
+    }
+    pre.reverse();
+    const post = [];
+    let lastPost = hiIdx;
+    for(let i = hiIdx + 15; i <= endIdx; i++){
+      if(highs[i] >= lid * 0.98 && (i - lastPost) >= 15){ post.push(i); lastPost = i; }
+    }
+    const tests = [...pre, hiIdx, ...post];
+    const testsPass = tests.length >= 2;
+
+    crit.push({
+      name:'1 · Lid (300H High Excl. 20H, ≥ 60 Bars Old & ≥ 2 Tests Within 2%, 15+ Apart)',
+      status: (agePass && testsPass) ? 'Pass' : 'Fail',
+      detail:`Lid ${fmtP(lid)} (${fmtDate(bars[hiIdx][0])}, ${ageBars} bars old); ${tests.length} test(s) within 2% (≥2 req)`
+    });
+
+    const ext = lid > 0 ? ((c - lid) / lid) * 100 : -999;
+    const posInBar = (h > l) ? (c - l) / (h - l) : 0.5;
+    const corePass = agePass && testsPass;
+    const isTrig = corePass && ext >= 0.5 && ext <= 4.0 && posInBar >= 0.5 && rvol >= 1.5;
+    const isReady = corePass && !isTrig && ext >= -3.0 && ext < 0;
+    const status = isTrig ? 'Entry Triggered' : (isReady ? 'Ready' : null);
+
+    crit.push({
+      name:'2 · Status (Ready -3%..0%; Triggered +0.5%..+4%, Upper 50%, RVOL ≥ 1.5×)',
+      status: isTrig ? 'Pass' : (isReady ? 'Unclear' : 'Fail'),
+      detail:`Close ${fmtP(c)} (${fmtPct(ext)} vs lid ${fmtP(lid)}), bar pos ${(posInBar*100).toFixed(0)}%, 1H RVOL ${rvol.toFixed(2)}×`
+    });
+
+    const entry = isTrig ? h : lid;
+    const stop = Math.min(l, lo14);
+    const risk = entry > 0 ? ((entry - stop) / entry) * 100 : 0;
+    const keyReason = isTrig
+      ? `Entry Triggered (+${ext.toFixed(2)}% above lid, RVOL ${rvol.toFixed(2)}×) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+      : (isReady
+        ? `Ready (${Math.abs(ext).toFixed(2)}% below ${ageBars}H lid ${fmtP(lid)}) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+        : (crit.find(x => x.status === 'Fail')?.name + ' failed'));
+    return makeRes('breakout_1h', 'Breakout (1H)', status, entry, stop, lid, bars[hiIdx][0], keyReason, crit);
+  }
+
+  // ==================== 4. PULLBACK (1H) (needs >= 120 bars) ====================
+  function evalPullback1h(){
+    if(n < 120) return skip1h('pullback_1h', 'Pullback (1H)', 120);
+    const crit = [];
+    const lbStart = Math.max(0, n - 100);
+    let swHi = -Infinity, swHiIdx = lbStart + 1;
+    for(let i = lbStart + 1; i <= n - 2; i++){
+      if(highs[i] > swHi){ swHi = highs[i]; swHiIdx = i; }
+    }
+    let swLo = Infinity, swLoIdx = lbStart;
+    for(let i = lbStart; i < swHiIdx; i++){
+      if(lows[i] < swLo){ swLo = lows[i]; swLoIdx = i; }
+    }
+    const rallyPct = (swLo > 0 && swLo < Infinity) ? ((swHi - swLo) / swLo) * 100 : 0;
+    const pbLo = minLowSlice(swHiIdx + 1, n - 1);
+    const pbClosePct = swHi > 0 ? ((swHi - c) / swHi) * 100 : 0;
+    const pbLowPct = (swHi > 0 && pbLo < Infinity) ? ((swHi - pbLo) / swHi) * 100 : 0;
+    const rallyPass = rallyPct >= 8 && swHiIdx > swLoIdx;
+    const pbReadyDepth = pbClosePct >= 2 && pbClosePct <= 8;
+    const pbTrigDepth = (pbClosePct >= 2 && pbClosePct <= 8) || (pbLowPct >= 2 && pbLowPct <= 8 && c <= swHi);
+    crit.push({
+      name:'1 · Prior Rally (≥ +8% in 100H) & Pullback (2%–8% From Swing High)',
+      status: (rallyPass && pbTrigDepth) ? 'Pass' : 'Fail',
+      detail:`Rally +${rallyPct.toFixed(1)}% (${fmtP(swLo)} → ${fmtP(swHi)} at ${fmtDate(bars[swHiIdx][0])}); pullback close -${pbClosePct.toFixed(1)}% / low -${pbLowPct.toFixed(1)}%`
+    });
+
+    const trendPass = !isNaN(sma50[n - 1]) && c > sma50[n - 1] && ema10[n - 1] > ema20[n - 1];
+    crit.push({
+      name:'2 · Trend (Close > 50H SMA & 10H EMA > 20H EMA)',
+      status: trendPass ? 'Pass' : 'Fail',
+      detail:`Close ${fmtP(c)} vs 50H SMA ${fmtP(sma50[n - 1])}; 10H EMA ${fmtP(ema10[n - 1])} vs 20H EMA ${fmtP(ema20[n - 1])}`
+    });
+
+    // Ready: close or low within +/-1.5% of 10 or 20 EMA, avg pullback vol <= 1.1x 50-bar avg
+    const d10 = ema10[n - 1] > 0 ? ((c - ema10[n - 1]) / ema10[n - 1]) * 100 : 999;
+    const l10 = ema10[n - 1] > 0 ? ((l - ema10[n - 1]) / ema10[n - 1]) * 100 : 999;
+    const d20 = ema20[n - 1] > 0 ? ((c - ema20[n - 1]) / ema20[n - 1]) * 100 : 999;
+    const l20 = ema20[n - 1] > 0 ? ((l - ema20[n - 1]) / ema20[n - 1]) * 100 : 999;
+    const nearEma = Math.abs(d10) <= 1.5 || Math.abs(l10) <= 1.5 || Math.abs(d20) <= 1.5 || Math.abs(l20) <= 1.5;
+    const pbAvgVol = avgSlice(vols, swHiIdx + 1, n - 1);
+    const pbVolOk = !isNaN(avgVol50Prev) && avgVol50Prev > 0 && !isNaN(pbAvgVol) && pbAvgVol <= avgVol50Prev * 1.1;
+
+    // Entry Triggered: after >= 2 red bars in last 6 bars, green bar closing > prev bar high and > 20 EMA
+    let redPrev6 = 0;
+    for(let i = Math.max(0, n - 7); i <= n - 2; i++){
+      if(closes[i] < opens[i]) redPrev6++;
+    }
+    const trigBarOk = c > o && c > highs[n - 2] && c > ema20[n - 1];
+    const isTrig = rallyPass && pbTrigDepth && trendPass && redPrev6 >= 2 && trigBarOk;
+    const isReady = !isTrig && rallyPass && pbReadyDepth && trendPass && nearEma && pbVolOk;
+    const status = isTrig ? 'Entry Triggered' : (isReady ? 'Ready' : null);
+
+    crit.push({
+      name:'3 · Ready Check (±1.5% of 10/20H EMA & Pullback Vol ≤ 1.1× 50H Avg)',
+      status: (nearEma && pbVolOk) ? 'Pass' : 'Fail',
+      detail:`Dist 10H ${fmtPct(d10)} / 20H ${fmtPct(d20)}; pullback avg vol ${(!isNaN(avgVol50Prev)&&avgVol50Prev>0)?(pbAvgVol/avgVol50Prev).toFixed(2)+'×':'n/a'}`
+    });
+    crit.push({
+      name:'4 · Entry Trigger (≥ 2 Red in Last 6H, Then Green Close > Prev High & > 20H EMA)',
+      status: (redPrev6 >= 2 && trigBarOk) ? 'Pass' : 'Fail',
+      detail:`Red bars in prev 6H: ${redPrev6}; latest bar ${c>o?'Green':'Red'} close ${fmtP(c)} vs prev high ${fmtP(highs[n - 2])} & 20H EMA ${fmtP(ema20[n - 1])}`
+    });
+
+    const entry = h;
+    const stop = lo14;
+    const risk = entry > 0 ? ((entry - stop) / entry) * 100 : 0;
+    const keyReason = isTrig
+      ? `Entry Triggered (${redPrev6} red in 6H → green > prev high) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+      : (isReady
+        ? `Ready (-${pbClosePct.toFixed(1)}% pullback at 10/20H EMA) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+        : (crit.find(x => x.status === 'Fail')?.name + ' failed'));
+    return makeRes('pullback_1h', 'Pullback (1H)', status, entry, stop, entry, d, keyReason, crit);
+  }
+
+  // ==================== 5. SMALL DOJI ENTRY (1H) ====================
+  function evalSmallDoji1h(){
+    const crit = [];
+    const rng = h - l;
+    const body = Math.abs(c - o);
+    const uw = Math.max(0, h - Math.max(o, c));
+    const lw = Math.max(0, Math.min(o, c) - l);
+    const bodyPct = c > 0 ? (body / c) * 100 : 999;
+    const uwPct = c > 0 ? (uw / c) * 100 : 999;
+    const lwPct = c > 0 ? (lw / c) * 100 : 999;
+    const rngPct = c > 0 ? (rng / c) * 100 : 999;
+
+    const r1 = c > 0 && bodyPct <= 0.4;
+    const r2 = c > 0 && uwPct <= 0.8 && lwPct <= 0.8;
+    const r3 = c > 0 && rngPct >= 0.2 && rngPct <= 1.8;
+    crit.push({name:'1 · Body (|C - O| ≤ 0.4% of Close)', status: r1 ? 'Pass' : 'Fail', detail:`Body ${bodyPct.toFixed(2)}% of close`});
+    crit.push({name:'2 · Wicks (Upper ≤ 0.8% & Lower ≤ 0.8% of Close)', status: r2 ? 'Pass' : 'Fail', detail:`Upper ${uwPct.toFixed(2)}%, Lower ${lwPct.toFixed(2)}% of close`});
+    crit.push({name:'3 · Range (0.2%–1.8% of Close)', status: r3 ? 'Pass' : 'Fail', detail:`Range ${rngPct.toFixed(2)}% of close`});
+
+    const isTrig = r1 && r2 && r3;
+    const status = isTrig ? 'Entry Triggered' : null;
+    const entry = h, stop = l;
+    const risk = entry > 0 ? ((entry - stop) / entry) * 100 : 0;
+    const stats = `Body ${bodyPct.toFixed(2)}%, UW ${uwPct.toFixed(2)}%, LW ${lwPct.toFixed(2)}%, Rng ${rngPct.toFixed(2)}%`;
+    const keyReason = isTrig
+      ? `Entry Triggered (${stats}) · Entry > ${fmtP(entry)}, Stop < ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+      : `${(crit.find(x => x.status === 'Fail')?.name || 'Small Doji (1H)')} failed · ${stats}`;
+    return makeRes('small_doji_1h', 'Small Doji Entry (1H)', status, entry, stop, entry, d, keyReason, crit, {bodyPct, uwPct, lwPct, rngPct});
+  }
+
+  // ==================== 6. EMA CONVERGENCE (1H) (needs >= 55 bars) ====================
+  function evalEMAConv1h(){
+    if(n < 55) return skip1h('emac_1h', 'EMA Convergence (1H)', 55);
+    const crit = [];
+    // Squeeze: spread of 10/20/50 EMAs <= 1.5% for the last 5 bars
+    let maxSp5 = 0;
+    let squeezePass = true;
+    for(let i = n - 5; i < n; i++){
+      const mx = Math.max(ema10[i], ema20[i], ema50[i]);
+      const mn = Math.min(ema10[i], ema20[i], ema50[i]);
+      const sp = closes[i] > 0 ? ((mx - mn) / closes[i]) * 100 : 999;
+      if(sp > maxSp5) maxSp5 = sp;
+      if(sp > 1.5) squeezePass = false;
+    }
+    crit.push({
+      name:'1 · Squeeze (10/20/50 EMA Spread ≤ 1.5% for Last 5 Bars)',
+      status: squeezePass ? 'Pass' : 'Fail',
+      detail:`Max 10/20/50 spread over last 5H: ${maxSp5.toFixed(2)}% (≤1.50% req)`
+    });
+
+    const e10 = ema10[n - 1], e20 = ema20[n - 1], e50 = ema50[n - 1];
+    const maxEma = Math.max(e10, e20, e50);
+    const minEma = Math.min(e10, e20, e50);
+    const prevMaxEma = Math.max(ema10[n - 2], ema20[n - 2], ema50[n - 2]);
+    const belowAtLeastOne = c < maxEma;
+    const prevBelowAtLeastOne = closes[n - 2] < prevMaxEma;
+    const aboveAllThree = c > maxEma;
+
+    const isTrig = squeezePass && aboveAllThree && prevBelowAtLeastOne && rvol >= 1.3;
+    const isReady = squeezePass && !isTrig && belowAtLeastOne;
+    const status = isTrig ? 'Entry Triggered' : (isReady ? 'Ready' : null);
+
+    crit.push({
+      name:'2 · Status (Ready: Below ≥1 EMA; Triggered: Close > All 3 EMAs on RVOL ≥ 1.3× After Prev Close Below)',
+      status: isTrig ? 'Pass' : (isReady ? 'Unclear' : 'Fail'),
+      detail:`Close ${fmtP(c)} vs max EMA ${fmtP(maxEma)} (prev ${fmtP(closes[n - 2])} vs ${fmtP(prevMaxEma)}), 1H RVOL ${rvol.toFixed(2)}×`
+    });
+
+    const entry = isTrig ? h : Math.max(maxEma, h);
+    const stop = Math.min(l, minEma);
+    const risk = entry > 0 ? ((entry - stop) / entry) * 100 : 0;
+    const keyReason = isTrig
+      ? `Entry Triggered (closed > 10/20/50 EMAs on ${rvol.toFixed(2)}× RVOL) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+      : (isReady
+        ? `Ready (5H EMA squeeze ${maxSp5.toFixed(2)}%, awaiting close > ${fmtP(maxEma)}) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+        : (crit.find(x => x.status === 'Fail')?.name + ' failed'));
+    return makeRes('emac_1h', 'EMA Convergence (1H)', status, entry, stop, isTrig ? h : maxEma, d, keyReason, crit);
+  }
+
+  const setups = {
+    vcp_1h: evalVCP1h(),
+    darvas_1h: evalDarvas1h(),
+    breakout_1h: evalBreakout1h(),
+    pullback_1h: evalPullback1h(),
+    small_doji_1h: evalSmallDoji1h(),
+    emac_1h: evalEMAConv1h()
+  };
+  const list = ENTRY_1H_ITEMS.map(it => setups[it.id]);
+  const matched = list.filter(x => x.status === 'Entry Triggered' || x.status === 'Ready');
+  matched.sort((a, b) => {
+    const sa = a.status === 'Entry Triggered' ? 2 : 1;
+    const sb = b.status === 'Entry Triggered' ? 2 : 1;
+    if(sb !== sa) return sb - sa;
+    return (a.riskPct ?? 99) - (b.riskPct ?? 99);
+  });
+  const best = matched[0] || null;
+  return {n, lastDate: d, lastClose: c, rvol, setups, list, best};
+}
+
+function evaluateAll1hEntrySetups(){
+  if(!STATE.bars1h || !STATE.stocks.length) return;
+  const refAt = STATE.bars1hUpdatedAt || '';
+  for(const s of STATE.stocks){
+    const raw = STATE.bars1h[s.symbol];
+    s.e1h = raw ? evaluate1hEntrySetupsForStock(raw, refAt) : null;
+  }
+}
+
+function bestSelected1hEntry(s){
+  if(!s || !s.e1h) return null;
+  const sel = STATE.entry1hSel;
+  if(sel.size === 1){
+    const id = [...sel][0];
+    return s.e1h.setups[id] || s.e1h.best;
+  }
+  if(sel.size > 1){
+    let best = null, bestScore = -1;
+    for(const id of sel){
+      const st = s.e1h.setups[id];
+      if(!st || st.skipped) continue;
+      const sc = st.status === 'Entry Triggered' ? 200 - (st.riskPct || 0) : (st.status === 'Ready' ? 100 - (st.riskPct || 0) : -1);
+      if(sc > bestScore){ bestScore = sc; best = st; }
+    }
+    return best || s.e1h.best;
+  }
+  return s.e1h.best;
+}
+
+function matchSingle1hEntry(s, id){
+  if(!s || !s.e1h) return false;
+  const st = s.e1h.setups[id];
+  if(!st || st.skipped) return false;
+  const f = STATE.entry1hStatus;
+  if(f === 'triggered') return st.status === 'Entry Triggered';
+  if(f === 'ready') return st.status === 'Ready';
+  if(f === 'both') return st.status === 'Entry Triggered' || st.status === 'Ready';
+  return true;
+}
+
+// Note: Intentionally does NOT apply daily setups, daily patterns, RS Score, daily liquidity filter, or NIFTY penalty.
+// Only scopes by user's selected Watchlist / Search / Flags / Custom Filters so they can run on pre-filtered lists.
+function base1hEntryStocks(){
+  let arr = STATE.stocks;
+  if(STATE.activeWl === 'all_wl'){
+    const set = getAllWatchlistSymbolsSet();
+    arr = arr.filter(s => set.has(s.symbol));
+  } else if(STATE.activeWl !== 'all'){
+    const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
+    const set = new Set(wl ? wl.symbols : []);
+    arr = arr.filter(s => set.has(s.symbol));
+  }
+  if(STATE.search){
+    const q = STATE.search.toLowerCase();
+    arr = arr.filter(s => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+  }
+  if(STATE.flagSel.size){
+    arr = arr.filter(s => {
+      const f = STATE.flags[s.symbol];
+      if(STATE.flagSel.has('any_flag')) return !!f;
+      return f && STATE.flagSel.has(f);
+    });
+  }
+  return arr.filter(s => s.e1h && s.e1h.n > 0);
+}
+
+function getFiltered1hEntryStocks(){
+  let arr = base1hEntryStocks();
+  const sel = STATE.entry1hSel;
+  if(sel.size){
+    arr = arr.filter(s => {
+      for(const id of sel){ if(matchSingle1hEntry(s, id)) return true; }
+      return false;
+    });
+  } else if(STATE.entry1hStatus !== 'all'){
+    arr = arr.filter(s => ENTRY_1H_ITEMS.some(it => matchSingle1hEntry(s, it.id)));
+  }
+
+  if(STATE.sort === 'wl_order'){
+    const orderList = STATE.activeWl === 'all_wl'
+      ? [...getAllWatchlistSymbolsSet()]
+      : (STATE.watchlists.find(w => w.id === STATE.activeWl)?.symbols || []);
+    const posMap = new Map(orderList.map((sym, idx) => [sym, idx]));
+    return [...arr].sort((a, b) => (posMap.has(a.symbol) ? posMap.get(a.symbol) : 1e9) - (posMap.has(b.symbol) ? posMap.get(b.symbol) : 1e9));
+  }
+  return [...arr].sort((a, b) => {
+    if(STATE.sort === 'sym') return a.symbol.localeCompare(b.symbol);
+    if(STATE.sort === 'chg') return b.chg1d - a.chg1d;
+    if(STATE.sort === 'ret3m') return (b.ret3m || -999) - (a.ret3m || -999);
+    if(STATE.sort === 'rs') return (b.rs || 0) - (a.rs || 0);
+    if(STATE.sort === 'rvol') return (b.e1h.rvol || 0) - (a.e1h.rvol || 0);
+    if(STATE.sort === 'mc') return (b.mc || 0) - (a.mc || 0);
+    // Default: Entry Triggered first, then Ready, then tighter Risk % first
+    const ba = bestSelected1hEntry(a), bb = bestSelected1hEntry(b);
+    const sa = ba ? (ba.status === 'Entry Triggered' ? 2 : (ba.status === 'Ready' ? 1 : 0)) : 0;
+    const sb = bb ? (bb.status === 'Entry Triggered' ? 2 : (bb.status === 'Ready' ? 1 : 0)) : 0;
+    if(sb !== sa) return sb - sa;
+    const ra = (ba && ba.riskPct != null) ? ba.riskPct : 999;
+    const rb = (bb && bb.riskPct != null) ? bb.riskPct : 999;
+    if(ra !== rb) return ra - rb;
+    return (b.e1h.rvol || 0) - (a.e1h.rvol || 0);
+  });
+}
+
+function card1hEntryHTML(s){
+  const e1h = s.e1h;
+  const active = bestSelected1hEntry(s);
+  const badges = [];
+  let anyWide = false;
+  for(const it of ENTRY_1H_ITEMS){
+    const st = e1h.setups[it.id];
+    if(!st || st.skipped || !st.status) continue;
+    if(st.status === 'Entry Triggered'){
+      badges.push(`<span class="badge b-valid">⚡ ${st.name} · Entry Triggered</span>`);
+    } else if(st.status === 'Ready'){
+      badges.push(`<span class="badge b-watch">◉ ${st.name} · Ready</span>`);
+    }
+    if(st.wideStop) anyWide = true;
+  }
+  if(active && active.wideStop){
+    badges.push(`<span class="badge b-red">⚠ Wide stop</span>`);
+  } else if(!active && anyWide){
+    badges.push(`<span class="badge b-red">⚠ Wide stop</span>`);
+  }
+  if(!badges.length) badges.push(`<span class="badge b-dim">No 1H Entry Match</span>`);
+
+  const statusTxt = active && active.status ? active.status : '—';
+  const statusCls = statusTxt === 'Entry Triggered' ? 'pos' : (statusTxt === 'Ready' ? '' : '');
+  const statusStyle = statusTxt === 'Ready' ? 'color:#f59e0b' : '';
+  const entryStr = (active && active.entry != null) ? fmtP(active.entry) : '—';
+  const stopStr = (active && active.stop != null) ? fmtP(active.stop) : '—';
+  const riskStr = (active && active.riskPct != null) ? active.riskPct.toFixed(2) + '%' + (active.wideStop ? ' · Wide stop' : '') : '—';
+  const riskCls = (active && active.wideStop) ? 'neg' : '';
+  const rvol1h = e1h.rvol ? e1h.rvol.toFixed(2) + 'x' : '—';
+  const reason = active ? active.keyReason : 'No 1hr Entry Setup on current completed hourly bars.';
+
+  return `
+  <article class="card split-card ${active && active.status==='Entry Triggered' ? 'v-valid' : (active && active.status==='Ready' ? 'v-watch' : '')}">
+    <div class="card-head">
+      <div>
+        <div class="sym-row">
+          <span class="sym">${s.symbol}</span>
+          <button class="star-btn ${isStarred(s.symbol)?'starred':''}" data-star="${s.symbol}">${isStarred(s.symbol)?'★':'☆'}</button>
+          ${symTools(s.symbol)}
+        </div>
+        <div class="sub-name">${s.name} · ${e1h.n} 1H bars</div>
+      </div>
+      <div class="price-col">
+        <div class="price mono">${fmtP(e1h.lastClose)}</div>
+        <div class="chg mono ${s.chg1d>=0?'pos':'neg'}">${fmtPct(s.chg1d)}</div>
+      </div>
+    </div>
+    <div class="badges">${badges.join('')}</div>
+    <div class="card-body">
+      <div class="card-left">
+        ${miniBarHTML(s.symbol)}
+        <div class="chart-wrap" data-open1he="${s.symbol}">
+          <canvas data-sym="${s.symbol}"></canvas>
+        </div>
+      </div>
+      <div class="card-right">
+        <div>
+          <div class="card-sw-bar" data-swbar="${s.symbol}">
+            <div class="mini-seg">
+              <button type="button" data-ctab="metrics" class="${(STATE.cardTab[s.symbol]||'metrics')==='metrics'?'active':''}">1H Entry</button>
+              <button type="button" data-ctab="results" class="${STATE.cardTab[s.symbol]==='results'?'active':''}">Results</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px">
+              <div class="mini-seg" data-rmode-wrap style="display:${STATE.cardTab[s.symbol]==='results'?'inline-flex':'none'}">
+                <button type="button" data-rmode="q" class="${(STATE.cardResMode[s.symbol]||'q')==='q'?'active':''}">Qtr</button>
+                <button type="button" data-rmode="a" class="${STATE.cardResMode[s.symbol]==='a'?'active':''}">Annual</button>
+              </div>
+              <button type="button" class="note-btn ${(STATE.notes[s.symbol]&&STATE.notes[s.symbol].trim())?'has-note':''}" data-notetog="${s.symbol}" title="Add/view note">📝</button>
+            </div>
+          </div>
+          <div data-card-metrics style="display:${(STATE.cardTab[s.symbol]||'metrics')==='metrics'?'block':'none'}">
+            <div class="metrics-strip">
+              <div class="m-cell"><span class="m-lbl">Status</span><span class="m-val ${statusCls}" style="${statusStyle}">${statusTxt}</span></div>
+              <div class="m-cell"><span class="m-lbl">Entry</span><span class="m-val">${entryStr}</span></div>
+              <div class="m-cell"><span class="m-lbl">Stop</span><span class="m-val neg">${stopStr}</span></div>
+              <div class="m-cell"><span class="m-lbl">Risk %</span><span class="m-val ${riskCls}">${riskStr}</span></div>
+              <div class="m-cell"><span class="m-lbl">1H RVOL</span><span class="m-val">${rvol1h}</span></div>
+              <div class="m-cell"><span class="m-lbl">1H Bars</span><span class="m-val">${e1h.n}</span></div>
+            </div>
+          </div>
+          <div data-card-results style="display:${STATE.cardTab[s.symbol]==='results'?'block':'none'}">
+            ${cardResHTML(s, STATE.cardResMode[s.symbol] || 'q')}
+          </div>
+        </div>
+        <div class="note-wrap" data-notebox="${s.symbol}" style="display:${((STATE.notes[s.symbol]&&STATE.notes[s.symbol].trim()) || STATE.noteOpen.has(s.symbol)) ? 'flex' : 'none'};flex-direction:column">
+          <div class="note-head"><span>📝 Note</span><button type="button" class="saved-cf-del" data-noteclose="${s.symbol}" title="Hide">✕</button></div>
+          <textarea data-noteinp="${s.symbol}" placeholder="Write trade notes, levels, catalysts...">${(STATE.notes[s.symbol]||'').replace(/</g,'&lt;')}</textarea>
+        </div>
+      </div>
+    </div>
+    <div class="card-foot">
+      <span class="foot-reason">${fmtDatesInText(reason)}</span>
+      <button class="report-btn" data-open1he="${s.symbol}">1H Entry Report</button>
+    </div>
+  </article>`;
+}
+
+function bind1hEntryCardEvents(container){
+  bindCardEvents(container);
+  container.querySelectorAll('[data-open1he]').forEach(el => el.onclick = () => open1hEntryReportModal(el.dataset.open1he));
+}
+
+function renderEntry1hBar(){
+  const bar = document.getElementById('entry1hBar');
+  if(!bar) return;
+  const base = base1hEntryStocks();
+  const allCnt = STATE.entry1hStatus === 'all'
+    ? base.length
+    : base.filter(s => ENTRY_1H_ITEMS.some(it => matchSingle1hEntry(s, it.id))).length;
+
+  let html = `<button class="chip ${STATE.entry1hSel.size===0?'active':''}" data-entry1h="all">All 1H Entry <span class="cnt">${allCnt}</span></button>`;
+  for(const it of ENTRY_1H_ITEMS){
+    const cnt = base.filter(s => matchSingle1hEntry(s, it.id)).length;
+    const isAct = STATE.entry1hSel.has(it.id);
+    html += `<button class="chip ${isAct?'active':''}" data-entry1h="${it.id}">${it.label} <span class="cnt">${cnt}</span></button>`;
+  }
+  bar.innerHTML = html;
+
+  bar.querySelectorAll('[data-entry1h]').forEach(b => b.onclick = () => {
+    const id = b.dataset.entry1h;
+    if(id === 'all') STATE.entry1hSel.clear();
+    else if(STATE.entry1hSel.has(id)) STATE.entry1hSel.delete(id);
+    else STATE.entry1hSel.add(id);
+    STATE.shown1hCount = 20;
+    renderAll();
+  });
+}
+
+function renderEntry1h(appendOnly=false){
+  const feed = document.getElementById('entry1hFeed');
+  const moreBtn = document.getElementById('loadMore1hBtn');
+  const head = document.getElementById('entry1hHead');
+  if(!STATE.bars1h){
+    renderEntry1hBar();
+    if(!STATE.bars1hFailed){
+      ensure1hData(false);
+      feed.innerHTML = `<div class="empty" style="grid-column:1/-1">Loading 1-hour candle data (<code>data/eod_1h.json.gz</code>)…</div>`;
+    } else {
+      feed.innerHTML = `<div class="empty" style="grid-column:1/-1">1-hour candle data not found (<strong>data/eod_1h.json.gz</strong>). Run the <strong>Fetch NSE EOD Data</strong> workflow once, then tap Refresh.</div>`;
+    }
+    moreBtn.style.display = 'none';
+    if(head) head.innerHTML = `<span>1hr Entry Setups</span><span class="mono" style="color:var(--muted);text-transform:none;letter-spacing:0">${STATE.bars1hFailed?'No 1H feed':'Loading…'}</span>`;
+    return;
+  }
+  renderEntry1hBar();
+  const list = getFiltered1hEntryStocks();
+  const trigCnt = list.filter(s => { const b = bestSelected1hEntry(s); return b && b.status === 'Entry Triggered'; }).length;
+  const readyCnt = list.filter(s => { const b = bestSelected1hEntry(s); return b && b.status === 'Ready'; }).length;
+  if(head) head.innerHTML = `<span>1hr Entry Setups</span><span class="mono" style="color:var(--muted);text-transform:none;letter-spacing:0">${list.length} stock${list.length===1?'':'s'} · ${trigCnt} triggered · ${readyCnt} ready</span>`;
+
+  if(!list.length){
+    feed.innerHTML = `<div class="empty" style="grid-column:1/-1">No stocks match the selected 1hr Entry Setups. Try <strong>All 1H Entry</strong>, switch status to <strong>All</strong>, or pick another watchlist.</div>`;
+    moreBtn.style.display = 'none';
+    return;
+  }
+  const canAppend = appendOnly && feed.children.length > 0 && !feed.querySelector('.empty');
+  let keepPos = null;
+  if(canAppend){
+    const already = feed.children.length;
+    const anchorCard = feed.lastElementChild;
+    const anchorTop = anchorCard ? anchorCard.getBoundingClientRect().top : null;
+    const prevY = window.scrollY;
+    if(STATE.shown1hCount <= already) STATE.shown1hCount = already + 20;
+    const extra = list.slice(already, STATE.shown1hCount);
+    if(extra.length){
+      if(!observer) setupObserver();
+      const tmp = document.createElement('div');
+      tmp.innerHTML = extra.map(card1hEntryHTML).join('');
+      const added = [...tmp.children];
+      const frag = document.createDocumentFragment();
+      for(const el of added) frag.appendChild(el);
+      feed.appendChild(frag);
+      for(const el of added) bind1hEntryCardEvents(el);
+      keepPos = () => {
+        if(anchorCard && anchorTop != null){
+          const dy = anchorCard.getBoundingClientRect().top - anchorTop;
+          if(Math.abs(dy) > 1) window.scrollBy(0, dy);
+        } else if(Math.abs(window.scrollY - prevY) > 1){
+          window.scrollTo(0, prevY);
+        }
+      };
+    }
+  } else {
+    const slice = list.slice(0, STATE.shown1hCount);
+    feed.innerHTML = slice.map(card1hEntryHTML).join('');
+    bind1hEntryCardEvents(feed);
+  }
+  if(list.length > STATE.shown1hCount){
+    moreBtn.style.display = 'block';
+    moreBtn.textContent = `Load More (${list.length - STATE.shown1hCount} remaining)`;
+  } else {
+    moreBtn.style.display = 'none';
+  }
+  if(keepPos){
+    keepPos();
+    requestAnimationFrame(keepPos);
+  }
+}
+
+function buildMarkdown1hEntryReport(s){
+  const e1h = s.e1h;
+  const rows = e1h.list.filter(r => !r.skipped);
+  let md = `# 1hr Entry Setups — ${s.symbol} (${fmtDate(e1h.lastDate)} | ${fmtP(e1h.lastClose)})\n`;
+  md += `**Completed 1H Bars:** ${e1h.n} | **1H RVOL:** ${e1h.rvol ? e1h.rvol.toFixed(2)+'×' : '—'}\n\n`;
+  md += `## 1. 1hr Entry Setups Summary\n| Setup | Status | Entry | Stop | Risk % | Tag |\n|---|---|---|---|---|---|\n`;
+  for(const r of rows){
+    md += `| ${r.name} | ${r.status || 'No Match'} | ${r.entry!=null?fmtP(r.entry):'—'} | ${r.stop!=null?fmtP(r.stop):'—'} | ${r.riskPct!=null?r.riskPct.toFixed(2)+'%':'—'} | ${r.wideStop?'Wide stop':'—'} |\n`;
+  }
+  md += `\n## 2. Criteria Breakdown\n`;
+  for(const r of rows){
+    if(r.status){
+      md += `### ${r.name} — ${r.status}${r.wideStop?' (Wide stop)':''}\n| Criterion | Status | Details |\n|---|---|---|\n`;
+      for(const c of r.criteria) md += `| ${c.name} | ${c.status} | ${c.detail} |\n`;
+      md += `\n`;
+    } else {
+      md += `- **${r.name}:** ${r.keyReason}\n`;
+    }
+  }
+  return md;
+}
+
+function open1hEntryReportModal(sym){
+  const s = STATE.stocks.find(x => x.symbol === sym);
+  if(!s || !s.e1h){ openReportModal(sym); return; }
+  const e1h = s.e1h;
+  STATE.modalSym = sym;
+  document.getElementById('mSym').textContent = s.symbol + ' (1H)';
+  document.getElementById('mFlagWrap').innerHTML = flagBtnHTML(sym);
+  document.getElementById('mName').textContent = `${s.name} • Completed 1H Bar ${fmtDate(e1h.lastDate)} (${e1h.n} bars)`;
+  document.getElementById('mPrice').textContent = fmtP(e1h.lastClose);
+  const mc = document.getElementById('mChg');
+  mc.textContent = fmtPct(s.chg1d); mc.className = 'mono chg ' + (s.chg1d >= 0 ? 'pos' : 'neg');
+  const ms = document.getElementById('mStar');
+  ms.textContent = isStarred(sym) ? '★' : '☆'; ms.className = 'star-btn ' + (isStarred(sym) ? 'starred' : '');
+  ms.onclick = () => openWlModal(sym);
+
+  const rows = e1h.list.filter(r => !r.skipped);
+  const matched = rows.filter(r => r.status);
+  const missed = rows.filter(r => !r.status);
+
+  const body = document.getElementById('reportBody');
+  body.innerHTML = `
+    ${miniBarHTML(s.symbol)}
+    <div class="rep-chart-box">
+      <div id="crossHud" class="crosshair-hud">Hover/touch chart to inspect OHLC</div>
+      <canvas id="modalCanvas"></canvas>
+    </div>
+
+    <div class="sec-title"><span>1hr Entry Setups Summary</span><span class="mono" style="font-size:11px;color:var(--muted)">1H RVOL ${e1h.rvol ? e1h.rvol.toFixed(2)+'×' : '—'} · ${e1h.n} bars</span></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Setup</th><th>Status</th><th>Entry</th><th>Stop</th><th>Risk %</th><th>Notes</th></tr></thead>
+        <tbody>
+          ${rows.map(r => {
+            const vCls = r.status === 'Entry Triggered' ? 'b-valid' : (r.status === 'Ready' ? 'b-watch' : 'b-dim');
+            return `<tr>
+              <td><strong>${r.name}</strong></td>
+              <td><span class="badge ${vCls}">${r.status || 'No Match'}</span>${r.wideStop ? ' <span class="badge b-red">Wide stop</span>' : ''}</td>
+              <td class="mono">${r.entry != null ? fmtP(r.entry) : '—'}</td>
+              <td class="mono ${r.stop != null ? 'neg' : ''}">${r.stop != null ? fmtP(r.stop) : '—'}</td>
+              <td class="mono ${r.wideStop ? 'neg' : ''}">${r.riskPct != null ? r.riskPct.toFixed(2) + '%' : '—'}</td>
+              <td style="white-space:normal;min-width:190px">${fmtDatesInText(r.keyReason)}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sec-title"><span>1H Entry Criteria Breakdown</span></div>
+    ${matched.map(r => `
+      <div style="margin-bottom:10px">
+        <div style="font-weight:700;font-size:12.5px;margin-bottom:5px">${r.name} — ${r.status}${r.wideStop ? ' · <span style="color:var(--red)">Wide stop</span>' : ''}</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Criterion</th><th>Status</th><th>Details</th></tr></thead>
+            <tbody>
+              ${r.criteria.map(c => `<tr>
+                <td style="white-space:normal;min-width:140px">${c.name}</td>
+                <td class="${c.status==='Pass'?'st-pass':(c.status==='Fail'?'st-fail':'st-unclear')}">${c.status}</td>
+                <td style="white-space:normal;min-width:220px;color:var(--muted)">${fmtDatesInText(c.detail)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`).join('')}
+    ${missed.map(r => `<div class="fail-line"><strong>${r.name}:</strong> ${r.keyReason}</div>`).join('')}
+  `;
+
+  document.getElementById('copyReportBtn').onclick = () => {
+    navigator.clipboard.writeText(buildMarkdown1hEntryReport(s)).then(() => toast('1H Entry report copied'));
+  };
+  document.getElementById('reportModal').classList.add('open');
+  requestAnimationFrame(() => {
+    const cv = document.getElementById('modalCanvas');
+    const v = {...getChartView(sym), tf: (STATE.chartOverrides[sym] && STATE.chartOverrides[sym].tf) || '1H'};
+    drawChart(cv, s, v);
+    const mBar = body.querySelector('.chart-mini-bar');
+    if(mBar){
+      mBar.querySelectorAll('[data-ctf]').forEach(btn => btn.onclick = () => {
+        STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), tf: btn.dataset.ctf};
+        mBar.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b === btn));
+        if(btn.dataset.ctf === '1H') ensure1hData(false);
+        drawChart(cv, s, getChartView(sym));
+      });
+      mBar.querySelectorAll('[data-cr]').forEach(btn => btn.onclick = () => {
+        const r = +btn.dataset.cr;
+        const curTf = getChartView(sym).tf;
+        const autoTf = r >= 780 ? 'W' : (curTf === '1H' ? '1H' : 'D');
+        STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), range: r, tf: autoTf};
+        delete STATE.chartZoom[sym];
+        mBar.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', b === btn));
+        mBar.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b.dataset.ctf === autoTf));
+        drawChart(cv, s, getChartView(sym));
+      });
+    }
+    const hud = document.getElementById('crossHud');
+    cv.classList.toggle('xhair-lock', STATE.xhairLock);
+    attachChartInteraction(cv, s, hud);
+    const mFs = mBar && mBar.querySelector('[data-cfs]');
+    if(mFs) mFs.onclick = e => { e.stopPropagation(); document.getElementById('reportModal').classList.remove('open'); openFullscreenChart(sym); };
+    const mXh = mBar && mBar.querySelector('[data-cxh]');
+    if(mXh) mXh.onclick = e => {
+      e.stopPropagation();
+      STATE.xhairLock = !STATE.xhairLock;
+      document.querySelectorAll('[data-cxh]').forEach(b => b.classList.toggle('active', STATE.xhairLock));
+      document.querySelectorAll('canvas[data-sym], #modalCanvas').forEach(c => c.classList.toggle('xhair-lock', STATE.xhairLock));
+      toast(STATE.xhairLock ? 'Crosshair mode ON — drag on chart to measure' : 'Crosshair mode OFF — swipe to pan chart');
+    };
+  });
+}
+
+
 // ================= SECTORS: NSE Nifty Total Market industries (751 stocks) =================
 const SECTOR_LIST = {"Automobile and Auto Components":"APOLLOTYRE,ARE&M,ASAHIINDIA,ATHERENERG,BAJAJ-AUTO,BALKRISIND,BANCOINDIA,BELRISE,BHARATFORG,BOSCHLTD,CEATLTD,CIEINDIA,CRAFTSMAN,EICHERMOT,ENDURANCE,EXIDEIND,FIEMIND,FORCEMOT,GABRIEL,HEROMOTOCO,HYUNDAI,JAMNAAUTO,JBMA,JKTYRE,LUMAXIND,LUMAXTECH,M&M,MARUTI,MINDACORP,MOTHERSON,MRF,MSUMI,OLAELEC,OLECTRA,PRICOLLTD,RKFORGE,SANSERA,SCHAEFFLER,SEDEMAC,SHRIPISTON,SJS,SONACOMS,SUNDRMFAST,TENNIND,TIINDIA,TMPV,TVSMOTOR,UNOMINDA,ZFCVINDIA","Capital Goods":"ABB,ACE,AEQUS,AEROFLEX,AIAENG,APARINDS,APLAPOLLO,APOLLO,ASHOKLEY,ASTRAL,ASTRAMICRO,ATLANTAELE,AVALON,AXISCADES,AZAD,BALUFORGE,BDL,BEL,BEML,BHEL,BORORENEW,CARBORUNIV,CENTUM,CGPOWER,CMRGREEN,COCHINSHIP,CPPLUS,CUMMINSIND,DATAPATTNS,DIACABS,DYNAMATECH,ELECON,ELECTCAST,ELGIEQUIP,EMMVEE,ENRIN,EPL,ESCORTS,FINCABLES,FINPIPE,GALLANTT,GENUSPOWER,GPIL,GRAPHITE,GREAVESCOT,GRINDWELL,GRSE,GRWRHITECH,GVT&D,HAL,HAPPYFORGE,HBLENGINE,HEGAM,HONAUT,INOXINDIA,INOXWIND,JAYNECOIND,JINDALSAW,JWL,JYOTICNC,KAYNES,KEI,KIRLOSBROS,KIRLOSENG,KIRLPNU,KRN,KSB,LLOYDSENGG,MAZDOCK,MIDHANI,MTARTECH,OMNI,OSWALPUMPS,PARAS,POLYCAB,POWERICA,POWERINDIA,PRAJIND,PRECWIRE,PREMIERENE,PTCIL,QPOWER,RATNAMANI,RHIM,RRKABEL,SCHNEIDER,SHAKTIPUMP,SHILCTECH,SHYAMMETL,SIEMENS,SIGMAADV,SKIPPER,SMLMAH,SUBROS,SUNFLAG,SUPREMEIND,SURYAROSNI,SUZLON,SYRMA,TARIL,TDPOWERSYS,TEGA,TEXRAIL,THERMAX,TIMETECHNO,TIMKEN,TITAGARH,TMCV,TRANSRAILL,TRITURBINE,UNIMECH,USHAMART,UTLSOLAR,VESUVIUS,VIKRAMSOLR,VOLTAMP,WAAREEENER,WAAREERTL,WEBELSOLAR,WELCORP,ZENTEC","Chemicals":"AARTIIND,ACI,AETHER,ALKYLAMINE,ANURAS,ATUL,BALAMINES,CHAMBLFERT,CLEAN,COROMANDEL,DEEPAKFERT,DEEPAKNTR,ELLEN,FACT,FLUOROCHEM,GNFC,GSFC,GUJALKALI,HSCL,JUBLINGREA,LINDEINDIA,LXCHEM,MBAPL,NAVINFLUOR,NEOGEN,NFL,PARADEEP,PCBL,PIDILITIND,PIIND,PRIVISCL,RAIN,RALLIS,RCF,SHARDACROP,SOLARINDS,SPLPETRO,SRF,SUDARSCHEM,SUDEEPPHRM,SUMICHEM,SWANCORP,TATACHEM,UPL","Construction":"AFCONS,ASHOKA,CEIGALL,CEMPRO,DBL,DUMMYINXGN,ENGINERSIN,HCC,HGINFRA,IRB,IRCON,KEC,KNRCON,KPIL,LT,NBCC,NCC,PNCINFRA,POWERMECH,RITES,RVNL,SWSOLAR,TECHNOE,WELENT","Construction Materials":"ACC,AMBUJACEM,BIRLACORPN,DALBHARAT,GRASIM,INDIACEM,JKCEMENT,JSWCEMENT,NUVOCO,RAMCOCEM,SHREECEM,ULTRACEMCO","Consumer Durables":"AMBER,ASIANPAINT,BATAINDIA,BERGEPAINT,BLUESTARCO,BLUESTONE,CAMPUS,CELLO,CERA,CROMPTON,DIXON,GOLDIAM,HAVELLS,IFBIND,INDIGOPNTS,KAJARIACER,KALYANKJIL,KANSAINER,LGEINDIA,PCJEWELLER,PGEL,PNGJL,RELAXO,RESPONIND,SAFARI,SENCO,SFL,SHAILY,SKYGOLD,STYLAMIND,THANGAMAYL,TIMEX,TITAN,TTKPRESTIG,VAIBHAVGBL,VGUARD,VIPIND,VOLTAS,WAKEFIT,WHIRLPOOL","Consumer Services":"ABFRL,ABLBL,ARVINDFASN,AVL,BLS,CARTRADE,CHALET,DEVYANI,DMART,EIHOTEL,EMIL,ENTERO,ETERNAL,FIRSTCRY,INDHOTEL,INDIAMART,IRCTC,ITCHOTELS,IXIGO,JSLL,JUBLFOOD,JUSTDIAL,LEMONTREE,LENSKART,MANYAVAR,MEDPLUS,MEESHO,NAUKRI,NYKAA,PWL,RBA,SAMHI,SAPPHIRE,SWIGGY,TBOTEK,THELEELA,THOMASCOOK,TRENT,URBANCO,V2RETAIL,VMART,VMM,WESTLIFE","Diversified":"GODREJIND","Fast Moving Consumer Goods":"ABDL,AVANTIFEED,AWL,BAJAJCON,BALRAMCHIN,BECTORFOOD,BRITANNIA,CCL,COLPAL,CUPID,DABUR,DOMS,EIDPARRY,EMAMILTD,GAEL,GILLETTE,GODFRYPHLP,GODREJAGRO,GODREJCP,GOKULAGRO,HERITGFOOD,HINDUNILVR,HONASA,INDIAGLYCO,ITC,JYOTHYLAB,KRBL,KSCL,KWIL,LTFOODS,MANORAMA,MARICO,NESTLEIND,PATANJALI,PICCADIL,RADICO,RENUKA,TATACONSUM,TI,UBL,UNITDSPR,VBL,ZYDUSWELL","Financial Services":"360ONE,AADHARHFC,AAVAS,ABCAPITAL,ABSLAMC,AIIL,ANANDRATHI,ANGELONE,APTUS,AUBANK,AXISBANK,BAJAJFINSV,BAJAJHFL,BAJAJHLDNG,BAJFINANCE,BANDHANBNK,BANKBARODA,BANKINDIA,BSE,CAMS,CANBK,CANFINHOME,CANHLIFE,CDSL,CENTRALBK,CGCL,CHOICEIN,CHOLAFIN,CHOLAHLDNG,CRAMC,CREDITACC,CRISIL,CSBBANK,CUB,DCBBANK,EDELWEISS,EQUITASBNK,FEDERALBNK,FEDFINA,FIVESTAR,GICRE,GROWW,HDBFS,HDFCAMC,HDFCBANK,HDFCLIFE,HOMEFIRST,HUDCO,ICICIAMC,ICICIBANK,ICICIGI,ICICILIFE,IDBI,IDFCFIRSTB,IEX,IFCI,IIFL,IIFLCAPS,INDIANB,INDUSINDBK,IOB,IREDA,IRFC,J&KBANK,JIOFIN,JMFINANCIL,JSFB,KARURVYSYA,KFINTECH,KISSHT,KOTAKBANK,KTKBANK,LICHSGFIN,LICI,LTF,M&MFIN,MAHABANK,MANAPPURAM,MCX,MFSL,MOTILALOFS,MUTHOOTFIN,NAM-INDIA,NIACL,NIVABUPA,NORTHARC,NUVAMA,PAISALO,PAYTM,PFC,PINELABS,PIRAMALFIN,PNB,PNBHOUSING,POLICYBZR,POONAWALLA,RBLBANK,RECLTD,RELIGARE,SAMMAANCAP,SBFC,SBICARD,SBILIFE,SBIN,SHAREINDIA,SHRIRAMFIN,SOUTHBANK,STARHEALTH,SUNDARMFIN,TATACAP,TATAINVEST,TMB,UCOBANK,UJJIVANSFB,UNIONBANK,UTIAMC,YESBANK","Forest Materials":"JKPAPER","Healthcare":"AARTIPHARM,ABBOTINDIA,ACUTAAS,ADVENZYMES,AJANTPHARM,AKUMS,ALKEM,ANTHEM,APOLLOHOSP,ASTERDM,AUROPHARMA,BIOCON,BLUEJET,CAPLIPOINT,CIPLA,COHANCE,CONCORDBIO,DIVISLAB,DRREDDY,EMCURE,ERIS,FORTIS,GLAND,GLAXO,GLENMARK,GRANULES,HCG,INDGN,IPCALAB,JUBLPHARMA,KIMS,LALPATHLAB,LAURUSLABS,LUPIN,MANKIND,MARKSANS,MAXHEALTH,MEDANTA,METROPOLIS,NATCOPHARM,NEPHROPLUS,NEULANDLAB,NH,ONESOURCE,PARKHOSPS,PFIZER,PGHL,POLYMED,PPLPHARMA,RAINBOW,RUBICON,SAILIFE,SENORES,SHILPAMED,SPARC,STAR,SUNPHARMA,SUPRIYA,SUVEN,SYNGENE,THYROCARE,TORNTPHARM,VIJAYA,VIYASH,WOCKPHARMA,YATHARTH,ZYDUSLIFE","Information Technology":"AFFLE,AMAGI,AURIONPRO,BBOX,BSOFT,CAPILLARY,COFORGE,CYIENT,DATAMATICS,E2E,EBGNG,FRACTAL,HAPPSTMNDS,HCLTECH,HEXT,IKS,INFY,INTELLECT,KPITTECH,LATENTVIEW,LTM,LTTS,MAPMYINDIA,MASTEK,MPHASIS,NETWEB,NEWGEN,OFSS,PERSISTENT,RATEGAIN,SAGILITY,SONATSOFTW,TANLA,TATAELXSI,TATATECH,TCS,TECHM,WIPRO,ZAGGLE,ZENSARTECH","Media Entertainment & Publication":"NAZARA,NETWORK18,PFOCUS,PVRINOX,SAREGAMA,SUNTV,TIPSMUSIC,ZEEL","Metals & Mining":"ADANIENT,ASHAPURMIN,GMDCLTD,GRAVITA,HINDALCO,HINDCOPPER,HINDZINC,IMFA,JAIBALAJI,JAINREC,JINDALSTEL,JSL,JSWSTEEL,LLOYDSENT,LLOYDSME,MOIL,NATIONALUM,NMDC,NSLNISP,SAIL,SANDUMA,SARDAEN,SGMART,TATASTEEL,VAML,VEDL,VISL","Oil Gas & Consumable Fuels":"AEGISLOG,AEGISVOPAK,ATGL,BHARATCOAL,BPCL,CASTROLIND,CHENNPETRO,COALINDIA,GAIL,HINDPETRO,IGL,IOC,MGL,MRPL,OIL,ONGC,PETRONET,RELIANCE,VOGL","Power":"ACMESOLAR,ADANIENSOL,ADANIGREEN,ADANIPOWER,CESC,CLEANMAX,GMRP&UI,JPPOWER,JSWENERGY,KPIGREEN,NAVA,NHPC,NLCINDIA,NTPC,NTPCGREEN,POWERGRID,PTC,RPOWER,RTNPOWER,SJVN,TATAPOWER,TORNTPOWER,VEDPOWER","Realty":"ABREL,ANANTRAJ,BAGMANE,BIRET,BRIGADE,DBREALTY,DLF,EMBASSY,EMBDL,GODREJPROP,LODHA,LOTUSDEV,OBEROIRLTY,PHOENIXLTD,PRESTIGE,PURVA,SIGNATURE,SOBHA,SUNTECK,TARC","Services":"ADANIPORTS,BLACKBUCK,CMPDI,CMSINFO,CONCOR,DELHIVERY,ECLERX,FSL,GESHIP,GMRAIRPORT,GPPL,IGIL,INDIGO,JSWINFRA,KMEW,MMTC,MSTCLTD,QUESS,REDINGTON,SCI,SHADOWFAX,SHREEJISPG,TVSSCS,WEWORK","Telecommunication":"BHARTIARTL,BHARTIHEXA,HFCL,IDEA,INDUSTOWER,ITI,RAILTEL,ROUTE,STLTECH,TATACOMM,TEJASNET,TTML","Textiles":"ARVIND,GOKEX,ICIL,KITEX,KPRMILL,PAGEIND,PDSL,PGIL,RAYMONDLSL,TRIDENT,VTL,WELSPUNLIV","Utilities":"EIEL,IONEXCHANG,REFEX,WABAG"};
 const SECTOR_MAP = {};
@@ -3523,11 +4464,13 @@ function apply1hPayload(raw){
   if(!raw || !raw.bars || typeof raw.bars !== 'object') return false;
   STATE.bars1h = raw.bars;
   STATE.bars1hSig = raw.updatedAt || raw.tradingDate || String(Date.now());
+  STATE.bars1hUpdatedAt = raw.updatedAt || '';
   STATE.bars1hFailed = false;
   for(const s of STATE.stocks){ if(s._tfCache) delete s._tfCache['1H']; }
   if(STATE.secIndexMap){
     STATE.secIndexMap.forEach(s => { if(s._tfCache) delete s._tfCache['1H']; delete s._bars1h; });
   }
+  evaluateAll1hEntrySetups();
   return true;
 }
 
@@ -3543,7 +4486,8 @@ async function ensure1hData(force=false){
         const cached = await idbGet('live_1h_payload');
         if(cached && apply1hPayload(cached)){
           STATE.bars1hLoading = false;
-          redrawVisibleCharts();
+          if(STATE.tab === 'entry1h'){ renderEntry1h(); updateSelectAllChip(); }
+          else redrawVisibleCharts();
         }
       }
       const res = await netP;
@@ -3563,7 +4507,8 @@ async function ensure1hData(force=false){
     } finally {
       STATE.bars1hLoading = false;
       STATE._p1h = null;
-      redrawVisibleCharts();
+      if(STATE.tab === 'entry1h'){ renderEntry1h(); updateSelectAllChip(); }
+      else redrawVisibleCharts();
     }
   })();
   return await STATE._p1h;
@@ -3647,6 +4592,7 @@ async function ingestData(raw){
   applyIndustry(STATE.stocks);
   applyShareholding(STATE.stocks);
   applyResults(STATE.stocks);
+  if(STATE.bars1h) evaluateAll1hEntrySetups();
   computeSectors();
   computeCfAvail();
   computeAlerts();
@@ -3697,7 +4643,7 @@ async function initData(forceNetwork=false){
     }
     STATE.sig = sig;
     await ingestData(fresh);
-    if(forceNetwork && (STATE.tf === '1H' || STATE.bars1h)) ensure1hData(true);
+    if(forceNetwork && (STATE.tf === '1H' || STATE.tab === 'entry1h' || STATE.bars1h)) ensure1hData(true);
     if(forceNetwork) toast('Synced latest NSE EOD data');
     setTimeout(()=> idbSet('live_payload', fresh), 800);     // cache after the UI is ready
   }catch(e){
@@ -4152,7 +5098,7 @@ function renderPatPanel(){
   const isRet = STATE.tab === 'returns';
   const anchor = document.getElementById(isRet ? 'retSubBar' : 'subBar');
   if(anchor && el.previousElementSibling !== anchor) anchor.after(el);
-  if(STATE.tab === 'sectors' || STATE.tab === 'results'){ el.style.display = 'none'; return; }
+  if(STATE.tab === 'sectors' || STATE.tab === 'results' || STATE.tab === 'entry1h'){ el.style.display = 'none'; return; }
   el.style.display = STATE.patOpen ? 'block' : 'none';
   if(!STATE.patOpen) return;
 
@@ -4586,6 +5532,7 @@ function currentViewStocks(){
     return out;
   }
   if(STATE.tab === 'results') return getFilteredResultsStocks();
+  if(STATE.tab === 'entry1h') return getFiltered1hEntryStocks();
   return getFilteredStocks(STATE.tab === 'returns');
 }
 function markedStocks(){ return STATE.stocks.filter(s => STATE.marked.has(s.symbol)); }
@@ -4662,7 +5609,7 @@ function drawChart(canvas, stock, opts={}){
       return;
     }
     if(!tc || tc.sig !== STATE.bars1hSig){
-      const raw1h = get1hBarsForStock(stock);
+      const raw1h = getCompleted1hBars(get1hBarsForStock(stock), STATE.bars1hUpdatedAt);
       if(!raw1h || !raw1h.length){
         ctx.fillStyle = '#0b111e';
         ctx.fillRect(0,0,W,H);
@@ -4740,10 +5687,11 @@ function drawChart(canvas, stock, opts={}){
     if(vis[i][2] > maxP) maxP = vis[i][2];
     if(vis[i][5] > maxV) maxV = vis[i][5];
   }
-  const activeSetup = bestSelectedSetup(stock);
+  const activeSetup = STATE.tab === 'entry1h' ? bestSelected1hEntry(stock) : bestSelectedSetup(stock);
   if(STATE.showLvl && activeSetup && activeSetup.pivot && pan <= 0){
     if(activeSetup.pivot > maxP) maxP = activeSetup.pivot * 1.02;
     if(activeSetup.pivot < minP) minP = activeSetup.pivot * 0.98;
+    if(STATE.tab === 'entry1h' && activeSetup.stop != null && activeSetup.stop < minP) minP = activeSetup.stop * 0.99;
   }
   const pSpan = Math.max(0.01, maxP - minP);
   minP -= pSpan * 0.06; maxP += pSpan * 0.06;
@@ -4894,6 +5842,22 @@ function drawChart(canvas, stock, opts={}){
       ctx.fillStyle = '#0b0f17';
       ctx.font = 'bold 9.5px ui-monospace,monospace';
       ctx.fillText(activeSetup.pivot.toFixed(activeSetup.pivot>1000?0:1), W-padR+4, py+3);
+    }
+  }
+  if(STATE.showLvl && STATE.tab === 'entry1h' && activeSetup && activeSetup.stop != null){
+    const sy = yOf(activeSetup.stop);
+    if(sy >= padT && sy <= padT + plotH){
+      ctx.save();
+      ctx.setLineDash([3,3]);
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(padL, sy); ctx.lineTo(W-padR, sy); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(W-padR+1, sy-7, padR-2, 14);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 9.5px ui-monospace,monospace';
+      ctx.fillText(activeSetup.stop.toFixed(activeSetup.stop>1000?0:1), W-padR+4, sy+3);
     }
   }
 
@@ -5269,6 +6233,7 @@ function hasAnyActiveFilter(){
     || STATE.setupSel.size > 0 || STATE.retSetupSel.size > 0
     || STATE.swingSub.patterns !== 'any' || STATE.swingSub.returns !== 'any'
     || STATE.emacSub.patterns !== 'any' || STATE.emacSub.returns !== 'any'
+    || STATE.entry1hSel.size > 0
     || activeResFilterCount() > 0;
 }
 
@@ -5280,6 +6245,8 @@ function clearAllFiltersAndSetups(){
   STATE.patSel.clear();
   STATE.setupSel.clear();
   STATE.retSetupSel.clear();
+  STATE.entry1hSel.clear();
+  STATE.shown1hCount = 20;
   STATE.swingSub = {patterns:'any', returns:'any'};
   STATE.emacSub = {patterns:'any', returns:'any'};
   STATE.resF = {datePreset:'all', dateFrom:'', dateTo:'', mcMin:'', promMin:'', fiiMin:'', diiMin:'', sChgMin:'', npChgMin:'', epsChgMin:'', chgBasis:'qoq'};
@@ -5646,6 +6613,11 @@ function getActiveFilterChips(){
       chips.push({kind:'pat', key:pid, label:pm ? pm.label : pid, cls:'af-pat'});
     }
   }
+  // 4b. 1hr Entry Setups
+  for(const sid of STATE.entry1hSel){
+    const it = ENTRY_1H_MAP[sid];
+    chips.push({kind:'entry1h', key:sid, label:it ? it.label : sid, cls:'af-setup'});
+  }
   // 5. Result Filters
   const rf = STATE.resF;
   if(rf.datePreset !== 'all'){
@@ -5684,6 +6656,9 @@ function removeActiveFilterChip(kind, key){
     STATE.patSel.clear();
   } else if(kind === 'pat'){
     STATE.patSel.delete(key);
+  } else if(kind === 'entry1h'){
+    STATE.entry1hSel.delete(key);
+    STATE.shown1hCount = 20;
   } else if(kind === 'resF'){
     if(key === 'datePreset'){ STATE.resF.datePreset = 'all'; STATE.resF.dateFrom = ''; STATE.resF.dateTo = ''; }
     else { STATE.resF[key] = ''; }
@@ -5865,15 +6840,16 @@ function renderSetupBar(){
 
 function renderLegend(){
   const el = document.getElementById('emaLegend');
+  const effTf = STATE.tab === 'entry1h' ? '1H' : STATE.tf;
   const dot = (c, t) => `<span class="leg-item"><i class="leg-dot" style="background:${c}"></i>${t}</span>`;
   const ebtn = (k, c, t) => `<button type="button" class="leg-btn ${STATE.emaVis[k]?'':'off'}" data-etog="${k}" title="Click to show/hide ${t}"><i class="leg-dot" style="background:${c}"></i>${t}</button>`;
-  const pDot = (STATE.tf === 'D' && STATE.showDot) ? `<span class="leg-item"><i style="width:7px;height:7px;border-radius:50%;background:#c084fc;border:1px solid #fff;display:inline-block"></i>Vol&gt;5L &amp; +5%</span>` : '';
+  const pDot = (effTf === 'D' && STATE.showDot) ? `<span class="leg-item"><i style="width:7px;height:7px;border-radius:50%;background:#c084fc;border:1px solid #fff;display:inline-block"></i>Vol&gt;5L &amp; +5%</span>` : '';
   const hv = pDot + (STATE.showVol ? dot(HV_COL.HVQ,'HVQ') + dot(HV_COL.HVY,'HVY') + dot(HV_COL.HVE,'HVE') : '');
-  if(!STATE.showEma || STATE.tf === 'M'){
-    el.innerHTML = `<span>${STATE.tf === 'M' ? 'Monthly Chart \u2014 No EMAs' : 'EMAs Hidden'}</span>` + hv;
+  if(!STATE.showEma || effTf === 'M'){
+    el.innerHTML = `<span>${effTf === 'M' ? 'Monthly Chart \u2014 No EMAs' : 'EMAs Hidden'}</span>` + hv;
     return;
   }
-  if(STATE.tf === 'D' || STATE.tf === '1H'){
+  if(effTf === 'D' || effTf === '1H'){
     el.innerHTML = ebtn('e10',EMA_COL.e10,'10 EMA') + ebtn('e20',EMA_COL.e20,'20 EMA') + ebtn('e50',EMA_COL.e50,'50 EMA') + ebtn('e200',EMA_COL.e200,'200 EMA') + dot('#f59e0b','Pivot') + hv;
   } else {
     el.innerHTML = ebtn('w10',EMA_COL.e50,'10W EMA') + ebtn('w40',EMA_COL.e200,'40W EMA') + dot('#f59e0b','Pivot') + hv;
@@ -6229,9 +7205,13 @@ function renderAll(){
   const hideMainTb = (isSec && !isSecChart) || STATE.tab === 'results';
   document.querySelector('.toolbar').style.display = hideMainTb ? 'none' : '';
   document.getElementById('emaLegend').style.display = hideMainTb ? 'none' : '';
-  document.getElementById('verdictSeg').style.display = isSec ? 'none' : '';
+  const isE1h = STATE.tab === 'entry1h';
+  document.getElementById('verdictSeg').style.display = (isSec || isE1h) ? 'none' : '';
+  document.getElementById('entry1hSeg').style.display = isE1h ? '' : 'none';
   document.getElementById('sortSel').style.display = isSec ? 'none' : '';
+  document.querySelectorAll('#tfSeg button').forEach(x => x.classList.toggle('active', x.dataset.tf === (isE1h ? '1H' : STATE.tf)));
   if(STATE.tab === 'patterns') renderPatterns();
+  else if(isE1h) renderEntry1h();
   else if(STATE.tab === 'sectors') renderSectors();
   else if(STATE.tab === 'results') renderResultsTab();
   else { renderReturnsRules(); renderReturns(); }
@@ -7273,14 +8253,21 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = ()=>{
   t.classList.add('active');
   STATE.tab = t.dataset.tab;
   document.getElementById('patternsSec').style.display = STATE.tab==='patterns'?'block':'none';
+  document.getElementById('entry1hSec').style.display = STATE.tab==='entry1h'?'block':'none';
   document.getElementById('returnsSec').style.display = STATE.tab==='returns'?'block':'none';
   document.getElementById('sectorsSec').style.display = STATE.tab==='sectors'?'block':'none';
   document.getElementById('resultsSec').style.display = STATE.tab==='results'?'block':'none';
+  if(STATE.tab === 'entry1h') ensure1hData(false);
   renderAll();
 });
-document.getElementById('searchInput').oninput = e => { STATE.search = e.target.value.trim(); STATE.shownCount = 20; renderAll(); };
+document.getElementById('searchInput').oninput = e => { STATE.search = e.target.value.trim(); STATE.shownCount = 20; STATE.shown1hCount = 20; renderAll(); };
 document.getElementById('refreshBtn').onclick = ()=> initData(true);
 document.getElementById('loadMoreBtn').onclick = function(){ this.blur(); STATE.shownCount += 20; renderPatterns(true); };
+document.getElementById('loadMore1hBtn').onclick = function(){ this.blur(); STATE.shown1hCount += 20; renderEntry1h(true); };
+document.querySelectorAll('#entry1hSeg button').forEach(b => b.onclick = ()=>{
+  document.querySelectorAll('#entry1hSeg button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); STATE.entry1hStatus = b.dataset.e1h; STATE.shown1hCount = 20; renderAll();
+});
 
 document.querySelectorAll('#verdictSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#verdictSeg button').forEach(x=>x.classList.remove('active'));
