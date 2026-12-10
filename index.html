@@ -167,6 +167,15 @@ button{cursor:pointer;border:none;background:none}
 .wle-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .wle-toolbar input{flex:1;min-width:120px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:12px;outline:none}
 .wle-toolbar input:focus{border-color:var(--accent)}
+.wle-bulk-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:7px 9px;margin-bottom:8px;border-radius:9px;background:rgba(139,92,246,.10);border:1px solid rgba(167,139,250,.32)}
+.wle-sel-all{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;user-select:none}
+.wle-bulk-acts{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.wle-bulk-acts button{padding:4px 8px;font-size:11px}
+.wle-bulk-acts button:disabled{opacity:.38;cursor:not-allowed}
+.chip-selall{border-color:rgba(167,139,250,.45);color:#ddd6fe;background:rgba(139,92,246,.12)}
+.chip-selall.active{background:linear-gradient(135deg,rgba(16,185,129,.26),rgba(34,211,238,.18));border-color:#10b981;color:#a7f3d0}
+.chip-delwl{border-color:rgba(244,63,94,.5);color:#fda4af;background:rgba(244,63,94,.14)}
+.chip-delwl:hover{background:rgba(244,63,94,.26);color:#fff}
 .dd-mini.add-btn{color:#34ff9a;border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.12)}
 .dd-mini.add-btn:hover{background:rgba(16,185,129,.28);border-color:#10b981;color:#fff}
 .dd-mini.edit-btn{color:#7dd3fc;border-color:rgba(56,189,248,.4);background:rgba(56,189,248,.10)}
@@ -764,6 +773,10 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
         <button class="btn-sm primary" id="exCopyMarked">Copy marked</button>
         <button class="btn-sm" id="exCsvAll">Export all (CSV)</button>
         <button class="btn-sm" id="exCsvMarked">Export marked (CSV)</button>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <select id="exWlTarget" class="sel" style="flex:1;min-width:0"></select>
+        <button class="btn-sm" id="exAddToWl" style="white-space:nowrap">+ Add Marked to WL</button>
       </div>
       <button class="btn-sm" id="exClear" style="width:100%">Clear all marks</button>
     </div>
@@ -4517,12 +4530,47 @@ function toggleMark(e, el){
   const sym = el.dataset.sym;
   if(el.checked) STATE.marked.add(sym); else STATE.marked.delete(sym);
   saveMarked();
-  document.querySelectorAll('.mark-cb').forEach(c => { if(c.dataset.sym === sym) c.checked = el.checked; });
+  document.querySelectorAll('.mark-cb[data-sym]').forEach(c => { if(c.dataset.sym === sym) c.checked = el.checked; });
   updateExportChip();
+}
+function toggleSelectAllView(){
+  const list = currentViewStocks();
+  if(!list.length){ toast('No symbols in current view'); return; }
+  const allSel = list.every(s => STATE.marked.has(s.symbol));
+  if(allSel){
+    for(const s of list) STATE.marked.delete(s.symbol);
+    toast(`Unselected ${list.length} symbol${list.length>1?'s':''}`);
+  } else {
+    for(const s of list) STATE.marked.add(s.symbol);
+    toast(`Selected all ${list.length} symbol${list.length>1?'s':''}`);
+  }
+  saveMarked();
+  document.querySelectorAll('.mark-cb[data-sym]').forEach(c => {
+    c.checked = STATE.marked.has(c.dataset.sym);
+  });
+  updateExportChip();
+}
+function updateSelectAllChip(){
+  const btn = document.getElementById('selectAllBtn');
+  if(btn){
+    const list = currentViewStocks();
+    const allSel = list.length > 0 && list.every(s => STATE.marked.has(s.symbol));
+    btn.classList.toggle('active', allSel);
+    btn.innerHTML = (allSel ? '✓ Unselect All' : '☑ Select All') + ` <span class="cnt">${list.length}</span>`;
+  }
+  const delBtn = document.getElementById('delMarkedWlBtn');
+  if(delBtn){
+    const wl = (STATE.activeWl !== 'all' && STATE.activeWl !== 'all_wl')
+      ? STATE.watchlists.find(w => w.id === STATE.activeWl) : null;
+    const cnt = wl ? wl.symbols.filter(sym => STATE.marked.has(sym)).length : 0;
+    delBtn.style.display = (wl && cnt > 0) ? 'inline-flex' : 'none';
+    delBtn.innerHTML = `🗑 Del from WL <span class="cnt">${cnt}</span>`;
+  }
 }
 function updateExportChip(){
   const el = document.getElementById('exportBtn');
   if(el) el.innerHTML = '\u2b07 Export' + (STATE.marked.size ? ` <span class="cnt">${STATE.marked.size}</span>` : '');
+  updateSelectAllChip();
 }
 function currentViewStocks(){
   if(STATE.tab === 'sectors'){
@@ -4561,6 +4609,13 @@ function downloadText(name, text){
 }
 function openExportModal(){
   document.getElementById('exFmt').value = STATE.exFmt;
+  const wlSel = document.getElementById('exWlTarget');
+  if(wlSel){
+    const prev = wlSel.value;
+    wlSel.innerHTML = STATE.watchlists.map(w => `<option value="${w.id}">${w.name} (${w.symbols.length})</option>`).join('');
+    if(prev && STATE.watchlists.some(w => w.id === prev)) wlSel.value = prev;
+    else if(STATE.activeWl !== 'all' && STATE.activeWl !== 'all_wl' && STATE.watchlists.some(w => w.id === STATE.activeWl)) wlSel.value = STATE.activeWl;
+  }
   refreshExportInfo();
   document.getElementById('exportModal').classList.add('open');
 }
@@ -4886,26 +4941,67 @@ function drawChart(canvas, stock, opts={}){
   }
 
   // Smooth Horizontal + Vertical Crosshair Overlay (when active)
-  if(opts.cross && opts.cross.y >= padT && opts.cross.y <= padT + plotH){
+  if(opts.cross && opts.cross.y >= padT && opts.cross.y <= H - padB){
     const cx = Math.max(padL, Math.min(W - padR, opts.cross.x));
-    const cy = opts.cross.y;
+    const cy = Math.max(padT, Math.min(padT + plotH, opts.cross.y));
+    const hIdx = Math.max(0, Math.min(vis.length - 1, Math.floor((cx - padL) / stepW)));
+    const hBar = vis[hIdx];
+    const snapX = Math.round(xOf(hIdx)) + 0.5;
     const cp = pOfY(cy);
     ctx.save();
     ctx.setLineDash([4,3]);
-    ctx.strokeStyle = 'rgba(226,232,240,.72)';
+    if(opts.cross.y <= padT + plotH){
+      ctx.strokeStyle = 'rgba(226,232,240,.72)';
+      ctx.lineWidth = 1;
+      // Horizontal line across full plot
+      ctx.beginPath(); ctx.moveTo(padL, cy + 0.5); ctx.lineTo(W - padR, cy + 0.5); ctx.stroke();
+    }
+    // Vertical line snapped to hovered candle
+    ctx.strokeStyle = 'rgba(148,163,184,.52)';
     ctx.lineWidth = 1;
-    // Horizontal line across full plot
-    ctx.beginPath(); ctx.moveTo(padL, cy + 0.5); ctx.lineTo(W - padR, cy + 0.5); ctx.stroke();
-    // Vertical line
-    ctx.strokeStyle = 'rgba(148,163,184,.42)';
-    ctx.beginPath(); ctx.moveTo(cx + 0.5, padT); ctx.lineTo(cx + 0.5, H - padB); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(snapX, padT); ctx.lineTo(snapX, H - padB); ctx.stroke();
     ctx.restore();
+
     // Live price badge on right axis
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(W - padR + 1, cy - 8, padR - 2, 16);
-    ctx.fillStyle = '#070b14';
-    ctx.font = 'bold 10px ui-monospace,monospace';
-    ctx.fillText(cp.toFixed(cp>1000?0:1), W - padR + 4, cy + 3.5);
+    if(opts.cross.y <= padT + plotH){
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(W - padR + 1, cy - 8, padR - 2, 16);
+      ctx.fillStyle = '#070b14';
+      ctx.font = 'bold 10px ui-monospace,monospace';
+      ctx.fillText(cp.toFixed(cp>1000?0:1), W - padR + 4, cy + 3.5);
+    }
+
+    // Bottom axis: show ONLY active candle's date while moving crosshair
+    if(hBar){
+      ctx.fillStyle = '#0b111e';
+      ctx.fillRect(padL, H - padB + 1, plotW, padB - 1);
+      const dtTxt = fmtDate(hBar[0]);
+      ctx.font = 'bold 9.5px ui-monospace,monospace';
+      const dtw = ctx.measureText(dtTxt).width + 10;
+      const dbx = Math.max(padL, Math.min(W - padR - dtw, snapX - dtw / 2));
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(dbx, H - padB + 1, dtw, padB - 2);
+      ctx.fillStyle = '#070b14';
+      ctx.fillText(dtTxt, dbx + 5, H - 4);
+
+      // Top-left compact OHLC readout on cards (no vol, no date)
+      if(!opts.hasExternalHud){
+        const ohlcTxt = `O:${hBar[1]}  H:${hBar[2]}  L:${hBar[3]}  C:${hBar[4]}`;
+        ctx.save();
+        ctx.font = 'bold 10px ui-monospace,monospace';
+        const tw = ctx.measureText(ohlcTxt).width + 12;
+        ctx.fillStyle = 'rgba(11,15,23,.86)';
+        ctx.strokeStyle = 'rgba(56,189,248,.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if(ctx.roundRect) ctx.roundRect(padL + 2, padT + 2, tw, 17, 5); else ctx.rect(padL + 2, padT + 2, tw, 17);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(ohlcTxt, padL + 8, padT + 13.5);
+        ctx.restore();
+      }
+    }
   }
 
   // Store metadata for panning & crosshair
@@ -4936,11 +5032,16 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
   let moved = false, rafId = 0, pendingCross = null;
 
   const getSym = () => cv._stock.symbol;
+  const clearHud = () => {
+    if(!cv._hud) return;
+    if(cv._isFs){ cv._hud.textContent = ''; cv._hud.classList.remove('show'); }
+    else { cv._hud.textContent = 'Hover/touch chart to inspect OHLC'; }
+  };
   const redraw = (cross) => {
     const s = cv._stock;
     const v = getChartView(s.symbol);
     const curPan = STATE.chartPan[s.symbol] != null ? STATE.chartPan[s.symbol] : -3;
-    drawChart(cv, s, {tf:v.tf, range:v.range, pan: curPan, cross});
+    drawChart(cv, s, {tf:v.tf, range:v.range, pan: curPan, cross, hasExternalHud: !!cv._hud});
   };
   const applyZoom = (factor) => {
     const s = cv._stock;
@@ -4950,6 +5051,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     STATE.chartZoom[s.symbol] = next;
     cv._pinnedCross = null;
     redraw(null);
+    clearHud();
   };
   const scheduleCross = (x, y) => {
     pendingCross = {x, y};
@@ -4960,10 +5062,11 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
           redraw(pendingCross);
           if(cv._hud && cv._meta){
             const m = cv._meta;
-            const idx = Math.max(0, Math.min(m.vis.length-1, Math.floor((pendingCross.x - m.padL)/m.stepW)));
-            const b = m.vis[idx];
-            const yp = m.pOfY(pendingCross.y);
-            if(b){ cv._hud.textContent = `${fmtDate(b[0])}  O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}  V:${b[5].toLocaleString('en-IN')}  • Line:${yp.toFixed(2)}`; if(cv._isFs) cv._hud.classList.add('show'); }
+            if(pendingCross.y >= m.padT && pendingCross.y <= m.H - 18){
+              const idx = Math.max(0, Math.min(m.vis.length-1, Math.floor((pendingCross.x - m.padL)/m.stepW)));
+              const b = m.vis[idx];
+              if(b){ cv._hud.textContent = `O:${b[1]}  H:${b[2]}  L:${b[3]}  C:${b[4]}`; if(cv._isFs) cv._hud.classList.add('show'); }
+            }
           }
         }
       });
@@ -4987,7 +5090,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(cv._pinnedCross) return;
     pendingCross = null;
     redraw(null);
-    if(cv._hud && cv._isFs) cv._hud.classList.remove('show');
+    clearHud();
   });
   cv.addEventListener('dblclick', e => {
     e.stopPropagation();
@@ -4995,7 +5098,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     delete STATE.chartZoom[getSym()];
     cv._pinnedCross = null;
     redraw(null);
-    if(cv._hud && cv._isFs) cv._hud.classList.remove('show');
+    clearHud();
   });
 
   // Mouse wheel: zoom in/out (plain wheel in fullscreen, Ctrl+wheel on cards) or horizontal pan
@@ -5028,7 +5131,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       cv._pinnedCross = null;
       pendingCross = null;
       redraw(null);
-      if(cv._hud && cv._isFs) cv._hud.classList.remove('show');
+      clearHud();
     }
   }, true);
 
@@ -5614,6 +5717,8 @@ function renderWatchlistBar(){
   for(const ac of activeChips){
     html += `<span class="af-chip ${ac.cls}">${ac.dot ? `<span class="flag-dot" style="background:${ac.dot}"></span>` : ''}${ac.label}<button type="button" class="af-x" data-rm-kind="${ac.kind}" data-rm-key="${ac.key}" title="Remove ${ac.label}">✕</button></span>`;
   }
+  html += `<button class="chip chip-selall" id="selectAllBtn" title="Select or unselect all symbols in the current filtered view"></button>`;
+  html += `<button class="chip chip-delwl" id="delMarkedWlBtn" style="display:none" title="Remove marked symbols from the active watchlist"></button>`;
   html += `<button class="chip" id="exportBtn"></button>`;
   bar.innerHTML = html;
 
@@ -5631,6 +5736,21 @@ function renderWatchlistBar(){
     e.stopPropagation();
     removeActiveFilterChip(btn.dataset.rmKind, btn.dataset.rmKey);
   });
+  document.getElementById('selectAllBtn').onclick = toggleSelectAllView;
+  document.getElementById('delMarkedWlBtn').onclick = () => {
+    const wl = STATE.watchlists.find(w => w.id === STATE.activeWl);
+    if(!wl) return;
+    const toDel = wl.symbols.filter(sym => STATE.marked.has(sym));
+    if(!toDel.length) return;
+    if(!confirm(`Remove ${toDel.length} selected symbol${toDel.length>1?'s':''} from "${wl.name}"?`)) return;
+    const delSet = new Set(toDel);
+    wl.symbols = wl.symbols.filter(sym => !delSet.has(sym));
+    for(const sym of toDel) STATE.marked.delete(sym);
+    saveWatchlists();
+    saveMarked();
+    renderAll();
+    toast(`Removed ${toDel.length} symbol${toDel.length>1?'s':''} from ${wl.name}`);
+  };
   document.getElementById('exportBtn').onclick = openExportModal;
   updateExportChip();
 }
@@ -6592,7 +6712,7 @@ function openReportModal(sym){
   body.innerHTML = `
     ${miniBarHTML(s.symbol)}
     <div class="rep-chart-box">
-      <div id="crossHud" class="crosshair-hud">Hover/touch chart to inspect OHLCV</div>
+      <div id="crossHud" class="crosshair-hud">Hover/touch chart to inspect OHLC</div>
       <canvas id="modalCanvas"></canvas>
     </div>
 
@@ -6828,13 +6948,19 @@ function renderWlModalList(){
   }
 }
 
-let _wleState = {wlId: null, mode: 'paste', filter: ''};
+let _wleState = {wlId: null, mode: 'paste', filter: '', selected: new Set()};
 function openWlEditModal(wlId, mode='paste'){
   const w = STATE.watchlists.find(x => x.id === wlId);
   if(!w) return;
-  _wleState = {wlId, mode, filter: ''};
+  _wleState = {wlId, mode, filter: '', selected: new Set()};
   renderWlEditModal();
   document.getElementById('wlEditModal').classList.add('open');
+}
+function watchlistStocksForCsv(syms){
+  return syms.map(sym => {
+    const st = (STATE.stockMap && STATE.stockMap.get(sym)) || STATE.stocks.find(x => x.symbol === sym);
+    return st || {symbol:sym, name:sym, lastClose:NaN, chg1d:NaN, ret1w:NaN, ret1m:NaN, ret3m:NaN, ret6m:NaN, ret1y:NaN, rs:null, rvol:NaN, mc:null, overallConf:0};
+  });
 }
 function renderWlEditModal(){
   const w = STATE.watchlists.find(x => x.id === _wleState.wlId);
@@ -6903,9 +7029,14 @@ function renderWlEditModal(){
       e.target.value = '';
     };
   } else {
+    if(!_wleState.selected) _wleState.selected = new Set();
+    const existSet = new Set(w.symbols);
+    for(const s of [..._wleState.selected]) if(!existSet.has(s)) _wleState.selected.delete(s);
     const q = (_wleState.filter || '').trim().toLowerCase();
     const items = w.symbols.map((sym, idx) => ({sym, idx}))
       .filter(({sym}) => !q || sym.toLowerCase().includes(q));
+    const allChecked = items.length > 0 && items.every(({sym}) => _wleState.selected.has(sym));
+    const selCnt = _wleState.selected.size;
     body.innerHTML = tabsHtml + `
       <div class="wle-toolbar">
         <input id="wleRenInp" type="text" value="${w.name.replace(/"/g,'&quot;')}" placeholder="Watchlist name">
@@ -6917,11 +7048,23 @@ function renderWlEditModal(){
         <button type="button" id="wleSortAzBtn" class="btn-sm" title="Sort symbols A–Z">A–Z</button>
         ${w.symbols.length ? `<button type="button" id="wleClearAllBtn" class="btn-sm" style="color:var(--red)" title="Remove all symbols from this watchlist">Clear All</button>` : ''}
       </div>
+      ${w.symbols.length ? `<div class="wle-bulk-bar">
+        <label class="wle-sel-all">
+          <input type="checkbox" id="wleSelAllCb" class="mark-cb" ${allChecked?'checked':''}>
+          <span>Select All (${items.length})</span>
+        </label>
+        <div class="wle-bulk-acts">
+          <button type="button" id="wleCopySelBtn" class="btn-sm" ${selCnt?'':'disabled'}>Copy${selCnt?` (${selCnt})`:''}</button>
+          <button type="button" id="wleExportSelBtn" class="btn-sm primary" ${selCnt?'':'disabled'}>⬇ Export${selCnt?` (${selCnt})`:''}</button>
+          <button type="button" id="wleDelSelBtn" class="btn-sm" style="color:var(--red)" ${selCnt?'':'disabled'}>🗑 Delete${selCnt?` (${selCnt})`:''}</button>
+        </div>
+      </div>` : ''}
       <div class="wle-sym-list" id="wleSymList">
         ${items.length ? items.map(({sym, idx}) => {
           const st = (STATE.stockMap && STATE.stockMap.get(sym)) || STATE.stocks.find(x => x.symbol === sym);
           const meta = st ? `${fmtP(st.lastClose)} <span class="${st.chg1d>=0?'pos':'neg'}">${fmtPct(st.chg1d)}</span>` : '<span style="color:var(--dim)">Not in EOD</span>';
           return `<div class="wle-sym-row" draggable="${!q}" data-sidx="${idx}">
+            <input type="checkbox" class="mark-cb wle-sym-cb" data-wsym="${sym}" ${_wleState.selected.has(sym)?'checked':''} title="Select ${sym}">
             <span class="wle-grip" title="${q?'Clear filter to drag':'Drag to reorder'}">⋮⋮</span>
             <span class="wle-idx">#${idx + 1}</span>
             <div class="wle-sym-info">
@@ -6936,6 +7079,59 @@ function renderWlEditModal(){
           </div>`;
         }).join('') : `<div class="dd-empty">${w.symbols.length ? 'No matching symbols.' : 'Watchlist is empty. Switch to <strong>+ Paste / Add Symbols</strong> to add stocks.'}</div>`}
       </div>`;
+
+    const syncWleBulkUI = () => {
+      const nSel = _wleState.selected.size;
+      const selAllCb = document.getElementById('wleSelAllCb');
+      if(selAllCb) selAllCb.checked = items.length > 0 && items.every(({sym}) => _wleState.selected.has(sym));
+      const cpBtn = document.getElementById('wleCopySelBtn');
+      const exBtn = document.getElementById('wleExportSelBtn');
+      const dlBtn = document.getElementById('wleDelSelBtn');
+      if(cpBtn){ cpBtn.disabled = !nSel; cpBtn.textContent = nSel ? `Copy (${nSel})` : 'Copy'; }
+      if(exBtn){ exBtn.disabled = !nSel; exBtn.textContent = nSel ? `⬇ Export (${nSel})` : '⬇ Export'; }
+      if(dlBtn){ dlBtn.disabled = !nSel; dlBtn.textContent = nSel ? `🗑 Delete (${nSel})` : '🗑 Delete'; }
+    };
+    const selAllCb = document.getElementById('wleSelAllCb');
+    if(selAllCb) selAllCb.onchange = () => {
+      if(selAllCb.checked){
+        for(const {sym} of items) _wleState.selected.add(sym);
+      } else {
+        for(const {sym} of items) _wleState.selected.delete(sym);
+      }
+      body.querySelectorAll('.wle-sym-cb').forEach(cb => { cb.checked = _wleState.selected.has(cb.dataset.wsym); });
+      syncWleBulkUI();
+    };
+    body.querySelectorAll('.wle-sym-cb').forEach(cb => cb.onchange = e => {
+      e.stopPropagation();
+      const sym = cb.dataset.wsym;
+      if(cb.checked) _wleState.selected.add(sym); else _wleState.selected.delete(sym);
+      syncWleBulkUI();
+    });
+    const cpSelBtn = document.getElementById('wleCopySelBtn');
+    if(cpSelBtn) cpSelBtn.onclick = () => {
+      const syms = w.symbols.filter(s => _wleState.selected.has(s));
+      doCopy(syms, 'watchlist symbols');
+    };
+    const exSelBtn = document.getElementById('wleExportSelBtn');
+    if(exSelBtn) exSelBtn.onclick = () => {
+      const syms = w.symbols.filter(s => _wleState.selected.has(s));
+      if(!syms.length){ toast('Nothing selected'); return; }
+      const slug = w.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'watchlist';
+      doExport(watchlistStocksForCsv(syms), slug);
+    };
+    const dlSelBtn = document.getElementById('wleDelSelBtn');
+    if(dlSelBtn) dlSelBtn.onclick = () => {
+      const syms = w.symbols.filter(s => _wleState.selected.has(s));
+      if(!syms.length) return;
+      if(!confirm(`Delete ${syms.length} selected symbol${syms.length>1?'s':''} from "${w.name}"?`)) return;
+      const delSet = new Set(syms);
+      w.symbols = w.symbols.filter(s => !delSet.has(s));
+      for(const s of syms) _wleState.selected.delete(s);
+      saveWatchlists(); renderAll();
+      if(document.getElementById('wlModal').classList.contains('open')) renderWlModalList();
+      renderWlEditModal();
+      toast(`Deleted ${syms.length} symbol${syms.length>1?'s':''} from ${w.name}`);
+    };
 
     document.getElementById('wleRenBtn').onclick = () => {
       const nv = document.getElementById('wleRenInp').value.trim();
@@ -6974,6 +7170,7 @@ function renderWlEditModal(){
     if(clrAllBtn) clrAllBtn.onclick = () => {
       if(!confirm(`Remove all ${w.symbols.length} symbols from "${w.name}"?`)) return;
       w.symbols = [];
+      _wleState.selected.clear();
       saveWatchlists(); renderAll();
       if(document.getElementById('wlModal').classList.contains('open')) renderWlModalList();
       renderWlEditModal();
@@ -6986,6 +7183,7 @@ function renderWlEditModal(){
     body.querySelectorAll('[data-srm]').forEach(btn => btn.onclick = () => {
       const idx = +btn.dataset.srm;
       const removed = w.symbols.splice(idx, 1)[0];
+      _wleState.selected.delete(removed);
       saveWatchlists(); renderAll();
       if(document.getElementById('wlModal').classList.contains('open')) renderWlModalList();
       renderWlEditModal();
@@ -7181,9 +7379,21 @@ document.getElementById('exCopyAll').onclick = ()=> doCopy(currentViewStocks().m
 document.getElementById('exCopyMarked').onclick = ()=> doCopy([...STATE.marked], 'marked symbols');
 document.getElementById('exCsvAll').onclick = ()=> doExport(currentViewStocks(), 'view');
 document.getElementById('exCsvMarked').onclick = ()=> doExport(markedStocks(), 'marked');
+document.getElementById('exAddToWl').onclick = ()=>{
+  const syms = [...STATE.marked];
+  if(!syms.length){ toast('No marked symbols to add'); return; }
+  const sel = document.getElementById('exWlTarget');
+  const wl = STATE.watchlists.find(w => w.id === (sel && sel.value)) || STATE.watchlists[0];
+  if(!wl){ toast('No watchlist selected'); return; }
+  const set = new Set(wl.symbols);
+  let added = 0;
+  for(const s of syms){ if(!set.has(s)){ wl.symbols.push(s); set.add(s); added++; } }
+  saveWatchlists(); renderAll(); openExportModal();
+  toast(added ? `Added ${added} symbol${added>1?'s':''} to ${wl.name}` : `All ${syms.length} already in ${wl.name}`);
+};
 document.getElementById('exClear').onclick = ()=>{
   STATE.marked.clear(); saveMarked();
-  document.querySelectorAll('.mark-cb').forEach(c => c.checked = false);
+  document.querySelectorAll('.mark-cb[data-sym]').forEach(c => c.checked = false);
   updateExportChip(); refreshExportInfo();
 };
 
