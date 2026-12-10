@@ -3465,7 +3465,7 @@ const ENTRY_1H_ITEMS = [
   {id:'darvas_bo_1h', label:'Darvas Box Breakout (1H)',   minBars:150},
   {id:'darvas_pb_1h', label:'Darvas Box Pullback (1H)',   minBars:150},
   {id:'pb_ema_1h',    label:'Pullback to 10/20 EMA (1H)', minBars:120},
-  {id:'tight_1h',     label:'Tight (1H)',                 minBars:60},
+  {id:'tight_1h',     label:'Tight (1H)',                 minBars:200},
   {id:'emac_1h',      label:'EMA Convergence (1H)',       minBars:55}
 ];
 const ENTRY_1H_MAP = {};
@@ -3518,6 +3518,7 @@ function evaluate1hEntrySetupsForStock(rawBars, refUpdatedAt){
   const ema10 = calcEMA(closes, 10);
   const ema20 = calcEMA(closes, 20);
   const ema50 = calcEMA(closes, 50);
+  const sma50 = calcSMA(closes, 50);
   const ema200 = n >= 200 ? calcEMA(closes, 200) : null;
   const atr14 = calcSMA(tr, 14);
   const atrPct14 = new Float64Array(n);
@@ -3677,35 +3678,126 @@ function evaluate1hEntrySetupsForStock(rawBars, refUpdatedAt){
   function evalDarvasBO1h(){
     if(n < 150) return skip1h('darvas_bo_1h', 'Darvas Box Breakout (1H)', 150);
     const crit = [];
-    const box = findDarvasBoxEndingAt(n - 2, n - 1);
-    if(!box){
-      crit.push({name:'1 · Darvas Box (10–100 Bars, Height 2%–10%, Confirmed Top & Bottom)', status:'Fail', detail:'No confirmed unbroken Darvas box in last 100 bars'});
-      return makeRes('darvas_bo_1h', 'Darvas Box Breakout (1H)', null, null, null, null, d, 'No confirmed unbroken 1H Darvas box', crit);
+
+    // Box top: highest high of last 100 bars (excluding latest bar n-1), confirmed by 2 lower highs after it,
+    // and tested at least twice (>= 2 hourly highs within 0.5% of top, 5+ bars apart)
+    const winStart = Math.max(0, n - 101);
+    let maxHi = -Infinity;
+    for(let i = winStart; i <= n - 2; i++) if(highs[i] > maxHi) maxHi = highs[i];
+    let topIdx = -1;
+    for(let i = winStart; i <= n - 4; i++){
+      if(highs[i] === maxHi && highs[i + 1] < maxHi && highs[i + 2] < maxHi){
+        topIdx = i;
+        break;
+      }
     }
+    const topFound = topIdx >= 0;
+    const boxTop = topFound ? highs[topIdx] : null;
+    const boxLen = topFound ? (n - 1) - topIdx : 0;
+
+    let tests = [];
+    if(topFound){
+      const preT = [];
+      let lastPre = topIdx;
+      for(let i = topIdx - 5; i >= winStart; i--){
+        if(highs[i] >= boxTop * 0.995 && (lastPre - i) >= 5){ preT.push(i); lastPre = i; }
+      }
+      preT.reverse();
+      const postT = [];
+      let lastPost = topIdx;
+      for(let i = topIdx + 5; i <= n - 2; i++){
+        if(highs[i] >= boxTop * 0.995 && (i - lastPost) >= 5){ postT.push(i); lastPost = i; }
+      }
+      tests = [...preT, topIdx, ...postT];
+    }
+    const testedTwice = topFound && tests.length >= 2;
     crit.push({
-      name:'1 · Darvas Box (10–100 Bars, Height 2%–10%, Confirmed Top & Bottom)',
-      status:'Pass',
-      detail:`Top ${fmtP(box.boxTop)} (${fmtDate(bars[box.topIdx][0])}), Bottom ${fmtP(box.boxBot)} (${fmtDate(bars[box.botIdx][0])}), ${box.boxLen} bars, height ${box.heightPct.toFixed(2)}%`
-    });
-    const ext = box.boxTop > 0 ? ((c - box.boxTop) / box.boxTop) * 100 : -999;
-    const isTrig = ext >= 0 && ext <= 2.0 && rvol >= 1.25;
-    const isReady = !isTrig && ext >= -2.0 && ext < 0;
-    const status = isTrig ? 'Entry Triggered' : (isReady ? 'Ready' : null);
-    crit.push({
-      name:'2 · Breakout Trigger (Ready -2%..0%; Triggered 0..+2% w/ RVOL ≥ 1.25×)',
-      status: isTrig ? 'Pass' : (isReady ? 'Unclear' : 'Fail'),
-      detail:`Close ${fmtP(c)} (${fmtPct(ext)} vs top ${fmtP(box.boxTop)}), 1H RVOL ${rvol.toFixed(2)}×`
+      name:'1 · Box Top (100H High, 2 Lower Highs After & ≥ 2 Tests Within 0.5%, 5+ Bars Apart)',
+      status: testedTwice ? 'Pass' : 'Fail',
+      detail: topFound
+        ? `Top ${fmtP(boxTop)} (${fmtDate(bars[topIdx][0])}, ${boxLen}H ago), ${tests.length} test(s) within 0.5%`
+        : 'No confirmed 100H box top found'
     });
 
-    const entry = isTrig ? h : box.boxTop;
-    const stop = Math.max(box.boxBot, lo14);
-    const risk = entry > 0 ? ((entry - stop) / entry) * 100 : 0;
+    // Trend: close > 50-bar SMA, 50-bar SMA rising (vs 20 bars ago), box top within 8% of 200-bar high
+    let hi200 = -Infinity;
+    for(let i = Math.max(0, n - 200); i < n; i++) if(highs[i] > hi200) hi200 = highs[i];
+    const topOff200 = (topFound && hi200 > 0) ? ((hi200 - boxTop) / hi200) * 100 : 999;
+    const sma50Rising = !isNaN(sma50[n - 1]) && !isNaN(sma50[n - 21]) && sma50[n - 1] > sma50[n - 21];
+    const trendPass = topFound && !isNaN(sma50[n - 1]) && c > sma50[n - 1] && sma50Rising && topOff200 <= 8;
+    crit.push({
+      name:'2 · Trend (Close > Rising 50H SMA vs 20H Ago & Top Within 8% of 200H High)',
+      status: trendPass ? 'Pass' : 'Fail',
+      detail:`Close ${fmtP(c)} vs 50H SMA ${fmtP(sma50[n - 1])} (${sma50Rising?'rising':'not rising'}); top ${topOff200<999?topOff200.toFixed(1)+'%':'n/a'} below 200H high ${fmtP(hi200)}`
+    });
+
+    // Box bottom: lowest low after top, confirmed by 2 higher lows
+    let boxBot = Infinity, botIdx = -1, botConfirmed = false;
+    if(topFound){
+      for(let i = topIdx + 1; i < n; i++){
+        if(lows[i] < boxBot){ boxBot = lows[i]; botIdx = i; }
+      }
+      if(botIdx >= 0 && botIdx + 2 < n){
+        botConfirmed = lows[botIdx + 1] > boxBot && lows[botIdx + 2] > boxBot;
+      }
+    }
+    const heightPct = (topFound && boxTop > 0 && boxBot < Infinity) ? ((boxTop - boxBot) / boxTop) * 100 : 999;
+    const boxSizePass = topFound && botConfirmed && boxLen >= 20 && boxLen <= 100 && heightPct >= 2 && heightPct <= 6;
+    crit.push({
+      name:'3 · Box Bottom & Size (Confirmed Low, 20–100 Bars & Height 2%–6%)',
+      status: boxSizePass ? 'Pass' : 'Fail',
+      detail: !topFound ? 'No box'
+        : `Bottom ${fmtP(boxBot)} (${botConfirmed?'confirmed':'unconfirmed'}), ${boxLen} bars (20–100), height ${heightPct.toFixed(2)}% (2%–6%)`
+    });
+
+    // Quiet box: avg vol inside box <= 1.0x 50-bar avg, and last 8 bars' high-low range <= 1.5% of close
+    const bxAvgVol = topFound ? avgSlice(vols, topIdx, n - 1) : Infinity;
+    let hi8 = -Infinity, lo8 = Infinity;
+    for(let i = Math.max(0, n - 8); i < n; i++){
+      if(highs[i] > hi8) hi8 = highs[i];
+      if(lows[i] < lo8) lo8 = lows[i];
+    }
+    const rng8Pct = (c > 0 && hi8 > -Infinity && lo8 < Infinity) ? ((hi8 - lo8) / c) * 100 : 999;
+    const quietPass = topFound && !isNaN(avgVol50Prev) && avgVol50Prev > 0 && bxAvgVol <= avgVol50Prev * 1.0 && rng8Pct <= 1.5;
+    crit.push({
+      name:'4 · Quiet Box (Box Vol ≤ 1.0× 50H Avg & Last 8H Range ≤ 1.5% of Close)',
+      status: quietPass ? 'Pass' : 'Fail',
+      detail:`Box avg vol ${(!isNaN(avgVol50Prev)&&avgVol50Prev>0&&topFound)?(bxAvgVol/avgVol50Prev).toFixed(2)+'×':'n/a'} (≤1.00×); last 8H H–L range ${rng8Pct.toFixed(2)}% (≤1.50%)`
+    });
+
+    // Fresh breakout only: no hourly close above box top in the 10 bars before the trigger bar
+    let freshOk = topFound;
+    if(topFound){
+      for(let i = Math.max(0, n - 11); i <= n - 2; i++){
+        if(closes[i] > boxTop){ freshOk = false; break; }
+      }
+    }
+
+    const ext = (topFound && boxTop > 0) ? ((c - boxTop) / boxTop) * 100 : -999;
+    const posInBox = (topFound && boxTop > boxBot) ? ((c - boxBot) / (boxTop - boxBot)) * 100 : 0;
+    const posInBar = (h > l) ? (c - l) / (h - l) : 0.5;
+    const corePass = testedTwice && trendPass && boxSizePass && quietPass;
+
+    const isTrig = corePass && freshOk && ext >= 0 && ext <= 1.5 && posInBar >= 0.5 && rvol >= 1.5;
+    const isReady = corePass && !isTrig && ext >= -1.5 && ext < 0 && posInBox >= 60;
+    const status = isTrig ? 'Entry Triggered' : (isReady ? 'Ready' : null);
+
+    crit.push({
+      name:'5 · Trigger & Ready (Ready -1.5%..0% Upper 40%; Triggered 0..+1.5%, Upper 50%, RVOL ≥ 1.5×, Fresh 10H)',
+      status: isTrig ? 'Pass' : (isReady ? 'Unclear' : 'Fail'),
+      detail: !topFound ? 'No box top'
+        : `Close ${fmtP(c)} (${fmtPct(ext)}), box pos ${posInBox.toFixed(0)}%, bar pos ${(posInBar*100).toFixed(0)}%, RVOL ${rvol.toFixed(2)}×, fresh 10H: ${freshOk?'Yes':'No'}`
+    });
+
+    const entry = isTrig ? h : boxTop;
+    const stop = (topFound && boxBot < Infinity) ? Math.max(boxBot, lo14) : lo14;
+    const risk = (entry != null && entry > 0) ? ((entry - stop) / entry) * 100 : 0;
     const keyReason = isTrig
-      ? `Entry Triggered (+${ext.toFixed(2)}% above top, RVOL ${rvol.toFixed(2)}×) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+      ? `Entry Triggered (+${ext.toFixed(2)}% above top, RVOL ${rvol.toFixed(2)}×, 8H rng ${rng8Pct.toFixed(2)}%) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
       : (isReady
-        ? `Ready (${Math.abs(ext).toFixed(2)}% below top ${fmtP(box.boxTop)}, ${box.boxLen}H box) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
-        : `Close ${fmtPct(ext)} vs Darvas top ${fmtP(box.boxTop)} (outside -2%..+2% zone / RVOL ${rvol.toFixed(2)}×)`);
-    return makeRes('darvas_bo_1h', 'Darvas Box Breakout (1H)', status, entry, stop, box.boxTop, bars[box.topIdx][0], keyReason, crit);
+        ? `Ready (${Math.abs(ext).toFixed(2)}% below top ${fmtP(boxTop)}, ${boxLen}H box, ${heightPct.toFixed(1)}% tall) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+        : (crit.find(x => x.status === 'Fail')?.name + ' failed'));
+    return makeRes('darvas_bo_1h', 'Darvas Box Breakout (1H)', status, entry, stop, boxTop, topFound ? bars[topIdx][0] : d, keyReason, crit);
   }
 
   // ==================== 2B. DARVAS BOX PULLBACK-TO-PIVOT (1H) (needs >= 150 bars) ====================
@@ -3858,9 +3950,9 @@ function evaluate1hEntrySetupsForStock(rawBars, refUpdatedAt){
     return makeRes('pb_ema_1h', 'Pullback to 10/20 EMA (1H)', status, entry, stop, entry, d, keyReason, crit);
   }
 
-  // ==================== 4. TIGHT (1H) — SEPARATE PATTERN (needs >= 60 bars) ====================
+  // ==================== 4. TIGHT (1H) — SEPARATE PATTERN (needs >= 200 bars) ====================
   function evalTight1h(){
-    if(n < 60) return skip1h('tight_1h', 'Tight (1H)', 60);
+    if(n < 200) return skip1h('tight_1h', 'Tight (1H)', 200);
     const crit = [];
     let maxC = -Infinity, minC = Infinity, maxH = -Infinity, minL = Infinity, vSum = 0;
     for(let i = n - 6; i < n; i++){
@@ -3871,19 +3963,24 @@ function evaluate1hEntrySetupsForStock(rawBars, refUpdatedAt){
       vSum += vols[i];
     }
     const bandPct = maxC > 0 ? ((maxC - minC) / maxC) * 100 : 999;
+    const lastRngPct = c > 0 ? ((h - l) / c) * 100 : 999;
     const avgVol6 = vSum / 6;
-    const bandPass = bandPct <= 1.2;
-    const volPass = !isNaN(avgVol50Prev) && avgVol50Prev > 0 && avgVol6 <= avgVol50Prev * 1.0;
+    const bandPass = bandPct <= 0.8;
+    const rngPass = lastRngPct <= 0.7;
+    const volPass = !isNaN(avgVol50Prev) && avgVol50Prev > 0 && avgVol6 <= avgVol50Prev * 0.8;
+    const ema200Pass = !!(ema200 && !isNaN(ema200[n - 1]) && c > ema200[n - 1]);
 
-    crit.push({name:'1 · Close Band (Last 6H Closes Within ≤ 1.2%)', status: bandPass ? 'Pass' : 'Fail', detail:`6H close band ${bandPct.toFixed(2)}% (${fmtP(minC)}–${fmtP(maxC)}, ≤1.20% req)`});
-    crit.push({name:'2 · Volume (6H Avg Vol ≤ 1.0× 50H Avg)', status: volPass ? 'Pass' : 'Fail', detail:`6H avg vol ${(!isNaN(avgVol50Prev)&&avgVol50Prev>0)?(avgVol6/avgVol50Prev).toFixed(2)+'×':'n/a'} of 50H avg`});
+    crit.push({name:'1 · Close Band (Last 6H Closes Within ≤ 0.8%)', status: bandPass ? 'Pass' : 'Fail', detail:`6H close band ${bandPct.toFixed(2)}% (${fmtP(minC)}–${fmtP(maxC)}, ≤0.80% req)`});
+    crit.push({name:'2 · Latest Bar Range (H - L ≤ 0.7% of Close)', status: rngPass ? 'Pass' : 'Fail', detail:`Latest 1H bar range ${lastRngPct.toFixed(2)}% of close (≤0.70% req)`});
+    crit.push({name:'3 · Volume (6H Avg Vol ≤ 0.8× 50H Avg)', status: volPass ? 'Pass' : 'Fail', detail:`6H avg vol ${(!isNaN(avgVol50Prev)&&avgVol50Prev>0)?(avgVol6/avgVol50Prev).toFixed(2)+'×':'n/a'} of 50H avg (≤0.80× req)`});
+    crit.push({name:'4 · Trend Filter (Close > 200H EMA)', status: ema200Pass ? 'Pass' : 'Fail', detail:`Close ${fmtP(c)} vs 200H EMA ${ema200 ? fmtP(ema200[n - 1]) : 'n/a'}`});
 
-    const isValid = bandPass && volPass;
+    const isValid = bandPass && rngPass && volPass && ema200Pass;
     const status = isValid ? 'Valid' : null;
     const entry = maxH, stop = minL;
     const risk = entry > 0 ? ((entry - stop) / entry) * 100 : 0;
     const keyReason = isValid
-      ? `Valid · Band ${bandPct.toFixed(2)}% (6H vol ${(avgVol6/avgVol50Prev).toFixed(2)}×) · Entry > ${fmtP(entry)}, Stop < ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+      ? `Valid · Band ${bandPct.toFixed(2)}%, bar rng ${lastRngPct.toFixed(2)}%, 6H vol ${(avgVol6/avgVol50Prev).toFixed(2)}× · Entry > ${fmtP(entry)}, Stop < ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
       : (crit.find(x => x.status === 'Fail')?.name + ' failed');
     return makeRes('tight_1h', 'Tight (1H)', status, entry, stop, entry, d, keyReason, crit, {bandPct});
   }
@@ -3892,8 +3989,16 @@ function evaluate1hEntrySetupsForStock(rawBars, refUpdatedAt){
   function evalEMAConv1h(){
     if(n < 55) return skip1h('emac_1h', 'EMA Convergence (1H)', 55);
     const crit = [];
+    // Tightness: last 8 hourly closes band (<= 1.5% for 3-EMA, <= 2.0% for 4-EMA)
+    let maxC8 = -Infinity, minC8 = Infinity;
+    for(let i = n - 8; i < n; i++){
+      if(closes[i] > maxC8) maxC8 = closes[i];
+      if(closes[i] < minC8) minC8 = closes[i];
+    }
+    const band8Pct = maxC8 > 0 ? ((maxC8 - minC8) / maxC8) * 100 : 999;
+
     // Helper to evaluate 3-EMA (10/20/50) or 4-EMA (10/20/50/200)
-    function checkBundle(emas, maxSpread){
+    function checkBundle(emas, maxSpread, maxTightBand){
       let maxSp5 = 0, squeeze = true;
       for(let i = n - 5; i < n; i++){
         let mx = -Infinity, mn = Infinity;
@@ -3902,30 +4007,31 @@ function evaluate1hEntrySetupsForStock(rawBars, refUpdatedAt){
         if(sp > maxSp5) maxSp5 = sp;
         if(sp > maxSpread) squeeze = false;
       }
+      const tightOk = band8Pct <= maxTightBand;
       let curMax = -Infinity, curMin = Infinity, prevMax = -Infinity;
       for(const arr of emas){
         if(arr[n - 1] > curMax) curMax = arr[n - 1];
         if(arr[n - 1] < curMin) curMin = arr[n - 1];
         if(arr[n - 2] > prevMax) prevMax = arr[n - 2];
       }
-      const isTrig = squeeze && c > curMax && closes[n - 2] < prevMax && rvol >= 1.3;
-      const isReady = squeeze && !isTrig && c < curMax;
+      const isTrig = squeeze && tightOk && c > curMax && closes[n - 2] < prevMax && rvol >= 1.3;
+      const isReady = squeeze && tightOk && !isTrig && c < curMax;
       const status = isTrig ? 'Entry Triggered' : (isReady ? 'Ready' : null);
-      return {maxSp5, squeeze, curMax, curMin, isTrig, isReady, status};
+      return {maxSp5, squeeze, tightOk, curMax, curMin, isTrig, isReady, status};
     }
 
-    const b3 = checkBundle([ema10, ema20, ema50], 1.5);
-    const b4 = (n >= 200 && ema200) ? checkBundle([ema10, ema20, ema50, ema200], 2.5) : null;
+    const b3 = checkBundle([ema10, ema20, ema50], 1.5, 1.5);
+    const b4 = (n >= 200 && ema200) ? checkBundle([ema10, ema20, ema50, ema200], 2.5, 2.0) : null;
 
     crit.push({
-      name:'1 · 4 EMA (10/20/50/200) Spread ≤ 2.5% for Last 5 Bars',
-      status: !b4 ? 'Unclear' : (b4.status ? 'Pass' : (b4.squeeze ? 'Unclear' : 'Fail')),
-      detail: !b4 ? 'Needs ≥ 200 1H bars' : `Max 5H spread ${b4.maxSp5.toFixed(2)}% · ${b4.status || (b4.squeeze ? 'Squeeze (above all, no fresh cross)' : 'Wide')}`
+      name:'1 · 4 EMA (10/20/50/200) Spread ≤ 2.5% (5H) & 8H Close Band ≤ 2.0%',
+      status: !b4 ? 'Unclear' : (b4.status ? 'Pass' : ((b4.squeeze && b4.tightOk) ? 'Unclear' : 'Fail')),
+      detail: !b4 ? 'Needs ≥ 200 1H bars' : `5H spread ${b4.maxSp5.toFixed(2)}%, 8H band ${band8Pct.toFixed(2)}% · ${b4.status || (!b4.tightOk ? 'Failed 8H tightness' : (b4.squeeze ? 'Squeeze (above all, no fresh cross)' : 'Wide'))}`
     });
     crit.push({
-      name:'2 · 3 EMA (10/20/50) Spread ≤ 1.5% for Last 5 Bars',
-      status: b3.status ? 'Pass' : (b3.squeeze ? 'Unclear' : 'Fail'),
-      detail:`Max 5H spread ${b3.maxSp5.toFixed(2)}% · ${b3.status || (b3.squeeze ? 'Squeeze (above all, no fresh cross)' : 'Wide')}`
+      name:'2 · 3 EMA (10/20/50) Spread ≤ 1.5% (5H) & 8H Close Band ≤ 1.5%',
+      status: b3.status ? 'Pass' : ((b3.squeeze && b3.tightOk) ? 'Unclear' : 'Fail'),
+      detail:`5H spread ${b3.maxSp5.toFixed(2)}%, 8H band ${band8Pct.toFixed(2)}% · ${b3.status || (!b3.tightOk ? 'Failed 8H tightness' : (b3.squeeze ? 'Squeeze (above all, no fresh cross)' : 'Wide'))}`
     });
 
     // Choose best bundle (prefer Triggered, then 4-EMA over 3-EMA)
@@ -3941,12 +4047,13 @@ function evaluate1hEntrySetupsForStock(rawBars, refUpdatedAt){
     const risk = (entry != null && entry > 0 && stop != null) ? ((entry - stop) / entry) * 100 : 0;
     const keyReason = chosen
       ? (chosen.isTrig
-        ? `Entry Triggered (${tier} squeeze ${chosen.maxSp5.toFixed(2)}%, closed > all EMAs on ${rvol.toFixed(2)}× RVOL) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
-        : `Ready (${tier} 5H squeeze ${chosen.maxSp5.toFixed(2)}%, close below ≥1 EMA) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`)
-      : `1H EMAs not in 5-bar squeeze (3E: ${b3.maxSp5.toFixed(2)}%${b4?`, 4E: ${b4.maxSp5.toFixed(2)}%`:''})`;
+        ? `Entry Triggered (${tier} squeeze ${chosen.maxSp5.toFixed(2)}%, 8H band ${band8Pct.toFixed(2)}%, RVOL ${rvol.toFixed(2)}×) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+        : `Ready (${tier} 5H squeeze ${chosen.maxSp5.toFixed(2)}%, 8H band ${band8Pct.toFixed(2)}%) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`)
+      : `1H EMAs failed squeeze/8H tightness (3E: ${b3.maxSp5.toFixed(2)}%${b4?`, 4E: ${b4.maxSp5.toFixed(2)}%`:''}, 8H band ${band8Pct.toFixed(2)}%)`;
 
     return makeRes('emac_1h', 'EMA Convergence (1H)', status, entry, stop, chosen ? (chosen.isTrig ? h : chosen.curMax) : null, d, keyReason, crit, {
       tier,
+      band8Pct,
       conv3: !!(b3 && b3.status),
       conv4: !!(b4 && b4.status),
       status3: b3 ? b3.status : null,
@@ -4115,6 +4222,7 @@ function renderEntry1hPanel(){
   el.querySelectorAll('#e1hStatusSeg button').forEach(b => b.onclick = () => {
     STATE.entry1hStatus = b.dataset.e1hs;
     STATE.shownCount = 20;
+    if(STATE.entry1hSel.size) setGlobalTf('1H');
     renderEntry1hPanel();
     renderSetupBar();
     renderAll();
@@ -4147,7 +4255,9 @@ function renderEntry1hPanel(){
   document.getElementById('e1hApplyBtn').onclick = () => {
     STATE.entry1hOpen = false;
     STATE.shownCount = 20;
-    if(STATE.entry1hSel.size && !STATE.bars1h && !STATE.bars1hFailed) ensure1hData(false);
+    if(STATE.entry1hSel.size){
+      setGlobalTf('1H');
+    }
     renderEntry1hPanel();
     renderAll();
   };
@@ -6628,7 +6738,7 @@ function renderSetupBar(){
       if(id === 'emac_1h') STATE.emac1hSub = 'any';
     } else {
       STATE.entry1hSel.add(id);
-      if(!STATE.bars1h && !STATE.bars1hFailed) ensure1hData(false);
+      setGlobalTf('1H');
     }
     STATE.shownCount = 20;
     renderAll();
@@ -8166,11 +8276,14 @@ document.querySelectorAll('#verdictSeg button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#verdictSeg button').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); STATE.verdict = b.dataset.v; STATE.shownCount = 20; renderAll();
 });
-document.querySelectorAll('#tfSeg button').forEach(b => b.onclick = ()=>{
-  document.querySelectorAll('#tfSeg button').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); STATE.tf = b.dataset.tf;
+function setGlobalTf(tf){
+  STATE.tf = tf;
+  document.querySelectorAll('#tfSeg button').forEach(x => x.classList.toggle('active', x.dataset.tf === tf));
   for(const k in STATE.chartOverrides) delete STATE.chartOverrides[k].tf;
-  if(STATE.tf === '1H') ensure1hData(false);
+  if(tf === '1H' && !STATE.bars1h && !STATE.bars1hFailed) ensure1hData(false);
+}
+document.querySelectorAll('#tfSeg button').forEach(b => b.onclick = ()=>{
+  setGlobalTf(b.dataset.tf);
   renderAll();
 });
 document.querySelectorAll('#rangeSeg button').forEach(b => b.onclick = ()=>{
