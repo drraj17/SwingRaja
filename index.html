@@ -155,18 +155,7 @@ button{cursor:pointer;border:none;background:none}
 .chip-1we{border-color:rgba(245,158,11,.48);color:#fcd34d;background:rgba(245,158,11,.10);font-weight:700}
 .chip-1we:hover{border-color:#f59e0b;color:#fef3c7;background:rgba(245,158,11,.18)}
 .chip-1we.active{background:linear-gradient(135deg,rgba(245,158,11,.28),rgba(139,92,246,.24));border-color:#f59e0b;color:#fff;box-shadow:0 0 12px rgba(245,158,11,.28)}
-.w1-card-box{border-top:1px solid rgba(245,158,11,.30);background:linear-gradient(180deg,rgba(36,26,14,.86),rgba(15,23,42,.95));padding:7px 9px}
-.w1-card-hdr{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fcd34d}
 .tsetup-sec + .tsetup-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
-.e1h-card-box{border-top:1px solid rgba(45,212,191,.28);background:linear-gradient(180deg,rgba(13,31,45,.88),rgba(11,17,32,.95));padding:7px 9px}
-.e1h-card-hdr{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5eead4}
-.e1h-res-item{background:rgba(15,23,42,.85);border:1px solid rgba(51,65,85,.7);border-radius:8px;padding:6px 8px;margin-bottom:5px}
-.e1h-res-item:last-child{margin-bottom:0}
-.e1h-res-top{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-bottom:4px;font-size:11.5px;font-weight:800}
-.e1h-res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-family:var(--mono);font-size:11px}
-.e1h-kv{display:flex;flex-direction:column}
-.e1h-kv span:first-child{font-size:9px;color:var(--dim);text-transform:uppercase;font-family:var(--sans)}
-.e1h-kv span:last-child{font-weight:700}
 
 /* Modern Watchlist Edit & Paste Modal */
 #wlEditModal{z-index:132}
@@ -3470,11 +3459,12 @@ function evaluateStock(stock, niftyMap, marketRegime){
 
 // ================= 1WK SETUPS ENGINE (COMPLETED WEEKLY BARS ONLY — SEPARATE FROM DAILY/WEEKLY/1HR) =================
 const SETUP_1W_ITEMS = [
-  {id:'vcp_1w',      label:'VCP (1W)',               minBars:60},
-  {id:'bo_1w',       label:'Breakout (1W)',          minBars:110},
-  {id:'pb_piv_1w',   label:'Pullback to Pivot (1W)', minBars:80},
+  {id:'vcp_1w',      label:'VCP (1W)',                 minBars:52},
+  {id:'bo_1w',       label:'Breakout (1W)',            minBars:90},
+  {id:'pb_piv_1w',   label:'Pullback to Pivot (1W)',   minBars:60},
   {id:'pb_ema10_1w', label:'Pullback to 10W EMA (1W)', minBars:60},
-  {id:'tight_1w',    label:'Tight (1W)',             minBars:60}
+  {id:'tight_1w',    label:'Tight (1W)',               minBars:50},
+  {id:'base_1w',     label:'Base (1W)',                minBars:52}
 ];
 const SETUP_1W_MAP = {};
 for(const it of SETUP_1W_ITEMS) SETUP_1W_MAP[it.id] = it;
@@ -3590,9 +3580,9 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
     };
   }
 
-  // ==================== 1. VCP (1W) (needs >= 60 weeks) ====================
+  // ==================== 1. VCP (1W) (needs >= 52 weeks) ====================
   function evalVCP1w(){
-    if(n < 60) return skip1w('vcp_1w', 'VCP (1W)', 60);
+    if(n < 52) return skip1w('vcp_1w', 'VCP (1W)', 52);
     const crit = [];
     const lo0 = Math.max(0, n - 52);
     let hiIdx = lo0;
@@ -3604,50 +3594,49 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
     const baseLen = baseEnd - hiIdx;
     const baseLo = minLowSlice(hiIdx, baseEnd);
     const baseDepth = pivot > 0 ? ((pivot - baseLo) / pivot) * 100 : 999;
-    const basePass = baseLen >= 6 && baseDepth <= 35;
+    const basePass = baseLen >= 5 && baseDepth <= 40;
     crit.push({
-      name:'1 · Base (52W High Excl. 2W, ≥ 6W & Depth ≤ 35%)',
+      name:'1 · Base (52W High Excl. 2W, ≥ 5W & Depth ≤ 40%)',
       status: basePass ? 'Pass' : 'Fail',
-      detail:`Pivot ${fmtP(pivot)} (${fmtDate(bars[hiIdx][0])}), ${baseLen}w base, depth ${baseDepth.toFixed(1)}% (≤35%)`
+      detail:`Pivot ${fmtP(pivot)} (${fmtDate(bars[hiIdx][0])}), ${baseLen}w base, depth ${baseDepth.toFixed(1)}% (≤40%)`
     });
 
-    // Tightening: split base in thirds and compare average weekly range % ((high - low) / close)
+    // Tightening: split base in thirds and compare average weekly range %. Pass if T3 < T1. No other order rule.
     const totalBaseBars = baseEnd - hiIdx + 1;
     const seg = Math.floor(totalBaseBars / 3);
     const rT1 = seg >= 1 ? avgSlice(rngPct, hiIdx, hiIdx + seg - 1) : NaN;
     const rT2 = seg >= 1 ? avgSlice(rngPct, hiIdx + seg, hiIdx + 2 * seg - 1) : NaN;
     const rT3 = seg >= 1 ? avgSlice(rngPct, hiIdx + 2 * seg, baseEnd) : NaN;
-    const viol = (rT1 > rT2 ? 0 : 1) + (rT2 > rT3 ? 0 : 1);
-    const tightPass = !isNaN(rT1) && !isNaN(rT2) && !isNaN(rT3) && rT3 < rT1 && viol <= 1;
+    const tightPass = !isNaN(rT1) && !isNaN(rT3) && rT3 < rT1;
     crit.push({
-      name:'2 · Weekly Range% Tightening (T3 < T1, ≤ 1 Violation)',
+      name:'2 · Weekly Range% Tightening (T3 < T1)',
       status: isNaN(rT1) ? 'Unclear' : (tightPass ? 'Pass' : 'Fail'),
-      detail: isNaN(rT1) ? 'Insufficient base weeks' : `T1 ${rT1.toFixed(2)}% | T2 ${rT2.toFixed(2)}% | T3 ${rT3.toFixed(2)}% (violations: ${viol})`
+      detail: isNaN(rT1) ? 'Insufficient base weeks' : `T1 ${rT1.toFixed(2)}% | T2 ${rT2.toFixed(2)}% | T3 ${rT3.toFixed(2)}% (T3 < T1)`
     });
 
-    // Volume dry-up: 2nd-half avg vol <= 0.85x 1st-half, OR last 4 weeks avg below 50-week avg
+    // Volume dry-up: 2nd-half avg vol <= 0.90x 1st-half, OR last 4 weeks avg below 50-week average
     const mid = hiIdx + Math.floor(baseLen / 2);
     const v1 = avgSlice(vols, hiIdx, mid);
     const v2 = avgSlice(vols, mid + 1, baseEnd);
     const volRatio = (!isNaN(v1) && v1 > 0 && !isNaN(v2)) ? (v2 / v1) : NaN;
-    const halfVolPass = !isNaN(volRatio) && volRatio <= 0.85;
+    const halfVolPass = !isNaN(volRatio) && volRatio <= 0.90;
     const avgVol4 = avgSlice(vols, n - 4, n - 1);
     const vol4Pass = !isNaN(avgVol4) && !isNaN(avgVol50Prev) && avgVol4 < avgVol50Prev;
     const volPass = halfVolPass || vol4Pass;
     crit.push({
-      name:'3 · Volume Dry-Up (2nd Half ≤ 0.85× 1st Half OR Last 4W < 50W Avg)',
+      name:'3 · Volume Dry-Up (2nd Half ≤ 0.90× 1st Half OR Last 4W < 50W Avg)',
       status: volPass ? 'Pass' : 'Fail',
       detail:`2nd/1st half ${isNaN(volRatio)?'n/a':volRatio.toFixed(2)+'×'} OR 4W/50W ${(!isNaN(avgVol50Prev)&&avgVol50Prev>0)?(avgVol4/avgVol50Prev).toFixed(2)+'×':'n/a'}`
     });
 
     const ext = pivot > 0 ? ((c - pivot) / pivot) * 100 : -999;
     const corePass = basePass && tightPass && volPass;
-    const isTrig = corePass && ext >= 0 && ext <= 5.0 && rvol >= 1.25;
-    const isReady = corePass && !isTrig && ext >= -8.0 && ext < 0;
+    const isTrig = corePass && ext >= 0 && ext <= 7.0 && rvol >= 1.1;
+    const isReady = corePass && !isTrig && ext >= -12.0 && ext < 0;
     const status = isTrig ? 'Entry Triggered' : (isReady ? 'Ready' : null);
 
     crit.push({
-      name:'4 · Status (Ready -8%..0%; Triggered 0..+5% w/ RVOL ≥ 1.25×)',
+      name:'4 · Status (Ready -12%..0%; Triggered 0..+7% w/ RVOL ≥ 1.1×)',
       status: isTrig ? 'Pass' : (isReady ? 'Unclear' : 'Fail'),
       detail:`Close ${fmtP(c)} (${fmtPct(ext)} vs pivot ${fmtP(pivot)}), 1W RVOL ${rvol.toFixed(2)}×`
     });
@@ -3663,9 +3652,9 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
     return makeRes('vcp_1w', 'VCP (1W)', status, entry, stop, pivot, bars[hiIdx][0], keyReason, crit);
   }
 
-  // ==================== 2. BREAKOUT (1W) (needs >= 110 weeks) ====================
+  // ==================== 2. BREAKOUT (1W) (needs >= 90 weeks) ====================
   function evalBreakout1w(){
-    if(n < 110) return skip1w('bo_1w', 'Breakout (1W)', 110);
+    if(n < 90) return skip1w('bo_1w', 'Breakout (1W)', 90);
     const crit = [];
     const endIdx = n - 1 - 6;
     let hiIdx = 0;
@@ -3674,52 +3663,52 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
     }
     const lid = highs[hiIdx];
     const ageWeeks = (n - 1) - hiIdx;
-    const lidAgePass = ageWeeks >= 52;
+    const lidAgePass = ageWeeks >= 40;
     crit.push({
-      name:'1 · Lid Age (All Available Excl. 6W, ≥ 52W Old)',
+      name:'1 · Lid Age (All Available Excl. 6W, ≥ 40W Old)',
       status: lidAgePass ? 'Pass' : 'Fail',
       detail:`Lid ${fmtP(lid)} (${fmtDate(bars[hiIdx][0])}, ${ageWeeks}w old)`
     });
 
-    // Tests: lid peak counts as test 1; >= 2 weekly highs within 5% of lid, >= 5 weeks apart, spanning >= 20 weeks
+    // Tests: lid peak counts as test 1; >= 2 weekly highs within 6% of lid, >= 4 weeks apart, spanning >= 15 weeks
     const pre = [];
     let lastPre = hiIdx;
-    for(let i = hiIdx - 5; i >= 0; i--){
-      if(highs[i] >= lid * 0.95 && (lastPre - i) >= 5){ pre.push(i); lastPre = i; }
+    for(let i = hiIdx - 4; i >= 0; i--){
+      if(highs[i] >= lid * 0.94 && (lastPre - i) >= 4){ pre.push(i); lastPre = i; }
     }
     pre.reverse();
     const post = [];
     let lastPost = hiIdx;
-    for(let i = hiIdx + 5; i <= endIdx; i++){
-      if(highs[i] >= lid * 0.95 && (i - lastPost) >= 5){ post.push(i); lastPost = i; }
+    for(let i = hiIdx + 4; i <= endIdx; i++){
+      if(highs[i] >= lid * 0.94 && (i - lastPost) >= 4){ post.push(i); lastPost = i; }
     }
     const tests = [...pre, hiIdx, ...post];
     const testSpan = tests.length >= 2 ? (tests[tests.length - 1] - tests[0]) : 0;
-    const testPass = tests.length >= 2 && testSpan >= 20;
+    const testPass = tests.length >= 2 && testSpan >= 15;
     crit.push({
-      name:'2 · Lid Tests (≥ 2 Highs Within 5%, ≥ 5W Apart, Span ≥ 20W)',
+      name:'2 · Lid Tests (≥ 2 Highs Within 6%, ≥ 4W Apart, Span ≥ 15W)',
       status: testPass ? 'Pass' : 'Fail',
       detail:`${tests.length} test(s), span ${testSpan}w (${tests.slice(0, 4).map(i => fmtDate(bars[i][0])).join(', ')})`
     });
 
-    // Depth between first and last test <= 50%
+    // Depth between first and last test <= 55%
     const loBetween = tests.length >= 2 ? minLowSlice(tests[0], tests[tests.length - 1]) : Infinity;
     const depthPct = (lid > 0 && loBetween < Infinity) ? ((lid - loBetween) / lid) * 100 : 999;
-    const depthPass = tests.length >= 2 && depthPct <= 50;
+    const depthPass = tests.length >= 2 && depthPct <= 55;
     crit.push({
-      name:'3 · Depth Between 1st & Last Test (≤ 50%)',
+      name:'3 · Depth Between 1st & Last Test (≤ 55%)',
       status: depthPass ? 'Pass' : 'Fail',
       detail:`Depth ${depthPct < 999 ? depthPct.toFixed(1) + '%' : 'n/a'} (low ${loBetween < Infinity ? fmtP(loBetween) : '—'} vs lid ${fmtP(lid)})`
     });
 
-    // Close > 40W EMA, and 40W EMA rising (today > 4 weeks ago)
+    // Close > 40W EMA, and 40W EMA is not falling (today's value >= its value 4 weeks ago)
     const above40 = c > ema40[n - 1];
-    const ema40Rising = n >= 5 && ema40[n - 1] > ema40[n - 5];
-    const trendPass = above40 && ema40Rising;
+    const ema40NotFalling = n >= 5 && ema40[n - 1] >= ema40[n - 5];
+    const trendPass = above40 && ema40NotFalling;
     crit.push({
-      name:'4 · Trend (Close > Rising 40W EMA vs 4W Ago)',
+      name:'4 · Trend (Close > Non-Falling 40W EMA vs 4W Ago)',
       status: trendPass ? 'Pass' : 'Fail',
-      detail:`Close ${fmtP(c)} vs 40W EMA ${fmtP(ema40[n - 1])} (${ema40Rising ? 'rising' : 'not rising'})`
+      detail:`Close ${fmtP(c)} vs 40W EMA ${fmtP(ema40[n - 1])} (${ema40NotFalling ? 'not falling' : 'falling'})`
     });
 
     const ext = lid > 0 ? ((c - lid) / lid) * 100 : -999;
@@ -3728,15 +3717,15 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
     const avgVol50Prev1 = prevAvgVolW(n - 2, 50);
     const rvolPrev = (!isNaN(avgVol50Prev1) && avgVol50Prev1 > 0) ? (vols[n - 2] / avgVol50Prev1) : 0;
     const wRvolMax = Math.max(rvolCur, rvolPrev);
-    const volTrigPass = wRvolMax >= 1.2;
+    const volTrigPass = wRvolMax >= 1.0;
 
     const corePass = lidAgePass && testPass && depthPass && trendPass;
-    const isTrig = corePass && ext >= 1.0 && ext <= 10.0 && posInBar >= 0.5 && volTrigPass;
-    const isReady = corePass && !isTrig && ext >= -8.0 && ext <= 1.0;
+    const isTrig = corePass && ext >= 0.5 && ext <= 12.0 && posInBar >= 0.40 && volTrigPass;
+    const isReady = corePass && !isTrig && ext >= -12.0 && ext <= 1.0;
     const status = isTrig ? 'Entry Triggered' : (isReady ? 'Ready' : null);
 
     crit.push({
-      name:'5 · Zone & Volume (Ready -8%..+1%; Triggered +1%..+10%, Upper 50%, Cur/Prev Vol ≥ 1.2×)',
+      name:'5 · Zone & Volume (Ready -12%..+1%; Triggered +0.5%..+12%, Upper 60%, Cur/Prev Vol ≥ 1.0×)',
       status: isTrig ? 'Pass' : (isReady ? 'Unclear' : 'Fail'),
       detail:`Close ${fmtP(c)} (${fmtPct(ext)} vs lid), bar pos ${(posInBar*100).toFixed(0)}%, cur/prev vol ${wRvolMax.toFixed(2)}×`
     });
@@ -3752,15 +3741,15 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
     return makeRes('bo_1w', 'Breakout (1W)', status, entry, stop, lid, bars[hiIdx][0], keyReason, crit);
   }
 
-  // ==================== 3. PULLBACK TO PIVOT (1W) (needs >= 80 weeks) ====================
+  // ==================== 3. PULLBACK TO PIVOT (1W) (needs >= 60 weeks) ====================
   function evalPullbackPivot1w(){
-    if(n < 80) return skip1w('pb_piv_1w', 'Pullback to Pivot (1W)', 80);
-    const maxBoIdx = (n - 1) - 3;
-    const minBoIdx = Math.max(26, (n - 1) - 20);
+    if(n < 60) return skip1w('pb_piv_1w', 'Pullback to Pivot (1W)', 60);
+    const maxBoIdx = (n - 1) - 2;
+    const minBoIdx = Math.max(26, (n - 1) - 30);
     let bestCand = null;
 
     for(let boIdx = maxBoIdx; boIdx >= minBoIdx; boIdx--){
-      const pStart = Math.max(0, boIdx - 52);
+      const pStart = Math.max(0, boIdx - 26);
       let pivot = -Infinity, pivIdx = pStart;
       for(let i = pStart; i <= boIdx - 1; i++){
         if(highs[i] > pivot){ pivot = highs[i]; pivIdx = i; }
@@ -3770,21 +3759,22 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
       let postHi = -Infinity, postHiIdx = boIdx, brokeBelow = false;
       for(let i = boIdx; i < n; i++){
         if(highs[i] > postHi){ postHi = highs[i]; postHiIdx = i; }
-        if(closes[i] < pivot * 0.95){ brokeBelow = true; break; }
+        if(closes[i] < pivot * 0.92){ brokeBelow = true; break; }
       }
       if(brokeBelow) continue;
       const postExt = ((postHi - pivot) / pivot) * 100;
-      if(postExt > 30) continue;
+      if(postExt > 40) continue;
 
       const retestExt = ((c - pivot) / pivot) * 100;
-      if(retestExt < -3.0 || retestExt > 5.0) continue;
+      if(retestExt < -5.0 || retestExt > 7.0) continue;
 
       if(postHiIdx >= n - 1) continue;
       const pbAvgVol = avgSlice(vols, postHiIdx + 1, n - 1);
-      if(isNaN(avgVol50Prev) || avgVol50Prev <= 0 || isNaN(pbAvgVol) || pbAvgVol > avgVol50Prev * 1.0) continue;
+      if(isNaN(avgVol50Prev) || avgVol50Prev <= 0 || isNaN(pbAvgVol) || pbAvgVol > avgVol50Prev * 1.2) continue;
 
       const retestLow = minLowSlice(postHiIdx + 1, n - 1);
-      const isTrig = c > o && c > highs[n - 2];
+      const posInBar = (h > l) ? (c - l) / (h - l) : 0;
+      const isTrig = c > o && (c > highs[n - 2] || posInBar >= 0.5);
       const status = isTrig ? 'Entry Triggered' : 'Ready';
       const cand = {boIdx, pivIdx, pivot, postHi, postHiIdx, postExt, retestExt, pbAvgVol, retestLow, isTrig, status};
       if(!bestCand || (cand.isTrig && !bestCand.isTrig)){
@@ -3794,25 +3784,25 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
     }
 
     if(!bestCand){
-      const crit = [{name:'1 · 52W Breakout (3–20W Ago) & Retest (-3%..+5% of Pivot)', status:'Fail', detail:'No post-breakout weekly pivot retest meeting all conditions'}];
+      const crit = [{name:'1 · 26W Breakout (2–30W Ago) & Retest (-5%..+7% of Pivot)', status:'Fail', detail:'No post-breakout weekly pivot retest meeting all conditions'}];
       return makeRes('pb_piv_1w', 'Pullback to Pivot (1W)', null, null, null, null, d, 'No qualifying 1W pullback to pivot', crit);
     }
 
     const {boIdx, pivIdx, pivot, postHi, postExt, retestExt, pbAvgVol, retestLow, isTrig, status} = bestCand;
     const boWeeksAgo = (n - 1) - boIdx;
     const crit = [
-      {name:'1 · 52W High Breakout (3–20W Ago, Post-BO High ≤ +30%)', status:'Pass',
+      {name:'1 · 26W High Breakout (2–30W Ago, Post-BO High ≤ +40%)', status:'Pass',
        detail:`Pivot ${fmtP(pivot)} (${fmtDate(bars[pivIdx][0])}); BO ${boWeeksAgo}w ago (${fmtDate(bars[boIdx][0])}), post-BO high ${fmtP(postHi)} (+${postExt.toFixed(1)}%)`},
-      {name:'2 · Retest (-3%..+5%, No Close < -5%) & Pullback Vol ≤ 1.0×', status:'Pass',
+      {name:'2 · Retest (-5%..+7%, No Close < -8%) & Pullback Vol ≤ 1.2×', status:'Pass',
        detail:`Close ${fmtP(c)} (${fmtPct(retestExt)} vs pivot); pullback vol ${(pbAvgVol / avgVol50Prev).toFixed(2)}× of 50W avg`},
-      {name:'3 · Entry Trigger (Green Week Closing > Previous Week High)', status: isTrig ? 'Pass' : 'Unclear',
-       detail: isTrig ? `Green close ${fmtP(c)} > prev high ${fmtP(highs[n - 2])}` : 'Ready — awaiting green week closing above prev week high'}
+      {name:'3 · Entry Trigger (Green Week > Prev High OR Upper Half of Range)', status: isTrig ? 'Pass' : 'Unclear',
+       detail: isTrig ? `Green close ${fmtP(c)} triggered` : 'Ready — awaiting green week > prev high or upper half of range'}
     ];
     const entry = h;
     const stop = Math.min(retestLow, pivot * 0.97);
     const risk = entry > 0 ? ((entry - stop) / entry) * 100 : 0;
     const keyReason = isTrig
-      ? `Entry Triggered (green > prev high on ${fmtP(pivot)} pivot retest) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+      ? `Entry Triggered on ${fmtP(pivot)} pivot retest · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
       : `Ready (retesting ${fmtP(pivot)} pivot, ${fmtPct(retestExt)}, vol ${(pbAvgVol/avgVol50Prev).toFixed(2)}×) · Entry > ${fmtP(entry)}, Stop ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`;
     return makeRes('pb_piv_1w', 'Pullback to Pivot (1W)', status, entry, stop, pivot, bars[pivIdx][0], keyReason, crit);
   }
@@ -3897,9 +3887,9 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
     return makeRes('pb_ema10_1w', 'Pullback to 10W EMA (1W)', status, entry, stop, entry, d, keyReason, crit);
   }
 
-  // ==================== 5. TIGHT (1W) — SEPARATE PATTERN (needs >= 60 weeks) ====================
+  // ==================== 5. TIGHT (1W) — SEPARATE PATTERN (needs >= 50 weeks) ====================
   function evalTight1w(){
-    if(n < 60) return skip1w('tight_1w', 'Tight (1W)', 60);
+    if(n < 50) return skip1w('tight_1w', 'Tight (1W)', 50);
     const crit = [];
     let maxC = -Infinity, minC = Infinity, maxH = -Infinity, minL = Infinity, vSum = 0;
     for(let i = n - 3; i < n; i++){
@@ -3912,14 +3902,14 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
     const bandPct = maxC > 0 ? ((maxC - minC) / maxC) * 100 : 999;
     const lastRngPct = c > 0 ? ((h - l) / c) * 100 : 999;
     const avgVol3 = vSum / 3;
-    const bandPass = bandPct <= 2.0;
-    const rngPass = lastRngPct <= 4.0;
-    const volPass = !isNaN(avgVol50Prev) && avgVol50Prev > 0 && avgVol3 <= avgVol50Prev * 0.9;
+    const bandPass = bandPct <= 3.0;
+    const rngPass = lastRngPct <= 6.0;
+    const volPass = !isNaN(avgVol50Prev) && avgVol50Prev > 0 && avgVol3 <= avgVol50Prev * 1.1;
     const ema40Pass = c > ema40[n - 1];
 
-    crit.push({name:'1 · Close Band (Last 3W Closes Within ≤ 2.0%)', status: bandPass ? 'Pass' : 'Fail', detail:`3W close band ${bandPct.toFixed(2)}% (${fmtP(minC)}–${fmtP(maxC)}, ≤2.00% req)`});
-    crit.push({name:'2 · Latest Week Range (H - L ≤ 4.0% of Close)', status: rngPass ? 'Pass' : 'Fail', detail:`Latest week range ${lastRngPct.toFixed(2)}% of close (≤4.00% req)`});
-    crit.push({name:'3 · Volume (3W Avg Vol ≤ 0.9× 50W Avg)', status: volPass ? 'Pass' : 'Fail', detail:`3W avg vol ${(!isNaN(avgVol50Prev)&&avgVol50Prev>0)?(avgVol3/avgVol50Prev).toFixed(2)+'×':'n/a'} of 50W avg (≤0.90× req)`});
+    crit.push({name:'1 · Close Band (Last 3W Closes Within ≤ 3.0%)', status: bandPass ? 'Pass' : 'Fail', detail:`3W close band ${bandPct.toFixed(2)}% (${fmtP(minC)}–${fmtP(maxC)}, ≤3.00% req)`});
+    crit.push({name:'2 · Latest Week Range (H - L ≤ 6.0% of Close)', status: rngPass ? 'Pass' : 'Fail', detail:`Latest week range ${lastRngPct.toFixed(2)}% of close (≤6.00% req)`});
+    crit.push({name:'3 · Volume (3W Avg Vol ≤ 1.1× 50W Avg)', status: volPass ? 'Pass' : 'Fail', detail:`3W avg vol ${(!isNaN(avgVol50Prev)&&avgVol50Prev>0)?(avgVol3/avgVol50Prev).toFixed(2)+'×':'n/a'} of 50W avg (≤1.10× req)`});
     crit.push({name:'4 · Trend Filter (Close > 40W EMA)', status: ema40Pass ? 'Pass' : 'Fail', detail:`Close ${fmtP(c)} vs 40W EMA ${fmtP(ema40[n - 1])}`});
 
     const isValid = bandPass && rngPass && volPass && ema40Pass;
@@ -3932,12 +3922,67 @@ function evaluate1wSetupsForStock(stock, refTradingDate){
     return makeRes('tight_1w', 'Tight (1W)', status, entry, stop, entry, d, keyReason, crit, {bandPct});
   }
 
+  // ==================== 6. BASE (1W) (needs >= 52 weeks) ====================
+  function evalBase1w(){
+    if(n < 52) return skip1w('base_1w', 'Base (1W)', 52);
+    const crit = [];
+    const lo0 = Math.max(0, n - 52);
+    let hiIdx = lo0;
+    for(let i = lo0 + 1; i < n; i++){
+      if(highs[i] > highs[hiIdx]) hiIdx = i;
+    }
+    const peak = highs[hiIdx];
+    const baseLen = (n - 1) - hiIdx;
+    const peakAgePass = baseLen >= 5 && baseLen <= 40;
+    const durTag = baseLen <= 12 ? 'Short Base' : 'Long Base';
+    crit.push({
+      name:'1 · Peak Age (52W High, 5 to 40 Weeks Ago)',
+      status: peakAgePass ? 'Pass' : 'Fail',
+      detail:`Peak ${fmtP(peak)} (${fmtDate(bars[hiIdx][0])}, ${baseLen}w ago${peakAgePass ? ' · ' + durTag : ''})`
+    });
+
+    const baseLo = minLowSlice(hiIdx, n - 1);
+    const depthPct = peak > 0 ? ((peak - baseLo) / peak) * 100 : 999;
+    const depthPass = depthPct <= 35;
+    crit.push({
+      name:'2 · Base Depth (≤ 35% Peak to Lowest Low)',
+      status: depthPass ? 'Pass' : 'Fail',
+      detail:`Depth ${depthPct.toFixed(1)}% (peak ${fmtP(peak)} → low ${fmtP(baseLo)}, ≤35% req)`
+    });
+
+    const trendPass = c > ema40[n - 1];
+    crit.push({
+      name:'3 · Trend (Close > 40W EMA)',
+      status: trendPass ? 'Pass' : 'Fail',
+      detail:`Close ${fmtP(c)} vs 40W EMA ${fmtP(ema40[n - 1])}`
+    });
+
+    const baseAvgVol = avgSlice(vols, hiIdx, n - 1);
+    const volPass = !isNaN(avgVol50Prev) && avgVol50Prev > 0 && !isNaN(baseAvgVol) && baseAvgVol <= avgVol50Prev * 1.1;
+    crit.push({
+      name:'4 · Volume (Base Avg Vol ≤ 1.1× 50W Avg)',
+      status: volPass ? 'Pass' : 'Fail',
+      detail:`Base avg vol ${(!isNaN(avgVol50Prev)&&avgVol50Prev>0)?(baseAvgVol/avgVol50Prev).toFixed(2)+'×':'n/a'} of 50W avg (≤1.10× req)`
+    });
+
+    const isValid = peakAgePass && depthPass && trendPass && volPass;
+    const status = isValid ? 'Valid' : null;
+    const entry = peak;
+    const stop = baseLo;
+    const risk = entry > 0 ? ((entry - stop) / entry) * 100 : 0;
+    const keyReason = isValid
+      ? `Valid · ${durTag} (${baseLen}w, depth ${depthPct.toFixed(1)}%, vol ${(baseAvgVol/avgVol50Prev).toFixed(2)}×) · Entry > ${fmtP(entry)}, Stop < ${fmtP(stop)}, Risk ${risk.toFixed(2)}%`
+      : (crit.find(x => x.status === 'Fail')?.name + ' failed');
+    return makeRes('base_1w', 'Base (1W)', status, entry, stop, entry, bars[hiIdx][0], keyReason, crit, {durTag, baseLen, depthPct});
+  }
+
   const setups = {
     vcp_1w: evalVCP1w(),
     bo_1w: evalBreakout1w(),
     pb_piv_1w: evalPullbackPivot1w(),
     pb_ema10_1w: evalPullbackEma10_1w(),
-    tight_1w: evalTight1w()
+    tight_1w: evalTight1w(),
+    base_1w: evalBase1w()
   };
   const list = SETUP_1W_ITEMS.map(it => setups[it.id]);
   const matched = list.filter(x => x.status);
@@ -3988,37 +4033,6 @@ function matched1wSetupsForStock(s, onlySelected=true){
 function bestSelected1wSetup(s){
   const m = matched1wSetupsForStock(s, true);
   return m[0] || (s && s.w1 ? s.w1.best : null);
-}
-
-function card1wStripHTML(s){
-  if(!STATE.setup1wSel.size || !s.w1) return '';
-  const hits = matched1wSetupsForStock(s, true);
-  if(!hits.length) return '';
-  return `<div class="w1-card-box">
-    <div class="w1-card-hdr">
-      <span>1wk Setups (${s.w1.n}W · RVOL ${s.w1.rvol ? s.w1.rvol.toFixed(2)+'×' : '—'})</span>
-      <button type="button" class="note-btn" data-jump1w="${s.symbol}" title="Switch this card to W (3Y) chart">W Chart</button>
-    </div>
-    ${hits.map(r => {
-      const stCls = (r.status === 'Entry Triggered' || r.status === 'Valid') ? 'b-valid' : 'b-watch';
-      const extraTag = r.id === 'tight_1w' && r.bandPct != null ? `<span class="badge b-cyan">Band ${r.bandPct.toFixed(2)}%</span>` : '';
-      return `<div class="e1h-res-item">
-        <div class="e1h-res-top">
-          <span>${r.name}</span>
-          <span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap">
-            <span class="badge ${stCls}">${r.status}</span>
-            ${extraTag}
-            ${r.wideStop ? `<span class="badge b-red">Wide stop</span>` : ''}
-          </span>
-        </div>
-        <div class="e1h-res-grid">
-          <div class="e1h-kv"><span>Entry</span><span>&gt; ${fmtP(r.entry)}</span></div>
-          <div class="e1h-kv"><span>Stop</span><span class="neg">${fmtP(r.stop)}</span></div>
-          <div class="e1h-kv"><span>Risk %</span><span class="${r.wideStop?'neg':''}">${r.riskPct!=null?r.riskPct.toFixed(2)+'%':'—'}</span></div>
-        </div>
-      </div>`;
-    }).join('')}
-  </div>`;
 }
 
 // ================= 1HR ENTRY SETUPS ENGINE (COMPLETED 1H BARS ONLY — SEPARATE FROM DAILY/WEEKLY) =================
@@ -4685,37 +4699,6 @@ function matched1hEntriesForStock(s, onlySelected=true){
 function bestSelected1hEntry(s){
   const m = matched1hEntriesForStock(s, true);
   return m[0] || (s && s.e1h ? s.e1h.best : null);
-}
-
-function card1hStripHTML(s){
-  if(!STATE.entry1hSel.size || !s.e1h) return '';
-  const hits = matched1hEntriesForStock(s, true);
-  if(!hits.length) return '';
-  return `<div class="e1h-card-box">
-    <div class="e1h-card-hdr">
-      <span>1hr Entry Setups (${s.e1h.n}H · RVOL ${s.e1h.rvol ? s.e1h.rvol.toFixed(2)+'×' : '—'})</span>
-      <button type="button" class="note-btn" data-jump1h="${s.symbol}" title="Switch this card to 1H chart">1H Chart</button>
-    </div>
-    ${hits.map(r => {
-      const stCls = (r.status === 'Entry Triggered' || r.status === 'Valid') ? 'b-valid' : 'b-watch';
-      const extraTag = r.id === 'tight_1h' && r.bandPct != null ? `<span class="badge b-cyan">Band ${r.bandPct.toFixed(2)}%</span>` : (r.id === 'emac_1h' && r.tier ? `<span class="badge b-info">${r.tier}</span>` : '');
-      return `<div class="e1h-res-item">
-        <div class="e1h-res-top">
-          <span>${r.name}</span>
-          <span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap">
-            <span class="badge ${stCls}">${r.status}</span>
-            ${extraTag}
-            ${r.wideStop ? `<span class="badge b-red">Wide stop</span>` : ''}
-          </span>
-        </div>
-        <div class="e1h-res-grid">
-          <div class="e1h-kv"><span>Entry</span><span>&gt; ${fmtP(r.entry)}</span></div>
-          <div class="e1h-kv"><span>Stop</span><span class="neg">${fmtP(r.stop)}</span></div>
-          <div class="e1h-kv"><span>Risk %</span><span class="${r.wideStop?'neg':''}">${r.riskPct!=null?r.riskPct.toFixed(2)+'%':'—'}</span></div>
-        </div>
-      </div>`;
-    }).join('')}
-  </div>`;
 }
 
 function renderTimeSetupPanel(){
@@ -7504,7 +7487,8 @@ function cardHTML(s){
     for(const r of w1Hits){
       const icon = r.status === 'Entry Triggered' ? '⚡' : (r.status === 'Valid' ? '✓' : '◉');
       const cls = (r.status === 'Entry Triggered' || r.status === 'Valid') ? 'b-valid' : 'b-watch';
-      badges.push(`<span class="badge ${cls}">${icon} ${r.name} · ${r.status}${r.id==='tight_1w'&&r.bandPct!=null?' ('+r.bandPct.toFixed(2)+'%)':''}</span>`);
+      const w1Tag = r.id === 'tight_1w' && r.bandPct != null ? ` (${r.bandPct.toFixed(2)}%)` : (r.id === 'base_1w' && r.durTag ? ` · ${r.durTag}` : '');
+      badges.push(`<span class="badge ${cls}">${icon} ${r.name} · ${r.status}${w1Tag}</span>`);
       if(r.wideStop) badges.push(`<span class="badge b-red">⚠ Wide stop</span>`);
     }
   }
@@ -7593,8 +7577,7 @@ function cardHTML(s){
           <div data-card-results style="display:${STATE.cardTab[s.symbol]==='results'?'block':'none'}">
             ${cardResHTML(s, STATE.cardResMode[s.symbol] || 'q')}
           </div>
-          ${card1wStripHTML(s)}
-          ${card1hStripHTML(s)}
+
         </div>
         <div class="note-wrap" data-notebox="${s.symbol}" style="display:${((STATE.notes[s.symbol]&&STATE.notes[s.symbol].trim()) || STATE.noteOpen.has(s.symbol)) ? 'flex' : 'none'};flex-direction:column">
           <div class="note-head"><span>📝 Note</span><button type="button" class="saved-cf-del" data-noteclose="${s.symbol}" title="Hide">✕</button></div>
@@ -7709,33 +7692,6 @@ function bindCardEvents(container){
       const nb = container.querySelector(`[data-notetog="${sym}"]`);
       if(nb) nb.classList.toggle('has-note', !!val.trim());
     };
-  });
-  container.querySelectorAll('[data-jump1w]').forEach(btn => btn.onclick = e => {
-    e.stopPropagation();
-    const sym = btn.dataset.jump1w;
-    STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), tf: 'W', range: 780};
-    delete STATE.chartZoom[sym];
-    const card = btn.closest('.card');
-    if(card){
-      card.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b.dataset.ctf === 'W'));
-      card.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('active', +b.dataset.cr === 780));
-      const cv = card.querySelector('canvas[data-sym]');
-      const st = lookupChartStock(sym);
-      if(cv && st) drawChart(cv, st, getChartView(sym));
-    }
-  });
-  container.querySelectorAll('[data-jump1h]').forEach(btn => btn.onclick = e => {
-    e.stopPropagation();
-    const sym = btn.dataset.jump1h;
-    STATE.chartOverrides[sym] = {...(STATE.chartOverrides[sym]||{}), tf: '1H'};
-    ensure1hData(false);
-    const card = btn.closest('.card');
-    if(card){
-      card.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('active', b.dataset.ctf === '1H'));
-      const cv = card.querySelector('canvas[data-sym]');
-      const st = lookupChartStock(sym);
-      if(cv && st) drawChart(cv, st, getChartView(sym));
-    }
   });
   container.querySelectorAll('canvas[data-sym]').forEach(cv => observer.observe(cv));
 }
@@ -8492,7 +8448,7 @@ function openReportModal(sym){
               const vCls = (r.status === 'Entry Triggered' || r.status === 'Valid') ? 'b-valid' : (r.status === 'Ready' ? 'b-watch' : 'b-dim');
               return `<tr>
                 <td><strong>${r.name}</strong></td>
-                <td><span class="badge ${vCls}">${r.status || 'No Match'}</span>${r.wideStop ? ' <span class="badge b-red">Wide stop</span>' : ''}${r.id==='tight_1w'&&r.status&&r.bandPct!=null?` <span class="badge b-cyan">Band ${r.bandPct.toFixed(2)}%</span>`:''}</td>
+                <td><span class="badge ${vCls}">${r.status || 'No Match'}</span>${r.wideStop ? ' <span class="badge b-red">Wide stop</span>' : ''}${r.id==='tight_1w'&&r.status&&r.bandPct!=null?` <span class="badge b-cyan">Band ${r.bandPct.toFixed(2)}%</span>`:''}${r.id==='base_1w'&&r.status&&r.durTag?` <span class="badge b-purple">${r.durTag}</span>`:''}</td>
                 <td class="mono">${r.entry != null ? fmtP(r.entry) : '—'}</td>
                 <td class="mono ${r.stop != null ? 'neg' : ''}">${r.stop != null ? fmtP(r.stop) : '—'}</td>
                 <td class="mono ${r.wideStop ? 'neg' : ''}">${r.riskPct != null ? r.riskPct.toFixed(2) + '%' : '—'}</td>
@@ -8502,7 +8458,7 @@ function openReportModal(sym){
           </tbody>
         </table>
       </div>
-    ` : `<div class="fail-line">Skipped — insufficient completed weekly bars (< 60 weeks).</div>`}
+    ` : `<div class="fail-line">Skipped — insufficient completed weekly bars (< 50 weeks).</div>`}
 
     <div class="sec-title" style="margin-top:18px;border-top:1px solid var(--border);padding-top:12px">
       <span>1hr Entry Setups (Completed 1H Bars Only)</span>
