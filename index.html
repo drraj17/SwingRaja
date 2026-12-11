@@ -248,15 +248,6 @@ button{cursor:pointer;border:none;background:none}
 .fs-hud-float{position:absolute;top:46px;left:8px;z-index:5;display:none;gap:8px;flex-wrap:wrap;font-size:11px;font-family:var(--mono);pointer-events:none;background:rgba(11,15,23,.84);border:1px solid rgba(56,189,248,.35);padding:3px 8px;border-radius:6px;color:#e2e8f0}
 .fs-hud-float.show{display:flex}
 .fs-nav-float{position:absolute;right:62px;bottom:24px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:10px;background:rgba(11,15,23,.84);backdrop-filter:blur(6px);border:1px solid rgba(51,65,85,.75)}
-.draw-grp{display:inline-flex;align-items:center;gap:4px;background:rgba(11,15,23,.65);border:1px solid var(--border);border-radius:8px;padding:2px 4px}
-.draw-grp .tbtn{padding:4px 8px;font-size:11px}
-.draw-grp .tbtn.draw-on{border-color:#38bdf8;color:#e0f2fe;background:rgba(56,189,248,.22);box-shadow:0 0 10px rgba(56,189,248,.22)}
-.draw-grp .tbtn.mag-on{border-color:#f59e0b;color:#fde68a;background:rgba(245,158,11,.20)}
-.draw-col-dot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.75);display:inline-block;vertical-align:middle;cursor:pointer;flex-shrink:0}
-.draw-hint{position:absolute;bottom:24px;left:10px;z-index:6;padding:5px 9px;border-radius:9px;font-size:11px;font-weight:700;background:rgba(11,15,23,.90);backdrop-filter:blur(6px);border:1px solid rgba(56,189,248,.45);color:#bae6fd;display:none;align-items:center;gap:7px;flex-wrap:wrap;max-width:calc(100% - 195px)}
-.draw-hint.show{display:flex}
-.draw-act-btn{padding:3px 8px;border-radius:6px;font-size:10.5px;font-weight:800;background:linear-gradient(135deg,#0ea5e9,#10b981);color:#fff;border:none;cursor:pointer;white-space:nowrap}
-.draw-act-btn:active{transform:scale(.95)}
 
 /* Cards Feed */
 .feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px}
@@ -855,7 +846,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
         </div>
         <div id="ghSyncStatus" style="font-size:11px;color:var(--muted)"></div>
       </div>
-      <div style="font-size:11px;color:var(--dim)">Includes: Watchlists, Drawings (Trend lines &amp; Rays), Notes, Flags, Custom Industries, Custom Filters, Marked stocks, Return rules &amp; Chart overrides.</div>
+      <div style="font-size:11px;color:var(--dim)">Includes: Watchlists, Custom Industries, Custom Filters, Marked stocks, Return rules &amp; Chart overrides.</div>
     </div>
   </div>
 </div>
@@ -916,13 +907,6 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       <button id="fsVolBtn" class="tbtn">Vol</button>
       <button id="fsDotBtn" class="tbtn" title="Show/hide purple dot (Day chart)">● Dot</button>
       <button id="fsXhBtn" class="tbtn" title="Toggle touch crosshair">┼</button>
-      <span class="draw-grp" id="fsDrawGrp">
-        <button id="fsDrawTrendBtn" class="tbtn" title="Draw Trend Line (tap/drag 2 points)">╱ Trend</button>
-        <button id="fsDrawRayBtn" class="tbtn" title="Draw Horizontal Ray from 1 candle (expands right)">→ Ray</button>
-        <button id="fsMagnetBtn" class="tbtn mag-on" title="Magnetic Snap to Candle OHLC">🧲</button>
-        <button id="fsDrawColorBtn" class="tbtn" title="Cycle line colour" style="padding:3px 6px"><span id="fsDrawColDot" class="draw-col-dot" style="background:#38bdf8"></span></button>
-        <button id="fsDrawDelBtn" class="tbtn" title="Delete selected drawing (or clear chart drawings)" style="color:#fda4af">🗑</button>
-      </span>
     </div>
     <button id="fsCloseBtn" class="close-btn" title="Close (Esc)">✕</button>
   </div>
@@ -935,7 +919,6 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       <span id="fsChg" class="mono chg"></span>
     </div>
     <div id="fsHud" class="fs-hud-float"></div>
-    <div id="fsDrawHint" class="draw-hint"></div>
     <div class="fs-nav-float">
       <button id="fsPrevBtn" class="fs-nav-btn" title="Previous chart (←)">‹ Prev</button>
       <span id="fsIdx" class="fs-cnt"></span>
@@ -1018,11 +1001,6 @@ const STATE = {
   flagOpen: false,
   notes: loadNotes(),
   noteOpen: new Set(),
-  drawings: loadDrawings(),
-  drawTool: null,
-  drawMagnet: (function(){ try{ const v = localStorage.getItem('sr_draw_magnet_v1'); return v === null ? true : v === '1'; }catch(e){ return true; } })(),
-  drawColor: (function(){ try{ return localStorage.getItem('sr_draw_color_v1') || '#38bdf8'; }catch(e){ return '#38bdf8'; } })(),
-  selectedDrawingId: null,
   fsList: [],
   fsIndex: -1,
   sort: 'conf',
@@ -1099,169 +1077,6 @@ function loadNotes(){
 function saveNotes(silent=false){
   try{ localStorage.setItem('sr_notes_v1', JSON.stringify(STATE.notes)); }catch(e){}
   if(!silent) markSyncDirty();
-}
-const DRAW_COLORS = ['#38bdf8', '#f59e0b', '#10b981', '#f43f5e', '#a78bfa'];
-function loadDrawings(){
-  try{ const r = JSON.parse(localStorage.getItem('sr_drawings_v1') || 'null'); if(r && typeof r === 'object') return r; }catch(e){}
-  return {};
-}
-function saveDrawings(silent=false){
-  try{ localStorage.setItem('sr_drawings_v1', JSON.stringify(STATE.drawings)); }catch(e){}
-  if(!silent) markSyncDirty();
-}
-function saveDrawPrefs(silent=false){
-  try{
-    localStorage.setItem('sr_draw_magnet_v1', STATE.drawMagnet ? '1' : '0');
-    localStorage.setItem('sr_draw_color_v1', STATE.drawColor);
-  }catch(e){}
-  if(!silent) markSyncDirty();
-}
-function getSymbolDrawings(sym){
-  const arr = STATE.drawings && STATE.drawings[sym];
-  return Array.isArray(arr) ? arr : [];
-}
-function cycleDrawColor(){
-  const idx = DRAW_COLORS.indexOf(STATE.drawColor);
-  STATE.drawColor = DRAW_COLORS[(idx + 1) % DRAW_COLORS.length];
-  if(STATE.selectedDrawingId){
-    for(const sym in STATE.drawings){
-      const d = (STATE.drawings[sym] || []).find(x => x.id === STATE.selectedDrawingId);
-      if(d){ d.color = STATE.drawColor; d.updatedAt = new Date().toISOString(); saveDrawings(); break; }
-    }
-  }
-  saveDrawPrefs();
-  updateDrawToolbars();
-  redrawVisibleCharts();
-}
-function setDrawTool(tool){
-  STATE.drawTool = (STATE.drawTool === tool) ? null : tool;
-  if(STATE.drawTool){
-    STATE.selectedDrawingId = null;
-  }
-  document.querySelectorAll('canvas[data-sym], #modalCanvas, #fsCanvas').forEach(cv => {
-    cv._draftStart = null;
-    cv._draftCur = null;
-    cv._snapPreview = null;
-  });
-  updateDrawToolbars();
-  redrawVisibleCharts();
-}
-function confirmAimedPointOnCanvas(cv){
-  if(!cv || !STATE.drawTool || !cv._snapPreview) return;
-  const pt = {...cv._snapPreview};
-  if(STATE.drawTool === 'ray'){
-    if(cv._commitRay) cv._commitRay(pt);
-    return;
-  }
-  if(!cv._draftStart){
-    cv._draftStart = pt;
-    cv._draftCur = {...pt};
-    if(navigator.vibrate) try{ navigator.vibrate(12); }catch(e){}
-    updateDrawToolbars();
-    redrawVisibleCharts();
-    toast('Start locked — aim end point (even beyond last candle) & click/tap');
-  } else if(cv._commitDrawing){
-    cv._commitDrawing(cv._draftStart, pt);
-  }
-}
-function toggleDrawMagnet(){
-  STATE.drawMagnet = !STATE.drawMagnet;
-  saveDrawPrefs();
-  updateDrawToolbars();
-  toast(STATE.drawMagnet ? '🧲 Magnetic snap ON' : 'Magnetic snap OFF');
-}
-function deleteSelectedOrPromptClear(sym){
-  const list = getSymbolDrawings(sym);
-  if(STATE.selectedDrawingId){
-    const idx = list.findIndex(d => d.id === STATE.selectedDrawingId);
-    if(idx >= 0){
-      list.splice(idx, 1);
-      if(!list.length) delete STATE.drawings[sym];
-      STATE.selectedDrawingId = null;
-      saveDrawings();
-      updateDrawToolbars();
-      redrawVisibleCharts();
-      toast('Deleted drawing');
-      return;
-    }
-  }
-  if(!list.length){ toast('No drawings on this chart'); return; }
-  if(confirm(`Delete all ${list.length} drawing${list.length>1?'s':''} on ${sym}?`)){
-    delete STATE.drawings[sym];
-    STATE.selectedDrawingId = null;
-    saveDrawings();
-    updateDrawToolbars();
-    redrawVisibleCharts();
-    toast('Cleared drawings on ' + sym);
-  }
-}
-function updateDrawToolbars(){
-  const tOn = STATE.drawTool === 'trend';
-  const rOn = STATE.drawTool === 'ray';
-  const mOn = !!STATE.drawMagnet;
-  ['fsDrawTrendBtn', 'repDrawTrendBtn'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.toggle('draw-on', tOn); });
-  ['fsDrawRayBtn', 'repDrawRayBtn'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.toggle('draw-on', rOn); });
-  ['fsMagnetBtn', 'repMagnetBtn'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.toggle('mag-on', mOn); });
-  ['fsDrawColDot', 'repDrawColDot'].forEach(id => { const el = document.getElementById(id); if(el) el.style.background = STATE.drawColor; });
-  const fsCv = document.getElementById('fsCanvas');
-  const repCv = document.getElementById('modalCanvas');
-  const activeCv = (document.getElementById('fsModal')?.classList.contains('open') ? fsCv : repCv);
-  const draftStart = activeCv && activeCv._draftStart;
-  const snapPrev = activeCv && activeCv._snapPreview;
-
-  const hint = document.getElementById('fsDrawHint');
-  if(hint){
-    if(STATE.drawTool === 'ray'){
-      const posTxt = snapPrev ? ` (${snapPrev.off > 0 ? '+'+snapPrev.off+' bar' : fmtDate(snapPrev.t)} · ${fmtP(snapPrev.p)})` : '';
-      hint.innerHTML = `<span>→ Ray (1-point): Select candle${posTxt} &amp; click/tap</span>`
-        + (snapPrev ? `<button type="button" class="draw-act-btn" id="fsConfirmPtBtn">📍 Place Ray</button>` : '');
-      hint.classList.add('show');
-      const cBtn = document.getElementById('fsConfirmPtBtn');
-      if(cBtn) cBtn.onclick = e => { e.stopPropagation(); confirmAimedPointOnCanvas(fsCv); };
-    } else if(STATE.drawTool === 'trend'){
-      if(!draftStart){
-        const posTxt = snapPrev ? ` (${snapPrev.off > 0 ? '+'+snapPrev.off+' bar' : fmtDate(snapPrev.t)} · ${fmtP(snapPrev.p)})` : '';
-        hint.innerHTML = `<span>╱ Trend: Select start${posTxt} &amp; click/tap</span>`
-          + (snapPrev ? `<button type="button" class="draw-act-btn" id="fsConfirmPtBtn">📍 Start Here</button>` : '');
-      } else {
-        const endTxt = snapPrev ? ` → ${snapPrev.off > 0 ? '+'+snapPrev.off+' bar' : fmtDate(snapPrev.t)} · ${fmtP(snapPrev.p)}` : '';
-        hint.innerHTML = `<span>Start ${fmtP(draftStart.p)}${endTxt} — click/tap end</span>`
-          + (snapPrev ? `<button type="button" class="draw-act-btn" id="fsConfirmPtBtn">✓ Finish</button>` : '');
-      }
-      hint.classList.add('show');
-      const cBtn = document.getElementById('fsConfirmPtBtn');
-      if(cBtn) cBtn.onclick = e => { e.stopPropagation(); confirmAimedPointOnCanvas(fsCv); };
-    } else if(STATE.selectedDrawingId){
-      hint.innerHTML = `<span>Selected — drag handle/line or tap 🗑</span>`;
-      hint.classList.add('show');
-    } else {
-      hint.classList.remove('show');
-    }
-  }
-
-  const repHint = document.getElementById('repDrawHint');
-  if(repHint){
-    if(STATE.drawTool === 'ray'){
-      repHint.innerHTML = `<span>Select 1 candle &amp; click/tap to place Ray</span>`
-        + (snapPrev ? `<button type="button" class="draw-act-btn" id="repConfirmPtBtn">📍 Place Ray</button>` : '');
-      const rcBtn = document.getElementById('repConfirmPtBtn');
-      if(rcBtn) rcBtn.onclick = e => { e.stopPropagation(); confirmAimedPointOnCanvas(repCv); };
-    } else if(STATE.drawTool === 'trend'){
-      if(!draftStart){
-        repHint.innerHTML = `<span>Select start &amp; click/tap chart</span>`
-          + (snapPrev ? `<button type="button" class="draw-act-btn" id="repConfirmPtBtn">📍 Start Here</button>` : '');
-      } else {
-        repHint.innerHTML = `<span>Start ${fmtP(draftStart.p)} — click/tap end point</span>`
-          + (snapPrev ? `<button type="button" class="draw-act-btn" id="repConfirmPtBtn">✓ Finish</button>` : '');
-      }
-      const rcBtn = document.getElementById('repConfirmPtBtn');
-      if(rcBtn) rcBtn.onclick = e => { e.stopPropagation(); confirmAimedPointOnCanvas(repCv); };
-    } else if(STATE.selectedDrawingId){
-      repHint.innerHTML = `<span>Selected — drag handle or tap 🗑</span>`;
-    } else {
-      repHint.innerHTML = `<span>Select place &amp; click to draw</span>`;
-    }
-  }
 }
 function flagBtnHTML(sym){
   const fid = STATE.flags[sym];
@@ -5748,9 +5563,8 @@ function drawChart(canvas, stock, opts={}){
   }
   const maxVisible = tf==='1H' ? Math.max(45, Math.min(460, Math.round(range * 1.1))) : (tf==='D' ? range : (tf==='W' ? Math.max(40, Math.round(range/5)) : Math.max(24, Math.round(range/21))));
   const maxPan = Math.max(0, barsToUse.length - maxVisible);
-  const minPan = -Math.max(30, Math.round(maxVisible * 0.45));
-  const defaultPan = -Math.min(10, Math.max(6, Math.round(maxVisible * 0.08)));
-  const rawPan = opts.pan != null ? opts.pan : (STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : defaultPan);
+  const minPan = -Math.max(12, Math.round(maxVisible * 0.35));
+  const rawPan = opts.pan != null ? opts.pan : (STATE.chartPan[stock.symbol] != null ? STATE.chartPan[stock.symbol] : -3);
   const pan = Math.max(minPan, Math.min(maxPan, Math.round(rawPan)));
   const rightBlank = pan < 0 ? -pan : 0;
   const effPan = Math.max(0, pan);
@@ -6054,305 +5868,8 @@ function drawChart(canvas, stock, opts={}){
     }
   }
 
-  // Store metadata for panning, crosshair & drawings
-  const metaObj = {rawBars, vis, startIdx, endIdx, tf, W, H, padL, padR, plotW, plotH, padT, xOf, yOf, pOfY, stepW, minPan, maxPan, pan, totalSlots};
-  canvas._meta = metaObj;
-
-  // Render User Drawings (Trend Lines & 1-Point Rays) clipped to plot area
-  const savedList = getSymbolDrawings(stock.symbol);
-  const draft = (canvas._draftStart && canvas._draftCur) ? [{
-    id: '__draft__',
-    type: STATE.drawTool || 'trend',
-    tf,
-    t1: canvas._draftStart.t,
-    off1: canvas._draftStart.off || 0,
-    p1: canvas._draftStart.p,
-    t2: canvas._draftCur.t,
-    off2: canvas._draftCur.off || 0,
-    p2: canvas._draftCur.p,
-    color: STATE.drawColor,
-    isDraft: true
-  }] : [];
-  const allDrawings = draft.length ? [...savedList, ...draft] : savedList;
-
-  if(allDrawings.length || canvas._snapPreview){
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(padL, padT, plotW, plotH);
-    ctx.clip();
-
-    for(const d of allDrawings){
-      const proj = projectDrawingScreen(d, metaObj);
-      if(!proj) continue;
-      const col = d.color || '#38bdf8';
-      const isSel = d.isDraft || d.id === STATE.selectedDrawingId;
-
-      if(isSel){
-        ctx.save();
-        ctx.strokeStyle = col;
-        ctx.globalAlpha = 0.26;
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(proj.x1, proj.y1);
-        ctx.lineTo(proj.endX, proj.endY);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      ctx.save();
-      ctx.strokeStyle = col;
-      ctx.lineWidth = isSel ? 2.2 : 1.7;
-      if(d.isDraft) ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.moveTo(proj.x1, proj.y1);
-      ctx.lineTo(proj.endX, proj.endY);
-      ctx.stroke();
-      ctx.restore();
-
-      if(isSel){
-        const handles = proj.isSinglePoint ? [[proj.x1, proj.y1]] : [[proj.x1, proj.y1], [proj.x2, proj.y2]];
-        for(const [hx, hy] of handles){
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
-          ctx.fillStyle = '#0f172a';
-          ctx.fill();
-          ctx.lineWidth = 2.2;
-          ctx.strokeStyle = col;
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-    }
-
-    // Live Magnetic Snap '+' Crosshair + Preview Ray/Guides while aiming or dragging
-    if(canvas._snapPreview){
-      const sp = canvas._snapPreview;
-      const activeCol = sp.snapTag ? '#f59e0b' : (STATE.drawColor || '#38bdf8');
-      ctx.save();
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = sp.snapTag ? 'rgba(245,158,11,.48)' : 'rgba(56,189,248,.42)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(padL, sp.y); ctx.lineTo(padL + plotW, sp.y);
-      ctx.moveTo(sp.x, padT); ctx.lineTo(sp.x, padT + plotH);
-      ctx.stroke();
-
-      // If Ray tool is active, preview the horizontal ray extending right from the aimed candle
-      if(STATE.drawTool === 'ray'){
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = STATE.drawColor || '#38bdf8';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(sp.x, sp.y);
-        ctx.lineTo(padL + plotW, sp.y);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-
-      // Crisp '+' reticle & snap ring at exact target point (above finger on touch)
-      ctx.beginPath();
-      ctx.arc(sp.x, sp.y, sp.snapTag ? 8 : 6, 0, Math.PI * 2);
-      ctx.fillStyle = sp.snapTag ? 'rgba(245,158,11,.22)' : 'rgba(56,189,248,.20)';
-      ctx.fill();
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = activeCol;
-      ctx.stroke();
-
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(sp.x - 10, sp.y); ctx.lineTo(sp.x + 10, sp.y);
-      ctx.moveTo(sp.x, sp.y - 10); ctx.lineTo(sp.x, sp.y + 10);
-      ctx.stroke();
-
-      const futureTag = sp.off > 0 ? ` (+${sp.off} bar)` : '';
-      const lbl = (sp.snapTag ? `🧲 ${sp.snapTag}: ` : '') + sp.p.toFixed(sp.p > 1000 ? 1 : 2) + futureTag;
-      ctx.font = 'bold 10px ui-monospace,monospace';
-      const lw = ctx.measureText(lbl).width + 10;
-      const lx = Math.max(padL + 4, Math.min(W - padR - lw - 4, sp.x + 12));
-      const ly = Math.max(padT + 4, Math.min(padT + plotH - 20, sp.y - 24));
-      ctx.fillStyle = 'rgba(11,15,23,.92)';
-      ctx.strokeStyle = activeCol;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      if(ctx.roundRect) ctx.roundRect(lx, ly, lw, 16, 4); else ctx.rect(lx, ly, lw, 16);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = sp.snapTag ? '#fde68a' : '#e0f2fe';
-      ctx.fillText(lbl, lx + 5, ly + 11.5);
-      ctx.restore();
-    }
-
-    ctx.restore();
-
-    // Right-axis price pill for horizontal rays & active Ray preview
-    for(const d of allDrawings){
-      const proj = projectDrawingScreen(d, metaObj);
-      if(!proj || !proj.isHorizontalRay) continue;
-      if(proj.y1 >= padT && proj.y1 <= padT + plotH){
-        ctx.fillStyle = d.color || '#38bdf8';
-        ctx.fillRect(W - padR + 1, proj.y1 - 7, padR - 2, 14);
-        ctx.fillStyle = '#070b14';
-        ctx.font = 'bold 9.5px ui-monospace,monospace';
-        ctx.fillText(d.p1.toFixed(d.p1 > 1000 ? 0 : 1), W - padR + 4, proj.y1 + 3);
-      }
-    }
-    if(canvas._snapPreview && STATE.drawTool === 'ray'){
-      const sp = canvas._snapPreview;
-      if(sp.y >= padT && sp.y <= padT + plotH){
-        ctx.fillStyle = STATE.drawColor || '#38bdf8';
-        ctx.fillRect(W - padR + 1, sp.y - 7, padR - 2, 14);
-        ctx.fillStyle = '#070b14';
-        ctx.font = 'bold 9.5px ui-monospace,monospace';
-        ctx.fillText(sp.p.toFixed(sp.p > 1000 ? 0 : 1), W - padR + 4, sp.y + 3);
-      }
-    }
-  }
-}
-// ================= TREND LINE & RAY PROJECTION + MAGNETIC SNAP HELPERS =================
-function findBarIndexForTime(rawBars, t, tf){
-  if(!rawBars || !rawBars.length || !t) return -1;
-  const ts = String(t).trim();
-  const n = rawBars.length;
-  if(tf === '1H'){
-    let lo = 0, hi = n - 1, ans = 0;
-    while(lo <= hi){
-      const mid = (lo + hi) >> 1;
-      const bm = rawBars[mid][0];
-      if(bm === ts) return mid;
-      if(bm < ts){ ans = mid; lo = mid + 1; }
-      else hi = mid - 1;
-    }
-    return ans;
-  }
-  const day = ts.slice(0, 10);
-  if(tf === 'M'){
-    const ym = day.slice(0, 7);
-    let ans = 0;
-    for(let i = 0; i < n; i++){
-      const bym = rawBars[i][0].slice(0, 7);
-      if(bym === ym) return i;
-      if(bym < ym) ans = i;
-    }
-    return ans;
-  }
-  if(tf === 'W'){
-    // Weekly bar timestamp is the Friday close of that week -> first bar >= day
-    let lo = 0, hi = n - 1, ans = n - 1;
-    while(lo <= hi){
-      const mid = (lo + hi) >> 1;
-      const bd = rawBars[mid][0].slice(0, 10);
-      if(bd >= day){ ans = mid; hi = mid - 1; }
-      else lo = mid + 1;
-    }
-    return ans;
-  }
-  // Daily ('D')
-  let lo = 0, hi = n - 1, ans = 0;
-  while(lo <= hi){
-    const mid = (lo + hi) >> 1;
-    const bd = rawBars[mid][0].slice(0, 10);
-    if(bd === day) return mid;
-    if(bd < day){ ans = mid; lo = mid + 1; }
-    else hi = mid - 1;
-  }
-  return ans;
-}
-
-function encodeBarIndex(rawBars, gi){
-  const lastIdx = rawBars.length - 1;
-  if(gi <= lastIdx){
-    const safeIdx = Math.max(0, gi);
-    return {t: rawBars[safeIdx][0], off: 0, gi: safeIdx};
-  }
-  return {t: rawBars[lastIdx][0], off: gi - lastIdx, gi};
-}
-
-function projectDrawingScreen(d, m){
-  if(!m || !m.rawBars || !m.rawBars.length) return null;
-  const is1hDraw = d.tf === '1H';
-  const is1hView = m.tf === '1H';
-  if(is1hDraw !== is1hView) return null;
-  const base1 = findBarIndexForTime(m.rawBars, d.t1, m.tf);
-  if(base1 < 0) return null;
-  const gi1 = base1 + (d.off1 || 0);
-  const x1 = m.xOf(gi1 - m.startIdx);
-  const y1 = m.yOf(d.p1);
-
-  // 1-point Horizontal Ray from selected candle extending right beyond the last candle
-  const isHorizontalRay = d.type === 'ray' && (!d.t2 || d.singlePoint);
-  if(isHorizontalRay){
-    const endX = m.padL + m.plotW;
-    return {x1, y1, x2: endX, y2: y1, endX, endY: y1, gi1, gi2: gi1, isSinglePoint: true, isHorizontalRay: true};
-  }
-
-  const base2 = findBarIndexForTime(m.rawBars, d.t2, m.tf);
-  if(base2 < 0) return null;
-  const gi2 = base2 + (d.off2 || 0);
-  const x2 = m.xOf(gi2 - m.startIdx);
-  const y2 = m.yOf(d.p2);
-  let endX = x2, endY = y2;
-  if(d.type === 'ray'){
-    const dx = x2 - x1, dy = y2 - y1;
-    if(Math.hypot(dx, dy) > 0.5){
-      const maxDist = (m.W || 1200) + (m.H || 800) + 400;
-      const scale = maxDist / Math.hypot(dx, dy);
-      endX = x1 + dx * scale;
-      endY = y1 + dy * scale;
-    }
-  }
-  return {x1, y1, x2, y2, endX, endY, gi1, gi2, isSinglePoint: false, isHorizontalRay: false};
-}
-
-function distToSegment(px, py, x1, y1, x2, y2){
-  const dx = x2 - x1, dy = y2 - y1;
-  const len2 = dx * dx + dy * dy;
-  if(len2 <= 1e-6) return Math.hypot(px - x1, py - y1);
-  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
-  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
-}
-
-function snapChartPoint(m, x, y){
-  const cx = Math.max(m.padL, Math.min(m.padL + m.plotW, x));
-  const cy = Math.max(m.padT, Math.min(m.padT + m.plotH, y));
-  // Allow aiming across ALL slots (0 .. m.totalSlots - 1), including future space beyond the last candle!
-  const slotIdx = Math.max(0, Math.min(m.totalSlots - 1, Math.round((cx - m.padL) / m.stepW - 0.5)));
-  const gi = m.startIdx + slotIdx;
-  const lastIdx = m.rawBars.length - 1;
-  const isFuture = gi > lastIdx;
-  const bar = !isFuture ? m.rawBars[gi] : null;
-  const enc = encodeBarIndex(m.rawBars, gi);
-
-  let snapX = m.xOf(slotIdx);
-  let snapY = cy;
-  let price = +m.pOfY(cy).toFixed(2);
-  let snapTag = '';
-
-  if(STATE.drawMagnet && bar){
-    const cands = [
-      ['H', bar[2]],
-      ['L', bar[3]],
-      ['O', bar[1]],
-      ['C', bar[4]]
-    ];
-    let bestDist = Infinity, bestTag = '', bestPrice = price;
-    for(const [tag, val] of cands){
-      if(val == null || isNaN(val)) continue;
-      const dPx = Math.abs(m.yOf(val) - cy);
-      if(dPx < bestDist){
-        bestDist = dPx;
-        bestTag = tag;
-        bestPrice = val;
-      }
-    }
-    if(bestDist <= 46){
-      price = +Number(bestPrice).toFixed(2);
-      snapY = m.yOf(price);
-      snapTag = bestTag;
-    }
-  }
-  return {t: enc.t, off: enc.off, p: price, x: snapX, y: snapY, snapTag, gi};
+  // Store metadata for panning & crosshair
+  canvas._meta = {vis, padL, padR, plotW, plotH, padT, H, xOf, yOf, pOfY, stepW, minPan, maxPan, pan, totalSlots};
 }
 
 let _activeDrag = null;
@@ -6377,15 +5894,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
   if(cv._bound) return;
   cv._bound = true;
   let moved = false, rafId = 0, pendingCross = null;
-  let drawEdit = null;
-  let mDownPt = null, mDownMoved = false;
-  const TOUCH_Y_OFFSET = 58; // Keeps '+' crosshair & snap target visible above finger like TradingView
 
-  const touchAimY = (y) => {
-    const topLim = cv._meta ? cv._meta.padT : 10;
-    return Math.max(topLim, y - TOUCH_Y_OFFSET);
-  };
-  const canDrawOnCanvas = () => cv._isFs || cv.id === 'modalCanvas';
   const getSym = () => cv._stock.symbol;
   const clearHud = () => {
     if(!cv._hud) return;
@@ -6395,119 +5904,8 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
   const redraw = (cross) => {
     const s = cv._stock;
     const v = getChartView(s.symbol);
-    const curPan = STATE.chartPan[s.symbol] != null ? STATE.chartPan[s.symbol] : -8;
+    const curPan = STATE.chartPan[s.symbol] != null ? STATE.chartPan[s.symbol] : -3;
     drawChart(cv, s, {tf:v.tf, range:v.range, pan: curPan, cross, hasExternalHud: !!cv._hud});
-  };
-  const commitRay = (pt1) => {
-    if(!pt1 || !cv._meta) return;
-    const sym = getSym();
-    if(!STATE.drawings[sym]) STATE.drawings[sym] = [];
-    const item = {
-      id: 'drw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      type: 'ray',
-      singlePoint: true,
-      tf: cv._meta.tf,
-      t1: pt1.t,
-      off1: pt1.off || 0,
-      p1: pt1.p,
-      color: STATE.drawColor,
-      updatedAt: new Date().toISOString()
-    };
-    STATE.drawings[sym].push(item);
-    STATE.selectedDrawingId = item.id;
-    STATE.drawTool = null;
-    cv._draftStart = null;
-    cv._draftCur = null;
-    cv._snapPreview = null;
-    saveDrawings();
-    updateDrawToolbars();
-    redrawVisibleCharts();
-    toast('→ Ray placed');
-  };
-  cv._commitRay = commitRay;
-
-  const commitDrawing = (pt1, pt2) => {
-    if(!pt1 || !pt2 || !cv._meta) return;
-    if(pt1.gi === pt2.gi && Math.abs(pt1.p - pt2.p) < 1e-6){
-      toast('Pick a different end point to finish trend line');
-      return;
-    }
-    const sym = getSym();
-    if(!STATE.drawings[sym]) STATE.drawings[sym] = [];
-    const item = {
-      id: 'drw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      type: 'trend',
-      tf: cv._meta.tf,
-      t1: pt1.t,
-      off1: pt1.off || 0,
-      p1: pt1.p,
-      t2: pt2.t,
-      off2: pt2.off || 0,
-      p2: pt2.p,
-      color: STATE.drawColor,
-      updatedAt: new Date().toISOString()
-    };
-    STATE.drawings[sym].push(item);
-    STATE.selectedDrawingId = item.id;
-    STATE.drawTool = null;
-    cv._draftStart = null;
-    cv._draftCur = null;
-    cv._snapPreview = null;
-    saveDrawings();
-    updateDrawToolbars();
-    redrawVisibleCharts();
-    toast('╱ Trend line saved');
-  };
-  cv._commitDrawing = commitDrawing;
-
-  const handleDrawClickAt = (pt) => {
-    if(!pt) return;
-    if(STATE.drawTool === 'ray'){
-      // Ray needs only 1 point — expands right beyond the last candle immediately
-      commitRay(pt);
-      return;
-    }
-    if(!cv._draftStart){
-      cv._draftStart = pt;
-      cv._draftCur = {...pt};
-      cv._snapPreview = pt;
-      if(navigator.vibrate) try{ navigator.vibrate(12); }catch(err){}
-      updateDrawToolbars();
-      redraw(null);
-      toast('Start locked — aim end point (even beyond last candle) & click/tap');
-    } else {
-      commitDrawing(cv._draftStart, pt);
-    }
-  };
-
-  const hitTestDrawing = (x, y, touchRadius=false) => {
-    const m = cv._meta;
-    if(!m) return null;
-    const list = getSymbolDrawings(getSym());
-    if(!list.length) return null;
-    const hRad = touchRadius ? 24 : 13;
-    const lRad = touchRadius ? 18 : 10;
-
-    if(STATE.selectedDrawingId){
-      const sel = list.find(d => d.id === STATE.selectedDrawingId);
-      if(sel){
-        const p = projectDrawingScreen(sel, m);
-        if(p){
-          if(Math.hypot(x - p.x1, y - p.y1) <= hRad) return {drawing: sel, handleIdx: 1, proj: p};
-          if(!p.isSinglePoint && Math.hypot(x - p.x2, y - p.y2) <= hRad) return {drawing: sel, handleIdx: 2, proj: p};
-        }
-      }
-    }
-    for(let i = list.length - 1; i >= 0; i--){
-      const d = list[i];
-      const p = projectDrawingScreen(d, m);
-      if(!p) continue;
-      if(Math.hypot(x - p.x1, y - p.y1) <= hRad) return {drawing: d, handleIdx: 1, proj: p};
-      if(!p.isSinglePoint && Math.hypot(x - p.x2, y - p.y2) <= hRad) return {drawing: d, handleIdx: 2, proj: p};
-      const segDist = distToSegment(x, y, p.x1, p.y1, p.endX, p.endY);
-      if(segDist <= lRad) return {drawing: d, handleIdx: 0, proj: p};
-    }
-    return null;
   };
   const applyZoom = (factor) => {
     const s = cv._stock;
@@ -6543,136 +5941,24 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(e.button !== 0) return;
     moved = false;
     cv._pinnedCross = null;
-    const rect = cv.getBoundingClientRect();
-    const x = e.clientX - rect.left, y = e.clientY - rect.top;
-
-    if(canDrawOnCanvas() && STATE.drawTool && cv._meta){
-      mDownPt = {x: e.clientX, y: e.clientY};
-      mDownMoved = false;
-      const pt = snapChartPoint(cv._meta, x, y);
-      cv._snapPreview = pt;
-      if(cv._draftStart) cv._draftCur = pt;
-      updateDrawToolbars();
-      redraw(null);
-      return;
-    }
-
-    if(canDrawOnCanvas() && cv._meta){
-      const hit = hitTestDrawing(x, y, false);
-      if(hit){
-        STATE.selectedDrawingId = hit.drawing.id;
-        updateDrawToolbars();
-        const pt = snapChartPoint(cv._meta, x, y);
-        drawEdit = {
-          mode: hit.handleIdx ? 'handle' : 'move',
-          drawing: hit.drawing,
-          handleIdx: hit.handleIdx,
-          startPt: pt,
-          origT1: hit.drawing.t1,
-          origOff1: hit.drawing.off1 || 0,
-          origP1: hit.drawing.p1,
-          origT2: hit.drawing.t2,
-          origOff2: hit.drawing.off2 || 0,
-          origP2: hit.drawing.p2,
-          origGi1: hit.proj.gi1,
-          origGi2: hit.proj.gi2
-        };
-        redraw(null);
-        return;
-      } else if(STATE.selectedDrawingId){
-        STATE.selectedDrawingId = null;
-        updateDrawToolbars();
-        redraw(null);
-      }
-    }
-
-    const startPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -8;
+    const startPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
     _activeDrag = {cv, startX: e.clientX, startPan, redraw, setMoved: () => { moved = true; }};
   });
 
   cv.addEventListener('mousemove', e => {
-    const rect = cv.getBoundingClientRect();
-    const x = e.clientX - rect.left, y = e.clientY - rect.top;
-
-    if(canDrawOnCanvas() && STATE.drawTool && cv._meta){
-      if(mDownPt && Math.hypot(e.clientX - mDownPt.x, e.clientY - mDownPt.y) > 6){
-        mDownMoved = true;
-      }
-      const pt = snapChartPoint(cv._meta, x, y);
-      cv._snapPreview = pt;
-      if(cv._draftStart){
-        cv._draftCur = pt;
-      }
-      updateDrawToolbars();
-      redraw(null);
-      return;
-    }
-
-    if(drawEdit && cv._meta){
-      moved = true;
-      const pt = snapChartPoint(cv._meta, x, y);
-      const d = drawEdit.drawing;
-      if(drawEdit.mode === 'handle'){
-        cv._snapPreview = pt;
-        if(drawEdit.handleIdx === 1){ d.t1 = pt.t; d.off1 = pt.off || 0; d.p1 = pt.p; }
-        else { d.t2 = pt.t; d.off2 = pt.off || 0; d.p2 = pt.p; }
-      } else {
-        const dBars = pt.gi - drawEdit.startPt.gi;
-        const dPrice = pt.p - drawEdit.startPt.p;
-        const rb = cv._meta.rawBars;
-        const maxGi = rb.length - 1 + Math.max(40, cv._meta.totalSlots);
-        const e1 = encodeBarIndex(rb, Math.max(0, Math.min(maxGi, drawEdit.origGi1 + dBars)));
-        d.t1 = e1.t; d.off1 = e1.off;
-        d.p1 = +(drawEdit.origP1 + dPrice).toFixed(2);
-        if(d.t2){
-          const e2 = encodeBarIndex(rb, Math.max(0, Math.min(maxGi, drawEdit.origGi2 + dBars)));
-          d.t2 = e2.t; d.off2 = e2.off;
-          d.p2 = +(drawEdit.origP2 + dPrice).toFixed(2);
-        }
-      }
-      d.updatedAt = new Date().toISOString();
-      redraw(null);
-      return;
-    }
-
     if(_activeDrag && _activeDrag.cv === cv) return;
-    scheduleCross(x, y);
+    const rect = cv.getBoundingClientRect();
+    scheduleCross(e.clientX - rect.left, e.clientY - rect.top);
   });
-
-  window.addEventListener('mouseup', e => {
-    if(mDownPt){
-      const wasCleanClick = !mDownMoved;
-      mDownPt = null;
-      mDownMoved = false;
-      if(wasCleanClick && canDrawOnCanvas() && STATE.drawTool && cv._meta){
-        const rect = cv.getBoundingClientRect();
-        const pt = snapChartPoint(cv._meta, e.clientX - rect.left, e.clientY - rect.top);
-        handleDrawClickAt(pt);
-      }
-    }
-    if(drawEdit){
-      drawEdit = null;
-      cv._snapPreview = null;
-      saveDrawings();
-      redrawVisibleCharts();
-    }
-  });
-
   cv.addEventListener('mouseleave', () => {
-    if(cv._snapPreview && !cv._draftStart){
-      cv._snapPreview = null;
-      updateDrawToolbars();
-      redraw(null);
-    }
-    if(cv._pinnedCross || STATE.drawTool || drawEdit) return;
+    if(cv._pinnedCross) return;
     pendingCross = null;
     redraw(null);
     clearHud();
   });
   cv.addEventListener('dblclick', e => {
-    if(STATE.drawTool) return;
     e.stopPropagation();
-    STATE.chartPan[getSym()] = -8;
+    STATE.chartPan[getSym()] = -3;
     delete STATE.chartZoom[getSym()];
     cv._pinnedCross = null;
     redraw(null);
@@ -6695,7 +5981,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey){
       e.preventDefault();
       cv._pinnedCross = null;
-      const cur = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -8;
+      const cur = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
       const delta = Math.round(((e.deltaX || e.deltaY) > 0 ? -1 : 1) * 4);
       STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, cur + delta));
       redraw(null);
@@ -6713,9 +5999,8 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     }
   }, true);
 
-  // Touch: 2-finger pinch-to-zoom, 1-finger slide-to-aim (crosshair '+' offset above finger like TradingView)
-  let tStartX = 0, tStartY = 0, tStartPan = -8, tMode = '', pinchStartDist = 0, pinchStartZoom = 130, lpTimer = null;
-  let touchAimSlid = false;
+  // Touch: 2-finger pinch-to-zoom, 1-finger horizontal pan, or long-press (320ms) for crosshair that STAYS at released position
+  let tStartX = 0, tStartY = 0, tStartPan = -3, tMode = '', pinchStartDist = 0, pinchStartZoom = 130, lpTimer = null;
   const touchDist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
   const clearLP = () => { if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; } };
 
@@ -6725,7 +6010,6 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       tMode = 'pinch';
       moved = true;
       cv._pinnedCross = null;
-      drawEdit = null;
       pinchStartDist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
       const v = getChartView(getSym());
       pinchStartZoom = STATE.chartZoom[getSym()] || v.range;
@@ -6733,62 +6017,13 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     }
     if(e.touches.length !== 1) return;
     const t = e.touches[0];
-    const rect = cv.getBoundingClientRect();
-    const x = t.clientX - rect.left, y = t.clientY - rect.top;
     tStartX = t.clientX; tStartY = t.clientY;
-    tStartPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -8;
+    tStartPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
     moved = false;
-    touchAimSlid = false;
-
-    // 1. Active drawing tool: aim '+' ABOVE finger (touchAimY(y)) so you see where you place!
-    if(canDrawOnCanvas() && STATE.drawTool && cv._meta){
-      tMode = 'draw_aim';
-      moved = true;
-      const pt = snapChartPoint(cv._meta, x, touchAimY(y));
-      cv._snapPreview = pt;
-      if(cv._draftStart){
-        cv._draftCur = pt;
-      }
-      updateDrawToolbars();
-      redraw(null);
-      return;
-    }
-
-    // 2. Hit existing drawing (select / drag handle / move whole line)
-    if(canDrawOnCanvas() && cv._meta){
-      const hit = hitTestDrawing(x, y, true);
-      if(hit){
-        tMode = 'draw_edit';
-        moved = true;
-        STATE.selectedDrawingId = hit.drawing.id;
-        updateDrawToolbars();
-        const pt = snapChartPoint(cv._meta, x, hit.handleIdx ? touchAimY(y) : y);
-        drawEdit = {
-          mode: hit.handleIdx ? 'handle' : 'move',
-          drawing: hit.drawing,
-          handleIdx: hit.handleIdx,
-          startPt: pt,
-          origT1: hit.drawing.t1,
-          origOff1: hit.drawing.off1 || 0,
-          origP1: hit.drawing.p1,
-          origT2: hit.drawing.t2,
-          origOff2: hit.drawing.off2 || 0,
-          origP2: hit.drawing.p2,
-          origGi1: hit.proj.gi1,
-          origGi2: hit.proj.gi2
-        };
-        redraw(null);
-        return;
-      } else if(STATE.selectedDrawingId){
-        STATE.selectedDrawingId = null;
-        updateDrawToolbars();
-        redraw(null);
-      }
-    }
-
     tMode = STATE.xhairLock ? 'xhair' : '';
     if(tMode === 'xhair'){
-      scheduleCross(x, touchAimY(y));
+      const rect = cv.getBoundingClientRect();
+      scheduleCross(t.clientX - rect.left, t.clientY - rect.top);
     } else {
       const lx = t.clientX, ly = t.clientY;
       lpTimer = setTimeout(() => {
@@ -6797,8 +6032,8 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
           tMode = 'lp_xhair';
           moved = true;
           if(navigator.vibrate) try{ navigator.vibrate(14); }catch(err){}
-          const r2 = cv.getBoundingClientRect();
-          scheduleCross(lx - r2.left, touchAimY(ly - r2.top));
+          const rect = cv.getBoundingClientRect();
+          scheduleCross(lx - rect.left, ly - rect.top);
         }
       }, 320);
     }
@@ -6816,51 +6051,6 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     }
     if(e.touches.length !== 1) return;
     const t = e.touches[0];
-    const rect = cv.getBoundingClientRect();
-    const x = t.clientX - rect.left, y = t.clientY - rect.top;
-
-    if(tMode === 'draw_aim' && cv._meta){
-      e.preventDefault();
-      if(Math.hypot(t.clientX - tStartX, t.clientY - tStartY) > 8){
-        touchAimSlid = true;
-      }
-      const pt = snapChartPoint(cv._meta, x, touchAimY(y));
-      cv._snapPreview = pt;
-      if(cv._draftStart){
-        cv._draftCur = pt;
-      }
-      updateDrawToolbars();
-      redraw(null);
-      return;
-    }
-
-    if(tMode === 'draw_edit' && drawEdit && cv._meta){
-      e.preventDefault();
-      const pt = snapChartPoint(cv._meta, x, drawEdit.mode === 'handle' ? touchAimY(y) : y);
-      const d = drawEdit.drawing;
-      if(drawEdit.mode === 'handle'){
-        cv._snapPreview = pt;
-        if(drawEdit.handleIdx === 1){ d.t1 = pt.t; d.off1 = pt.off || 0; d.p1 = pt.p; }
-        else { d.t2 = pt.t; d.off2 = pt.off || 0; d.p2 = pt.p; }
-      } else {
-        const dBars = pt.gi - drawEdit.startPt.gi;
-        const dPrice = pt.p - drawEdit.startPt.p;
-        const rb = cv._meta.rawBars;
-        const maxGi = rb.length - 1 + Math.max(40, cv._meta.totalSlots);
-        const e1 = encodeBarIndex(rb, Math.max(0, Math.min(maxGi, drawEdit.origGi1 + dBars)));
-        d.t1 = e1.t; d.off1 = e1.off;
-        d.p1 = +(drawEdit.origP1 + dPrice).toFixed(2);
-        if(d.t2){
-          const e2 = encodeBarIndex(rb, Math.max(0, Math.min(maxGi, drawEdit.origGi2 + dBars)));
-          d.t2 = e2.t; d.off2 = e2.off;
-          d.p2 = +(drawEdit.origP2 + dPrice).toFixed(2);
-        }
-      }
-      d.updatedAt = new Date().toISOString();
-      redraw(null);
-      return;
-    }
-
     const dx = t.clientX - tStartX, dy = t.clientY - tStartY;
     if(!tMode && (Math.abs(dx) > 7 || Math.abs(dy) > 7)){
       clearLP();
@@ -6877,7 +6067,8 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     } else if(tMode === 'xhair' || tMode === 'lp_xhair'){
       e.preventDefault();
       moved = true;
-      scheduleCross(x, touchAimY(y));
+      const rect = cv.getBoundingClientRect();
+      scheduleCross(t.clientX - rect.left, t.clientY - rect.top);
     }
   }, {passive:false});
 
@@ -6885,19 +6076,8 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     clearLP();
     if(e.touches.length < 2 && tMode === 'pinch') tMode = '';
     if(e.touches.length === 0){
-      if(tMode === 'draw_aim' && cv._snapPreview){
-        if(!touchAimSlid){
-          handleDrawClickAt(cv._snapPreview);
-        } else {
-          updateDrawToolbars();
-          redraw(null);
-        }
-      } else if(tMode === 'draw_edit' && drawEdit){
-        drawEdit = null;
-        cv._snapPreview = null;
-        saveDrawings();
-        redrawVisibleCharts();
-      } else if((tMode === 'lp_xhair' || tMode === 'xhair') && pendingCross){
+      if((tMode === 'lp_xhair' || tMode === 'xhair') && pendingCross){
+        // Keep crosshair line pinned at the released position! Tap once to clear.
         cv._pinnedCross = {...pendingCross};
         redraw(cv._pinnedCross);
       }
@@ -8490,16 +7670,6 @@ function openReportModal(sym){
   const body = document.getElementById('reportBody');
   body.innerHTML = `
     ${miniBarHTML(s.symbol)}
-    <div class="chart-mini-bar" style="border-top:none;justify-content:flex-start;gap:6px;flex-wrap:wrap">
-      <span class="draw-grp">
-        <button type="button" id="repDrawTrendBtn" class="tbtn ${STATE.drawTool==='trend'?'draw-on':''}" title="Draw Trend Line">╱ Trend</button>
-        <button type="button" id="repDrawRayBtn" class="tbtn ${STATE.drawTool==='ray'?'draw-on':''}" title="Draw Horizontal Ray from 1 candle (expands right)">→ Ray</button>
-        <button type="button" id="repMagnetBtn" class="tbtn ${STATE.drawMagnet?'mag-on':''}" title="Magnetic Snap to Candle OHLC">🧲</button>
-        <button type="button" id="repDrawColorBtn" class="tbtn" title="Cycle line colour" style="padding:3px 6px"><span id="repDrawColDot" class="draw-col-dot" style="background:${STATE.drawColor}"></span></button>
-        <button type="button" id="repDrawDelBtn" class="tbtn" title="Delete selected drawing (or clear chart drawings)" style="color:#fda4af">🗑</button>
-      </span>
-      <span id="repDrawHint" style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:var(--dim)">Select place &amp; click to draw</span>
-    </div>
     <div class="rep-chart-box">
       <div id="crossHud" class="crosshair-hud">Hover/touch chart to inspect OHLC</div>
       <canvas id="modalCanvas"></canvas>
@@ -8692,16 +7862,6 @@ function openReportModal(sym){
       document.querySelectorAll('canvas[data-sym], #modalCanvas').forEach(c => c.classList.toggle('xhair-lock', STATE.xhairLock));
       toast(STATE.xhairLock ? 'Crosshair mode ON — drag on chart to measure' : 'Crosshair mode OFF — swipe to pan chart');
     };
-    const rtBtn = document.getElementById('repDrawTrendBtn');
-    if(rtBtn) rtBtn.onclick = e => { e.stopPropagation(); setDrawTool('trend'); };
-    const rrBtn = document.getElementById('repDrawRayBtn');
-    if(rrBtn) rrBtn.onclick = e => { e.stopPropagation(); setDrawTool('ray'); };
-    const rmBtn = document.getElementById('repMagnetBtn');
-    if(rmBtn) rmBtn.onclick = e => { e.stopPropagation(); toggleDrawMagnet(); };
-    const rcBtn = document.getElementById('repDrawColorBtn');
-    if(rcBtn) rcBtn.onclick = e => { e.stopPropagation(); cycleDrawColor(); };
-    const rdBtn = document.getElementById('repDrawDelBtn');
-    if(rdBtn) rdBtn.onclick = e => { e.stopPropagation(); deleteSelectedOrPromptClear(sym); };
   });
 }
 
@@ -9324,10 +8484,7 @@ function buildBackupPayload(){
     emaVis: STATE.emaVis,
     flags: STATE.flags,
     notes: STATE.notes,
-    favSetups: STATE.favSetups,
-    drawings: STATE.drawings,
-    drawMagnet: STATE.drawMagnet,
-    drawColor: STATE.drawColor
+    favSetups: STATE.favSetups
   };
 }
 function applyBackupPayload(data){
@@ -9345,10 +8502,6 @@ function applyBackupPayload(data){
   if(data.flags && typeof data.flags === 'object'){ STATE.flags = data.flags; saveFlags(true); }
   if(data.notes && typeof data.notes === 'object'){ STATE.notes = data.notes; saveNotes(true); }
   if(Array.isArray(data.favSetups)){ STATE.favSetups = data.favSetups; saveFavSetups(true); }
-  if(data.drawings && typeof data.drawings === 'object'){ STATE.drawings = data.drawings; saveDrawings(true); }
-  if(typeof data.drawMagnet === 'boolean'){ STATE.drawMagnet = data.drawMagnet; saveDrawPrefs(true); }
-  if(typeof data.drawColor === 'string'){ STATE.drawColor = data.drawColor; saveDrawPrefs(true); }
-  updateDrawToolbars();
   clearSyncDirty();
   computeSectors();
   renderCFPanel();
@@ -10076,7 +9229,6 @@ function renderFullscreenChart(){
   const curPan = STATE.chartPan[sym] != null ? STATE.chartPan[sym] : -3;
   drawChart(cv, s, {tf:v.tf, range:v.range, pan:curPan});
   attachChartInteraction(cv, s, hud, true);
-  updateDrawToolbars();
   hud.textContent = '';
   hud.classList.remove('show');
 }
@@ -10150,36 +9302,10 @@ document.getElementById('fsXhBtn').onclick = () => {
   document.getElementById('fsXhBtn').classList.toggle('active', STATE.xhairLock);
   toast(STATE.xhairLock ? 'Crosshair mode ON — drag on chart to measure' : 'Crosshair mode OFF — swipe to pan chart');
 };
-document.getElementById('fsDrawTrendBtn').onclick = () => setDrawTool('trend');
-document.getElementById('fsDrawRayBtn').onclick = () => setDrawTool('ray');
-document.getElementById('fsMagnetBtn').onclick = toggleDrawMagnet;
-document.getElementById('fsDrawColorBtn').onclick = cycleDrawColor;
-document.getElementById('fsDrawDelBtn').onclick = () => {
-  const s = STATE.fsList[STATE.fsIndex];
-  if(s) deleteSelectedOrPromptClear(s.symbol);
-};
 window.addEventListener('keydown', e => {
   const fs = document.getElementById('fsModal');
   if(!fs || !fs.classList.contains('open')) return;
-  if(e.key === 'Escape'){
-    const fcv = document.getElementById('fsCanvas');
-    if(STATE.drawTool || (fcv && fcv._draftStart)){
-      STATE.drawTool = null;
-      if(fcv){ fcv._draftStart = null; fcv._draftCur = null; fcv._snapPreview = null; }
-      updateDrawToolbars();
-      renderFullscreenChart();
-    } else if(STATE.selectedDrawingId){
-      STATE.selectedDrawingId = null;
-      updateDrawToolbars();
-      renderFullscreenChart();
-    } else {
-      closeFullscreenChart();
-    }
-  }
-  else if((e.key === 'Delete' || e.key === 'Backspace') && STATE.selectedDrawingId){
-    const s = STATE.fsList[STATE.fsIndex];
-    if(s) deleteSelectedOrPromptClear(s.symbol);
-  }
+  if(e.key === 'Escape') closeFullscreenChart();
   else if(e.key === 'ArrowLeft' && STATE.fsIndex > 0){ STATE.fsIndex--; renderFullscreenChart(); }
   else if(e.key === 'ArrowRight' && STATE.fsIndex < STATE.fsList.length - 1){ STATE.fsIndex++; renderFullscreenChart(); }
   else if(e.key === '+' || e.key === '=') document.getElementById('fsZoomIn').click();
