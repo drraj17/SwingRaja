@@ -76,6 +76,7 @@ button{cursor:pointer;border:none;background:none}
 .tbtn{padding:5px 9px;border-radius:7px;font-size:11px;font-weight:700;border:1px solid var(--border);background:var(--surface2);color:var(--muted)}
 .tbtn.active{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
 .sel{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:11px;font-weight:600;outline:none}
+.sel.active{border-color:var(--accent);color:#e9d5ff;background:var(--accent-bg)}
 
 /* EMA Legend */
 .legend{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted);flex-wrap:wrap;padding:0 2px 8px}
@@ -576,6 +577,16 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
         <option value="sym">Sort: A–Z</option>
         <option value="wl_order">Sort: Watchlist Order</option>
       </select>
+      <select id="gradeSel" class="sel" title="Filter by quarterly Result Grade">
+        <option value="all">Grade: All</option>
+        <option value="Blockbuster">Grade: Blockbuster</option>
+        <option value="Good">Grade: Good</option>
+        <option value="Turnaround">Grade: Turnaround</option>
+        <option value="Steady">Grade: Steady</option>
+        <option value="Mixed">Grade: Mixed</option>
+        <option value="Trash">Grade: Trash</option>
+        <option value="none">Grade: No Result</option>
+      </select>
     </div>
   </div>
 
@@ -653,6 +664,15 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
           <option value="opm">Sort: OPM %</option>
           <option value="mc">Sort: Market Cap</option>
           <option value="chg">Sort: 1D Chg %</option>
+        </select>
+        <select id="resGradeSel" class="sel" title="Filter by quarterly Result Grade">
+          <option value="all">Grade: All</option>
+          <option value="Blockbuster">Grade: Blockbuster</option>
+          <option value="Good">Grade: Good</option>
+          <option value="Turnaround">Grade: Turnaround</option>
+          <option value="Steady">Grade: Steady</option>
+          <option value="Mixed">Grade: Mixed</option>
+          <option value="Trash">Grade: Trash</option>
         </select>
       </div>
     </div>
@@ -936,6 +956,7 @@ const STATE = {
   fsList: [],
   fsIndex: -1,
   sort: 'conf',
+  gradeFilter: 'all',
   search: '',
   shownCount: 20,
   retView: 'charts',
@@ -4835,6 +4856,9 @@ function baseStocks(skipPatterns=false){
       return f && STATE.flagSel.has(f);
     });
   }
+  if(STATE.tab !== 'results' && STATE.gradeFilter && STATE.gradeFilter !== 'all'){
+    arr = arr.filter(s => STATE.gradeFilter === 'none' ? !s.resGrade : !!(s.resGrade && s.resGrade.grade === STATE.gradeFilter));
+  }
   return arr;
 }
 // Stage 1 (Returns tab): return rules
@@ -5757,6 +5781,7 @@ function hasAnyActiveFilter(){
     || STATE.emacSub.patterns !== 'any' || STATE.emacSub.returns !== 'any'
     || STATE.setup1wSel.size > 0
     || STATE.entry1hSel.size > 0 || STATE.emac1hSub !== 'any'
+    || (STATE.gradeFilter && STATE.gradeFilter !== 'all')
     || activeResFilterCount() > 0;
 }
 
@@ -5774,6 +5799,7 @@ function clearAllFiltersAndSetups(){
   STATE.timeSetupOpen = false;
   STATE.swingSub = {patterns:'any', returns:'any'};
   STATE.emacSub = {patterns:'any', returns:'any'};
+  STATE.gradeFilter = 'all';
   STATE.resF = {datePreset:'all', dateFrom:'', dateTo:'', grade:'all', mcMin:'', promMin:'', fiiMin:'', diiMin:'', sChgMin:'', npChgMin:'', epsChgMin:'', chgBasis:'qoq'};
   STATE.cfOpen = false;
   STATE.patOpen = false;
@@ -6165,6 +6191,10 @@ function getActiveFilterChips(){
   if(STATE.entry1hSel.has('emac_1h') && STATE.emac1hSub !== 'any'){
     chips.push({kind:'emac1hSub', key:STATE.emac1hSub, label:'EMA (1H): ' + STATE.emac1hSub.toUpperCase(), cls:'af-setup'});
   }
+  // 4c. Chart Result Grade Filter
+  if(STATE.gradeFilter && STATE.gradeFilter !== 'all'){
+    chips.push({kind:'gradeFilter', key:STATE.gradeFilter, label:'Grade: ' + (STATE.gradeFilter === 'none' ? 'No Result' : STATE.gradeFilter), cls:'af-cf'});
+  }
   // 5. Result Filters
   const rf = STATE.resF;
   if(rf.datePreset !== 'all'){
@@ -6213,6 +6243,8 @@ function removeActiveFilterChip(kind, key){
     if(key === 'emac_1h') STATE.emac1hSub = 'any';
   } else if(kind === 'emac1hSub'){
     STATE.emac1hSub = 'any';
+  } else if(kind === 'gradeFilter'){
+    STATE.gradeFilter = 'all';
   } else if(kind === 'resF'){
     if(key === 'datePreset'){ STATE.resF.datePreset = 'all'; STATE.resF.dateFrom = ''; STATE.resF.dateTo = ''; } else if(key === 'grade'){ STATE.resF.grade = 'all'; }
     else { STATE.resF[key] = ''; }
@@ -6793,6 +6825,12 @@ function renderAll(){
   document.getElementById('emaLegend').style.display = hideMainTb ? 'none' : '';
   document.getElementById('verdictSeg').style.display = isSec ? 'none' : '';
   document.getElementById('sortSel').style.display = isSec ? 'none' : '';
+  const gSel = document.getElementById('gradeSel');
+  if(gSel){
+    gSel.style.display = isSec ? 'none' : '';
+    gSel.value = STATE.gradeFilter || 'all';
+    gSel.classList.toggle('active', !!(STATE.gradeFilter && STATE.gradeFilter !== 'all'));
+  }
   if(STATE.tab === 'patterns') renderPatterns();
   else if(STATE.tab === 'sectors'){ if(STATE.secDirty) computeSectors(); renderSectors(); }
   else if(STATE.tab === 'results') renderResultsTab();
@@ -7726,6 +7764,11 @@ document.getElementById('lvlBtn').onclick = e => { STATE.showLvl = !STATE.showLv
 document.getElementById('volBtn').onclick = e => { STATE.showVol = !STATE.showVol; e.target.classList.toggle('active', STATE.showVol); renderAll(); };
 document.getElementById('dotBtn').onclick = e => { STATE.showDot = !STATE.showDot; e.target.classList.toggle('active', STATE.showDot); renderAll(); };
 document.getElementById('sortSel').onchange = e => { STATE.sort = e.target.value; renderAll(); };
+document.getElementById('gradeSel').onchange = e => {
+  STATE.gradeFilter = e.target.value;
+  STATE.shownCount = 20;
+  renderAll();
+};
 
 document.querySelectorAll('#presetRow button').forEach(b => b.onclick = ()=>{
   document.querySelectorAll('#presetRow button').forEach(x=>x.classList.remove('active'));
@@ -8206,7 +8249,12 @@ function renderResFilterPanel(){
     </div>`;
 
   el.querySelectorAll('[data-rdp]').forEach(b => b.onclick = () => { rf.datePreset = b.dataset.rdp; renderResFilterPanel(); });
-  el.querySelectorAll('[data-rgr]').forEach(b => b.onclick = () => { rf.grade = b.dataset.rgr; renderResFilterPanel(); });
+  el.querySelectorAll('[data-rgr]').forEach(b => b.onclick = () => {
+    rf.grade = b.dataset.rgr;
+    const rgSel = document.getElementById('resGradeSel');
+    if(rgSel){ rgSel.value = rf.grade; rgSel.classList.toggle('active', rf.grade !== 'all'); }
+    renderResFilterPanel();
+  });
   const df = document.getElementById('rfDateFrom'); if(df) df.onchange = e => { rf.dateFrom = e.target.value; };
   const dt = document.getElementById('rfDateTo'); if(dt) dt.onchange = e => { rf.dateTo = e.target.value; };
   const bindNum = (id, key) => { const inp = document.getElementById(id); if(inp) inp.oninput = e => { rf[key] = e.target.value; }; };
@@ -8215,7 +8263,10 @@ function renderResFilterPanel(){
   const bs = document.getElementById('rfBasis'); if(bs) bs.onchange = e => { rf.chgBasis = e.target.value; };
   document.getElementById('resResetBtn').onclick = () => {
     STATE.resF = {datePreset:'all', dateFrom:'', dateTo:'', grade:'all', mcMin:'', promMin:'', fiiMin:'', diiMin:'', sChgMin:'', npChgMin:'', epsChgMin:'', chgBasis:'qoq'};
-    STATE.resShown = 24; renderResFilterPanel(); renderResultsAnnouncedTable();
+    STATE.resShown = 24;
+    const rgSel = document.getElementById('resGradeSel');
+    if(rgSel){ rgSel.value = 'all'; rgSel.classList.remove('active'); }
+    renderWatchlistBar(); renderResFilterPanel(); renderResultsAnnouncedTable();
   };
   document.getElementById('resApplyBtn').onclick = () => {
     STATE.resFilterOpen = false; STATE.resShown = 24; renderResFilterPanel(); renderResultsAnnouncedTable();
@@ -8462,6 +8513,11 @@ function renderResultsTab(){
   document.getElementById('resUpWrap').style.display = isUp ? 'block' : 'none';
   document.getElementById('resPeriodSeg').style.display = isUp ? 'none' : 'inline-flex';
   document.getElementById('resAnnSortWrap').style.display = isUp ? 'none' : 'flex';
+  const rgSel = document.getElementById('resGradeSel');
+  if(rgSel){
+    rgSel.value = STATE.resF.grade || 'all';
+    rgSel.classList.toggle('active', !!(STATE.resF.grade && STATE.resF.grade !== 'all'));
+  }
   if(isUp){
     renderUpcomingResults();
   } else {
@@ -8511,6 +8567,14 @@ document.getElementById('resLoadMoreBtn').onclick = function(){
   };
 })();
 document.getElementById('resSortSel').onchange = e => { STATE.resSort = e.target.value; renderResultsAnnouncedTable(); };
+document.getElementById('resGradeSel').onchange = e => {
+  STATE.resF.grade = e.target.value;
+  STATE.resShown = 24;
+  e.target.classList.toggle('active', STATE.resF.grade !== 'all');
+  renderWatchlistBar();
+  renderResFilterPanel();
+  renderResultsAnnouncedTable();
+};
 
 
 // ================= WIDE / SPLIT LAYOUT TOGGLE & RESIZE REDRAW =================
