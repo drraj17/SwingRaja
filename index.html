@@ -87,7 +87,7 @@ button{cursor:pointer;border:none;background:none}
 .leg-btn{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:.15s;user-select:none}
 .leg-btn:hover{border-color:var(--accent)}
 .leg-btn.off{opacity:.38;text-decoration:line-through;background:transparent}
-.chart-wrap canvas,.rep-chart-box canvas{touch-action:pan-y;cursor:crosshair}
+.chart-wrap canvas,.rep-chart-box canvas{touch-action:pan-y;cursor:crosshair;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .chart-wrap canvas.xhair-lock,.rep-chart-box canvas.xhair-lock{touch-action:none}
 
 /* TradingView-style 8-Colour Flags */
@@ -260,7 +260,7 @@ button{cursor:pointer;border:none;background:none}
 .fs-left{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .fs-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .fs-canvas-wrap{position:relative;flex:1 1 auto;min-height:0;background:#0b111e;overflow:hidden}
-.fs-canvas-wrap canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.fs-canvas-wrap canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .fs-nav-btn{padding:4px 10px;border-radius:7px;font-size:12px;font-weight:800;background:var(--surface3);border:1px solid var(--border2);color:#fff}
 .fs-nav-btn:hover{border-color:var(--accent);color:#ddd6fe}
 .fs-nav-btn:disabled{opacity:.35;cursor:not-allowed}
@@ -941,6 +941,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       <button id="fsHaBtn" class="tbtn">HA</button>
       <button id="fsAreaBtn" class="tbtn">Area</button>
       <button id="fsEmaBtn" class="tbtn">EMAs</button>
+      <button id="fsLvlBtn" class="tbtn" title="Show/hide pivot line">Pivot</button>
       <button id="fsVolBtn" class="tbtn">Vol</button>
       <button id="fsDotBtn" class="tbtn" title="Show/hide purple dot (Day chart)">● Dot</button>
       <div class="seg" id="fsDrawSeg" title="Drawing tools (Fullscreen only)">
@@ -1041,7 +1042,7 @@ const STATE = {
   area: false,
   showEma: true,
   emaVis: loadEmaVis(),
-  showLvl: true,
+  showLvl: (function(){ try{ const v = localStorage.getItem('sr_show_lvl_v1'); return v === null ? true : v === '1'; }catch(e){ return true; } })(),
   showVol: true,
   showDot: true,
   chartPan: {},
@@ -1101,7 +1102,6 @@ function miniBarHTML(sym){
     <div style="display:flex;align-items:center;gap:4px">
       <div class="mini-seg">${rngs.map(([r,lbl])=>`<button type="button" data-cr="${r}" class="${v.range===r?'active':''}">${lbl}</button>`).join('')}</div>
       <div class="mini-seg">
-        <button type="button" data-cxh="1" class="${STATE.xhairLock?'active':''}" title="Toggle touch crosshair line">┼</button>
         <button type="button" data-cfs="${sym}" title="Fullscreen chart">⛶</button>
       </div>
     </div>
@@ -5652,6 +5652,7 @@ function drawChart(canvas, stock, opts={}){
   // Render saved drawings (shown on BOTH small cards and fullscreen chart; clipped to plot area)
   const symDraws = (STATE.drawings && STATE.drawings[stock.symbol]) || [];
   if(symDraws.length){
+    const rayScaleLabels = [];
     ctx.save();
     ctx.beginPath();
     ctx.rect(padL, padT, plotW, plotH);
@@ -5662,8 +5663,30 @@ function drawChart(canvas, stock, opts={}){
       const b = isSingleRay ? {x: padL + plotW + 20, y: a.y} : ptToCanvas(dr.p2);
       const isSel = !!(opts.isFs && STATE.selDrawId && STATE.selDrawId === dr.id);
       drawLineGeometry(ctx, dr.type, a.x, a.y, b.x, b.y, dr.color || '#ffffff', dr.style || 'solid', padL, padT, plotW, plotH, isSel, isSingleRay);
+      if(dr.type === 'ray'){
+        let ry = a.y, rp = dr.p1.p;
+        if(!isSingleRay && b.x > a.x + 0.5){
+          const rx = W - padR;
+          ry = a.y + (b.y - a.y) * ((rx - a.x) / (b.x - a.x));
+          rp = pOfY(ry);
+        }
+        if(ry >= padT && ry <= padT + plotH && rp != null && !isNaN(rp)){
+          rayScaleLabels.push({y: ry, p: rp, color: dr.color || '#ffffff'});
+        }
+      }
     }
     ctx.restore();
+    // Show Ray drawing price tag(s) on the right price scale
+    for(const rl of rayScaleLabels){
+      const col = rl.color;
+      const darkText = ['#ffffff','#b8c4d4','#facc15','#22d3ee','#10b981'].includes(col.toLowerCase());
+      ctx.fillStyle = col;
+      ctx.fillRect(W - padR + 1, rl.y - 7, padR - 2, 14);
+      ctx.fillStyle = darkText ? '#070b14' : '#ffffff';
+      ctx.font = 'bold 9.5px ui-monospace,monospace';
+      const pTxt = rl.p > 1000 ? rl.p.toFixed(0) : (rl.p >= 100 ? rl.p.toFixed(1) : rl.p.toFixed(2));
+      ctx.fillText(pTxt, W - padR + 4, rl.y + 3);
+    }
   }
 
   // Store metadata for panning, crosshair, magnetic snap, and fast fullscreen overlay
@@ -5864,7 +5887,36 @@ function hitTestDrawing(cv, sym, x, y){
 }
 
 let _activeDrag = null;
+let _activeCrossCv = null;
+let _activeMouseLp = null;
+
+function dismissGlobalCrosshair(exceptCv=null){
+  if(_activeCrossCv && _activeCrossCv !== exceptCv){
+    if(!(_activeCrossCv._isFs && STATE.drawTool) && _activeCrossCv._clearCross){
+      _activeCrossCv._clearCross();
+    }
+  }
+}
+document.addEventListener('pointerdown', e => {
+  if(_activeCrossCv && e.target !== _activeCrossCv){
+    dismissGlobalCrosshair(null);
+  }
+}, {capture:true, passive:true});
+
 window.addEventListener('mousemove', e => {
+  if(_activeMouseLp){
+    const lp = _activeMouseLp;
+    if(!lp.active){
+      if(Math.hypot(e.clientX - lp.startX, e.clientY - lp.startY) > 5){
+        clearTimeout(lp.timer);
+        _activeMouseLp = null;
+      }
+    } else {
+      const rect = lp.cv.getBoundingClientRect();
+      lp.scheduleOverlay(e.clientX - rect.left, e.clientY - rect.top);
+      return;
+    }
+  }
   if(!_activeDrag) return;
   const d = _activeDrag, cv = d.cv;
   if(d.mode === 'handle'){
@@ -5886,6 +5938,12 @@ window.addEventListener('mousemove', e => {
   d.redraw(null);
 });
 window.addEventListener('mouseup', () => {
+  if(_activeMouseLp){
+    const lp = _activeMouseLp;
+    clearTimeout(lp.timer);
+    if(lp.active) lp.pinCurrent();
+    _activeMouseLp = null;
+  }
   if(_activeDrag && _activeDrag.mode === 'handle'){ saveDrawings(); }
   _activeDrag = null;
 });
@@ -6032,6 +6090,18 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     }
   };
 
+  // Helper to cleanly hide crosshair & HUD on this chart
+  cv._clearCross = () => {
+    if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+    clearLP();
+    pendingCross = null;
+    cv._pinnedCross = null;
+    if(_activeCrossCv === cv) _activeCrossCv = null;
+    if(cv._isFs && cv._baseSnap) fastFsOverlay(cv, null, null);
+    else redraw(null);
+    clearHud();
+  };
+
   // Expose reset/show-center-crosshair helper for drawing tool buttons
   cv._resetDrawSession = (showInitialCross=false) => {
     drawP1 = null;
@@ -6039,6 +6109,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     hasAimed = false;
     pendingCross = null;
     cv._pinnedCross = null;
+    if(_activeCrossCv === cv) _activeCrossCv = null;
     redraw(null, null);
     if(showInitialCross && cv._meta){
       const m = cv._meta;
@@ -6064,15 +6135,17 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     const cur = STATE.chartZoom[s.symbol] || v.range;
     const next = Math.max(20, Math.min(1500, Math.round(cur * factor)));
     STATE.chartZoom[s.symbol] = next;
-    cv._pinnedCross = null;
+    cv._clearCross();
     redraw(null);
-    clearHud();
   };
 
+  let dismissedCrossOnDown = false;
+  let lastTouchMs = 0;
+
   cv.addEventListener('mousedown', e => {
-    if(e.button !== 0) return;
+    if(e.button !== 0 || (Date.now() - lastTouchMs < 450)) return;
     moved = false;
-    cv._pinnedCross = null;
+    dismissedCrossOnDown = false;
     const rect = cv.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
 
@@ -6081,6 +6154,12 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       e.preventDefault();
       commitDrawPointAt(x, y);
       return;
+    }
+
+    // If crosshair is currently shown on this chart, clicking hides it automatically
+    if(cv._pinnedCross){
+      cv._clearCross();
+      dismissedCrossOnDown = true;
     }
 
     // In fullscreen normal mode: check if dragging a selected drawing handle
@@ -6094,28 +6173,59 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
 
     const startPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
     _activeDrag = {cv, mode:'pan', startX: e.clientX, startPan, redraw, setMoved: () => { moved = true; }};
+
+    // Long press with mouse (300ms stationary) shows crosshair
+    const startX = e.clientX, startY = e.clientY;
+    const lpObj = {
+      cv, startX, startY, active: false, scheduleOverlay,
+      pinCurrent: () => {
+        if(pendingCross){
+          cv._pinnedCross = {...pendingCross};
+          _activeCrossCv = cv;
+          renderOverlaySmooth(cv._pinnedCross);
+        }
+      },
+      timer: setTimeout(() => {
+        if(_activeMouseLp !== lpObj) return;
+        lpObj.active = true;
+        _activeDrag = null;
+        moved = true;
+        dismissedCrossOnDown = false;
+        dismissGlobalCrosshair(cv);
+        _activeCrossCv = cv;
+        scheduleOverlay(x, y);
+      }, 300)
+    };
+    _activeMouseLp = lpObj;
   });
 
+  // Only show crosshair on mousemove when drawing tool is active (normal hover never shows crosshair)
   cv.addEventListener('mousemove', e => {
     if(_activeDrag && _activeDrag.cv === cv) return;
+    if(!(cv._isFs && STATE.drawTool)) return;
     const rect = cv.getBoundingClientRect();
     scheduleOverlay(e.clientX - rect.left, e.clientY - rect.top);
   });
   cv.addEventListener('mouseleave', () => {
     if(cv._pinnedCross || (cv._isFs && STATE.drawTool)) return;
+    if(_activeMouseLp && _activeMouseLp.cv === cv && _activeMouseLp.active) return;
     pendingCross = null;
     if(cv._isFs && cv._baseSnap) fastFsOverlay(cv, null, null);
     else redraw(null);
     clearHud();
+  });
+  cv.addEventListener('contextmenu', e => {
+    if(tMode === 'lp_xhair' || cv._pinnedCross){
+      e.preventDefault();
+    }
   });
   cv.addEventListener('dblclick', e => {
     if(cv._isFs && STATE.drawTool) return;
     e.stopPropagation();
     STATE.chartPan[getSym()] = -3;
     delete STATE.chartZoom[getSym()];
-    cv._pinnedCross = null;
+    cv._clearCross();
     redraw(null);
-    clearHud();
   });
 
   // Mouse wheel: zoom in/out (plain wheel in fullscreen, Ctrl+wheel on cards) or horizontal pan
@@ -6133,7 +6243,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     }
     if(Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey){
       e.preventDefault();
-      cv._pinnedCross = null;
+      cv._clearCross();
       const cur = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
       const delta = Math.round(((e.deltaX || e.deltaY) > 0 ? -1 : 1) * 4);
       STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, cur + delta));
@@ -6143,14 +6253,16 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
 
   cv.addEventListener('click', e => {
     if(cv._isFs && STATE.drawTool){ e.stopPropagation(); return; }
+    if(dismissedCrossOnDown){
+      e.stopPropagation();
+      dismissedCrossOnDown = false;
+      moved = false;
+      return;
+    }
     if(moved){ e.stopPropagation(); moved = false; return; }
     if(cv._pinnedCross){
       e.stopPropagation();
-      cv._pinnedCross = null;
-      pendingCross = null;
-      if(cv._isFs && cv._baseSnap) fastFsOverlay(cv, null, null);
-      else redraw(null);
-      clearHud();
+      cv._clearCross();
       return;
     }
     // Fullscreen click selection of existing drawings
@@ -6167,8 +6279,8 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     }
   }, true);
 
-  // Touch: 2-finger pinch-to-zoom, 1-finger pan.
-  // Crosshair sits horizontally LEFT of touch point when drawing tool is ON; otherwise directly on touch point!
+  // Touch: 2-finger pinch-to-zoom, 1-finger pan, crosshair ONLY on long press!
+  // Crosshair sits horizontally LEFT of touch point when drawing tool is ON; otherwise directly on touch point.
   let tStartX = 0, tStartY = 0, tStartPan = -3, tMode = '', pinchStartDist = 0, pinchStartZoom = 130, lpTimer = null;
   let tMaxMove = 0, tDragHandle = null;
   const touchDist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
@@ -6184,12 +6296,13 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
   };
 
   cv.addEventListener('touchstart', e => {
+    lastTouchMs = Date.now();
     clearLP();
     tDragHandle = null;
     if(e.touches.length === 2){
       tMode = 'pinch';
       moved = true;
-      cv._pinnedCross = null;
+      cv._clearCross();
       pinchStartDist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
       const v = getChartView(getSym());
       pinchStartZoom = STATE.chartZoom[getSym()] || v.range;
@@ -6200,11 +6313,18 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     tStartX = t.clientX; tStartY = t.clientY; tMaxMove = 0;
     tStartPan = STATE.chartPan[getSym()] != null ? STATE.chartPan[getSym()] : -3;
     moved = false;
+    dismissedCrossOnDown = false;
 
-    // Fullscreen Drawing Mode on touch: drag moves crosshair (>=2cm above finger), tap sets point!
+    // Fullscreen Drawing Mode on touch: drag moves crosshair (6cm left of finger), tap sets point
     if(cv._isFs && STATE.drawTool){
       tMode = 'draw_touch';
       return;
+    }
+
+    // If crosshair is currently shown on this chart, tapping automatically hides it
+    if(cv._pinnedCross){
+      cv._clearCross();
+      dismissedCrossOnDown = true;
     }
 
     // Fullscreen handle drag if a saved drawing is selected
@@ -6220,23 +6340,21 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       }
     }
 
-    tMode = STATE.xhairLock ? 'xhair' : '';
-    if(tMode === 'xhair'){
-      const p = touchToCrossXY(t);
-      scheduleOverlay(p.x, p.y);
-    } else {
-      const snapTouch = {clientX: t.clientX, clientY: t.clientY};
-      lpTimer = setTimeout(() => {
-        lpTimer = null;
-        if(!tMode){
-          tMode = 'lp_xhair';
-          moved = true;
-          if(navigator.vibrate) try{ navigator.vibrate(14); }catch(err){}
-          const p = touchToCrossXY(snapTouch);
-          scheduleOverlay(p.x, p.y);
-        }
-      }, 300);
-    }
+    tMode = '';
+    const snapTouch = {clientX: t.clientX, clientY: t.clientY};
+    lpTimer = setTimeout(() => {
+      lpTimer = null;
+      if(!tMode){
+        tMode = 'lp_xhair';
+        moved = true;
+        dismissedCrossOnDown = false;
+        dismissGlobalCrosshair(cv);
+        _activeCrossCv = cv;
+        if(navigator.vibrate) try{ navigator.vibrate(14); }catch(err){}
+        const p = touchToCrossXY(snapTouch);
+        scheduleOverlay(p.x, p.y);
+      }
+    }, 300);
   }, {passive:true});
 
   cv.addEventListener('touchmove', e => {
@@ -6284,12 +6402,12 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(tMode === 'pan'){
       e.preventDefault();
       moved = true;
-      cv._pinnedCross = null;
+      cv._clearCross();
       const m = cv._meta; if(!m) return;
       const deltaBars = Math.round(dx / Math.max(2, m.stepW));
       STATE.chartPan[getSym()] = Math.max(m.minPan, Math.min(m.maxPan, tStartPan + deltaBars));
       redraw(null);
-    } else if(tMode === 'xhair' || tMode === 'lp_xhair'){
+    } else if(tMode === 'lp_xhair'){
       e.preventDefault();
       moved = true;
       const p = touchToCrossXY(t);
@@ -6298,27 +6416,29 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
   }, {passive:false});
 
   const endTouch = e => {
+    lastTouchMs = Date.now();
     clearLP();
     if(e.touches.length < 2 && tMode === 'pinch') tMode = '';
     if(e.touches.length === 0){
       if(tMode === 'draw_touch'){
         if(tMaxMove <= 10){
-          // Quick tap on screen -> confirm point! Use aimed crosshair if already positioned, else tap point
           if(hasAimed && aimCross){
             commitDrawPointAt(aimCross.x, aimCross.y);
           } else {
             const p = touchToCrossXY({clientX: tStartX, clientY: tStartY}, true);
             commitDrawPointAt(p.x, p.y);
           }
-          moved = true; // prevent synthetic mouse click firing twice
+          moved = true;
         }
-        // If dragged (>10px), crosshair remains parked at aimCross so next tap locks it!
       } else if(tMode === 'handle_touch'){
         saveDrawings();
         tDragHandle = null;
-      } else if((tMode === 'lp_xhair' || tMode === 'xhair') && pendingCross){
+      } else if(tMode === 'lp_xhair' && pendingCross){
         cv._pinnedCross = {...pendingCross};
+        _activeCrossCv = cv;
         renderOverlaySmooth(cv._pinnedCross);
+      } else if(dismissedCrossOnDown && tMaxMove <= 10){
+        moved = true;
       }
       tMode = '';
     }
@@ -6345,7 +6465,7 @@ function _flushDrawQueue(){
     if(st){
       drawChart(cv, st, getChartView(sym));
       attachChartInteraction(cv, st, null);
-      cv.classList.toggle('xhair-lock', STATE.xhairLock);
+
     }
   }
   if(_drawQueue.length) _drawRaf = requestAnimationFrame(_flushDrawQueue);
@@ -7072,16 +7192,15 @@ function renderLegend(){
   const el = document.getElementById('emaLegend');
   const dot = (c, t) => `<span class="leg-item"><i class="leg-dot" style="background:${c}"></i>${t}</span>`;
   const ebtn = (k, c, t) => `<button type="button" class="leg-btn ${STATE.emaVis[k]?'':'off'}" data-etog="${k}" title="Click to show/hide ${t}"><i class="leg-dot" style="background:${c}"></i>${t}</button>`;
+  const pivBtn = `<button type="button" class="leg-btn ${STATE.showLvl?'':'off'}" data-pivtog="1" title="Click to show/hide Pivot line"><i class="leg-dot" style="background:#f59e0b"></i>Pivot</button>`;
   const pDot = (STATE.tf === 'D' && STATE.showDot) ? `<span class="leg-item"><i style="width:7px;height:7px;border-radius:50%;background:#c084fc;border:1px solid #fff;display:inline-block"></i>Vol&gt;5L &amp; +5%</span>` : '';
   const hv = pDot + (STATE.showVol ? dot(HV_COL.HVQ,'HVQ') + dot(HV_COL.HVY,'HVY') + dot(HV_COL.HVE,'HVE') : '');
   if(!STATE.showEma || STATE.tf === 'M'){
-    el.innerHTML = `<span>${STATE.tf === 'M' ? 'Monthly Chart \u2014 No EMAs' : 'EMAs Hidden'}</span>` + hv;
-    return;
-  }
-  if(STATE.tf === 'D' || STATE.tf === '1H'){
-    el.innerHTML = ebtn('e10',EMA_COL.e10,'10 EMA') + ebtn('e20',EMA_COL.e20,'20 EMA') + ebtn('e50',EMA_COL.e50,'50 EMA') + ebtn('e200',EMA_COL.e200,'200 EMA') + dot('#f59e0b','Pivot') + hv;
+    el.innerHTML = `<span>${STATE.tf === 'M' ? 'Monthly Chart \u2014 No EMAs' : 'EMAs Hidden'}</span>` + pivBtn + hv;
+  } else if(STATE.tf === 'D' || STATE.tf === '1H'){
+    el.innerHTML = ebtn('e10',EMA_COL.e10,'10 EMA') + ebtn('e20',EMA_COL.e20,'20 EMA') + ebtn('e50',EMA_COL.e50,'50 EMA') + ebtn('e200',EMA_COL.e200,'200 EMA') + pivBtn + hv;
   } else {
-    el.innerHTML = ebtn('w10',EMA_COL.e50,'10W EMA') + ebtn('w40',EMA_COL.e200,'40W EMA') + dot('#f59e0b','Pivot') + hv;
+    el.innerHTML = ebtn('w10',EMA_COL.e50,'10W EMA') + ebtn('w40',EMA_COL.e200,'40W EMA') + pivBtn + hv;
   }
   el.querySelectorAll('[data-etog]').forEach(b => b.onclick = () => {
     const k = b.dataset.etog;
@@ -7089,6 +7208,15 @@ function renderLegend(){
     saveEmaVis();
     renderAll();
   });
+  const pb = el.querySelector('[data-pivtog]');
+  if(pb) pb.onclick = () => {
+    STATE.showLvl = !STATE.showLvl;
+    try{ localStorage.setItem('sr_show_lvl_v1', STATE.showLvl ? '1' : '0'); }catch(e){}
+    document.getElementById('lvlBtn').classList.toggle('active', STATE.showLvl);
+    const fl = document.getElementById('fsLvlBtn');
+    if(fl) fl.classList.toggle('active', STATE.showLvl);
+    renderAll();
+  };
 }
 
 function cardHTML(s){
@@ -7206,14 +7334,7 @@ function bindCardEvents(container){
     });
     const fsBtn = bar.querySelector('[data-cfs]');
     if(fsBtn) fsBtn.onclick = e => { e.stopPropagation(); openFullscreenChart(sym); };
-    const xhBtn = bar.querySelector('[data-cxh]');
-    if(xhBtn) xhBtn.onclick = e => {
-      e.stopPropagation();
-      STATE.xhairLock = !STATE.xhairLock;
-      document.querySelectorAll('[data-cxh]').forEach(b => b.classList.toggle('active', STATE.xhairLock));
-      document.querySelectorAll('canvas[data-sym]').forEach(c => c.classList.toggle('xhair-lock', STATE.xhairLock));
-      toast(STATE.xhairLock ? 'Crosshair mode ON — drag on chart to measure' : 'Crosshair mode OFF — swipe to pan chart');
-    };
+
   });
   container.querySelectorAll('.card-sw-bar').forEach(bar => {
     const sym = bar.dataset.swbar;
@@ -8343,7 +8464,15 @@ document.getElementById('areaBtn').onclick = e => {
   e.target.classList.toggle('active', STATE.area); renderAll();
 };
 document.getElementById('emaBtn').onclick = e => { STATE.showEma = !STATE.showEma; e.target.classList.toggle('active', STATE.showEma); renderAll(); };
-document.getElementById('lvlBtn').onclick = e => { STATE.showLvl = !STATE.showLvl; e.target.classList.toggle('active', STATE.showLvl); renderAll(); };
+document.getElementById('lvlBtn').classList.toggle('active', STATE.showLvl);
+document.getElementById('lvlBtn').onclick = e => {
+  STATE.showLvl = !STATE.showLvl;
+  try{ localStorage.setItem('sr_show_lvl_v1', STATE.showLvl ? '1' : '0'); }catch(err){}
+  e.target.classList.toggle('active', STATE.showLvl);
+  const fl = document.getElementById('fsLvlBtn');
+  if(fl) fl.classList.toggle('active', STATE.showLvl);
+  renderAll();
+};
 document.getElementById('volBtn').onclick = e => { STATE.showVol = !STATE.showVol; e.target.classList.toggle('active', STATE.showVol); renderAll(); };
 document.getElementById('dotBtn').onclick = e => { STATE.showDot = !STATE.showDot; e.target.classList.toggle('active', STATE.showDot); renderAll(); };
 document.getElementById('sortSel').onchange = e => { STATE.sort = e.target.value; renderAll(); };
@@ -9526,6 +9655,7 @@ function renderFullscreenChart(){
   document.getElementById('fsHaBtn').classList.toggle('active', STATE.ha);
   document.getElementById('fsAreaBtn').classList.toggle('active', STATE.area);
   document.getElementById('fsEmaBtn').classList.toggle('active', STATE.showEma);
+  document.getElementById('fsLvlBtn').classList.toggle('active', STATE.showLvl);
   document.getElementById('fsVolBtn').classList.toggle('active', STATE.showVol);
   document.getElementById('fsDotBtn').classList.toggle('active', STATE.showDot);
   syncFsDrawToolBtns();
@@ -9624,6 +9754,12 @@ document.getElementById('fsAreaBtn').onclick = () => {
 document.getElementById('fsEmaBtn').onclick = () => {
   STATE.showEma = !STATE.showEma;
   document.getElementById('emaBtn').classList.toggle('active', STATE.showEma);
+  renderFullscreenChart();
+};
+document.getElementById('fsLvlBtn').onclick = () => {
+  STATE.showLvl = !STATE.showLvl;
+  try{ localStorage.setItem('sr_show_lvl_v1', STATE.showLvl ? '1' : '0'); }catch(err){}
+  document.getElementById('lvlBtn').classList.toggle('active', STATE.showLvl);
   renderFullscreenChart();
 };
 document.getElementById('fsVolBtn').onclick = () => {
