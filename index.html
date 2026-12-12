@@ -5790,13 +5790,23 @@ function drawLineGeometry(ctx, type, x1, y1, x2, y2, color, style, padL, padT, p
 function drawChartOverlay(ctx, m, cross, preview, isFs){
   const {vis, padL, padR, plotW, plotH, padT, padB, W, H, xOf, pOfY, stepW} = m;
 
-  // Live 1px drawing preview while setting Point 2
+  // Live drawing preview while setting Point 2
   if(preview && preview.p1 && preview.p2){
     ctx.save();
     ctx.beginPath();
     ctx.rect(padL, padT, plotW, plotH);
     ctx.clip();
     drawLineGeometry(ctx, preview.type, preview.p1.x, preview.p1.y, preview.p2.x, preview.p2.y, preview.color, preview.style, padL, padT, plotW, plotH, false);
+    if(preview.type === 'trend'){
+      ctx.setLineDash([]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(preview.p1.x, preview.p1.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0b111e';
+      ctx.fill();
+      ctx.strokeStyle = preview.color || '#ffffff';
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -5877,7 +5887,7 @@ function hitTestDrawing(cv, sym, x, y){
   const m = cv && cv._meta;
   const list = (STATE.drawings && STATE.drawings[sym]) || [];
   if(!m || !list.length) return null;
-  let best = null, bestD = 16;
+  let best = null, bestD = 22;
   for(let i = list.length - 1; i >= 0; i--){
     const dr = list[i];
     const a = m.ptToCanvas(dr.p1);
@@ -5885,10 +5895,15 @@ function hitTestDrawing(cv, sym, x, y){
     const b = isSingleRay ? {x: m.padL + m.plotW + 20, y: a.y} : m.ptToCanvas(dr.p2);
     // Check handle endpoints first for easy resizing
     const d1 = Math.hypot(x - a.x, y - a.y);
-    if(d1 < 18 && d1 < bestD){ best = {dr, part:'p1'}; bestD = d1; continue; }
+    const endRad = (dr.type === 'trend') ? 28 : 18;
+    if(d1 < endRad && d1 < Math.max(bestD, endRad)){
+      if(!best || d1 < bestD){ best = {dr, part:'p1'}; bestD = d1; continue; }
+    }
     if(!isSingleRay){
       const d2 = Math.hypot(x - b.x, y - b.y);
-      if(d2 < 18 && d2 < bestD){ best = {dr, part:'p2'}; bestD = d2; continue; }
+      if(d2 < endRad && d2 < Math.max(bestD, endRad)){
+        if(!best || d2 < bestD){ best = {dr, part:'p2'}; bestD = d2; continue; }
+      }
     }
     let ex = b.x, ey = b.y;
     if(dr.type === 'ray' && !isSingleRay){
@@ -5898,8 +5913,9 @@ function hitTestDrawing(cv, sym, x, y){
         ex = a.x + dx * sc; ey = a.y + dy * sc;
       }
     }
+    const maxBodyD = (dr.type === 'trend') ? 22 : 16;
     const dl = distToSegment(x, y, a.x, a.y, ex, ey);
-    if(dl < bestD){ best = {dr, part:'body'}; bestD = dl; }
+    if(dl < maxBodyD && dl < bestD){ best = {dr, part:'body'}; bestD = dl; }
   }
   return best;
 }
@@ -6104,12 +6120,16 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       };
       STATE.drawings[sym].push(newDr);
       saveDrawings();
+      if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+      pendingCross = null;
+      cv._pinnedCross = null;
       drawP1 = null;
       aimCross = null;
       hasAimed = false;
       STATE.drawTool = null;
       STATE.selDrawId = newDr.id;
       syncFsDrawToolBtns();
+      clearHud();
       redraw(null, null);
       renderFsDrawBar(0);
       toast('Trendline saved');
@@ -6178,6 +6198,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     // In fullscreen drawing mode: click places Point 1 / Point 2 cleanly
     if(cv._isFs && STATE.drawTool){
       e.preventDefault();
+      moved = true;
       commitDrawPointAt(x, y);
       return;
     }
@@ -6190,10 +6211,23 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
 
     // In fullscreen normal mode: check if dragging a selected drawing handle
     if(cv._isFs && STATE.selDrawId){
-      const hit = hitTestDrawing(cv, getSym(), x, y);
-      if(hit && hit.dr.id === STATE.selDrawId && (hit.part === 'p1' || hit.part === 'p2')){
-        _activeDrag = {cv, mode:'handle', dr:hit.dr, part:hit.part, redraw, setMoved: () => { moved = true; }};
-        return;
+      const sym = getSym();
+      const list = (STATE.drawings && STATE.drawings[sym]) || [];
+      const selDr = list.find(d => d.id === STATE.selDrawId);
+      if(selDr && selDr.type === 'trend' && cv._meta){
+        const a = cv._meta.ptToCanvas(selDr.p1), b = cv._meta.ptToCanvas(selDr.p2);
+        const d1 = Math.hypot(x - a.x, y - a.y), d2 = Math.hypot(x - b.x, y - b.y);
+        const dl = distToSegment(x, y, a.x, a.y, b.x, b.y);
+        if(Math.min(d1, d2) <= 28 || dl <= 18){
+          _activeDrag = {cv, mode:'handle', dr:selDr, part:(d1 <= d2 ? 'p1' : 'p2'), redraw, setMoved: () => { moved = true; }};
+          return;
+        }
+      } else {
+        const hit = hitTestDrawing(cv, sym, x, y);
+        if(hit && hit.dr.id === STATE.selDrawId && (hit.part === 'p1' || hit.part === 'p2')){
+          _activeDrag = {cv, mode:'handle', dr:hit.dr, part:hit.part, redraw, setMoved: () => { moved = true; }};
+          return;
+        }
       }
     }
 
@@ -6357,12 +6391,27 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(cv._isFs && STATE.selDrawId){
       const rect = cv.getBoundingClientRect();
       const hx = t.clientX - rect.left, hy = t.clientY - rect.top;
-      const hit = hitTestDrawing(cv, getSym(), hx, hy);
-      if(hit && hit.dr.id === STATE.selDrawId && (hit.part === 'p1' || hit.part === 'p2')){
-        tMode = 'handle_touch';
-        tDragHandle = hit;
-        moved = true;
-        return;
+      const sym = getSym();
+      const list = (STATE.drawings && STATE.drawings[sym]) || [];
+      const selDr = list.find(d => d.id === STATE.selDrawId);
+      if(selDr && selDr.type === 'trend' && cv._meta){
+        const a = cv._meta.ptToCanvas(selDr.p1), b = cv._meta.ptToCanvas(selDr.p2);
+        const d1 = Math.hypot(hx - a.x, hy - a.y), d2 = Math.hypot(hx - b.x, hy - b.y);
+        const dl = distToSegment(hx, hy, a.x, a.y, b.x, b.y);
+        if(Math.min(d1, d2) <= 36 || dl <= 24){
+          tMode = 'handle_touch';
+          tDragHandle = {dr: selDr, part: (d1 <= d2 ? 'p1' : 'p2')};
+          moved = true;
+          return;
+        }
+      } else {
+        const hit = hitTestDrawing(cv, sym, hx, hy);
+        if(hit && hit.dr.id === STATE.selDrawId && (hit.part === 'p1' || hit.part === 'p2')){
+          tMode = 'handle_touch';
+          tDragHandle = hit;
+          moved = true;
+          return;
+        }
       }
     }
 
@@ -6412,7 +6461,10 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(tMode === 'handle_touch' && tDragHandle){
       e.preventDefault();
       const m = cv._meta; if(!m) return;
-      const p = touchToCrossXY(t, true);
+      // Trendline endpoint moves directly with touchpoint (no crosshair offset); Ray keeps its original behavior
+      const isTrend = tDragHandle.dr.type === 'trend';
+      if(isTrend && tMaxMove <= 4) return;
+      const p = touchToCrossXY(t, !isTrend);
       const pt = m.canvasToPt(p.x, p.y, STATE.drawMagnet);
       tDragHandle.dr[tDragHandle.part] = {d: pt.d, off: pt.off, p: pt.p};
       if(tDragHandle.dr.type === 'ray' && tDragHandle.dr.single){
