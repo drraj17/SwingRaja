@@ -225,10 +225,13 @@ button{cursor:pointer;border:none;background:none}
   body.cols-3 .chart-wrap,body.cols-4 .chart-wrap{height:185px}
   body.cols-4 .sym{font-size:13.5px}
   body.cols-4 .price{font-size:13.5px}
+  /* Extra chart space on desktop when Result Grade moves to Row 1 */
+  .card.split-card .chart-wrap{height:248px}
+  body.cols-3 .card.split-card .chart-wrap,body.cols-4 .card.split-card .chart-wrap{height:195px}
   /* Split View on desktop when 1-per-row is selected */
   body.wide-layout.cols-1 .card.split-card .card-body{flex-direction:row;align-items:stretch}
   body.wide-layout.cols-1 .card.split-card .card-left{flex:1 1 auto;border-right:1px solid var(--border)}
-  body.wide-layout.cols-1 .card.split-card .card-left .chart-wrap{height:310px;flex:1 1 auto}
+  body.wide-layout.cols-1 .card.split-card .card-left .chart-wrap{height:355px;flex:1 1 auto}
   body.wide-layout.cols-1 .card.split-card .card-right{width:300px;flex:0 0 300px;justify-content:space-between;background:rgba(11,16,28,.45)}
   body.wide-layout.cols-1 .card.split-card .card-right .card-sw-bar{border-top:none}
   body.wide-layout.cols-1 .card.split-card .card-right .metrics-strip{grid-template-columns:repeat(2,1fr)}
@@ -236,12 +239,13 @@ button{cursor:pointer;border:none;background:none}
   body.wide-layout.cols-1 .card.split-card .card-right .note-wrap textarea{flex:1 1 auto;min-height:64px}
 }
 @media (orientation:landscape) and (max-width:899px) and (min-width:560px){
+  .card.split-card .chart-wrap{height:255px}
   body.wide-layout #patternsFeed.feed,
   body.wide-layout #returnsFeed.feed,
   body.wide-layout .sec-stock-feed.feed{grid-template-columns:1fr}
   body.wide-layout .card.split-card .card-body{flex-direction:row;align-items:stretch}
   body.wide-layout .card.split-card .card-left{flex:1 1 auto;border-right:1px solid var(--border)}
-  body.wide-layout .card.split-card .card-left .chart-wrap{height:230px;flex:1 1 auto}
+  body.wide-layout .card.split-card .card-left .chart-wrap{height:275px;flex:1 1 auto}
   body.wide-layout .card.split-card .card-right{width:245px;flex:0 0 245px;justify-content:space-between;background:rgba(11,16,28,.45)}
   body.wide-layout .card.split-card .card-right .card-sw-bar{border-top:none}
   body.wide-layout .card.split-card .card-right .metrics-strip{grid-template-columns:repeat(2,1fr)}
@@ -291,15 +295,23 @@ button{cursor:pointer;border:none;background:none}
 .dr-act-btn.del:hover{border-color:var(--red);color:var(--red)}
 .dr-sep{width:1px;height:16px;background:var(--border2);flex-shrink:0}
 .dr-hint{font-size:10px;color:#7dd3fc;font-weight:700;padding:0 2px}
-.fs-grade-btn{display:inline-flex;align-items:center;gap:4px;padding:2px;border-radius:8px;cursor:pointer;transition:.15s;flex-shrink:0}
-.fs-grade-btn .rgrade{cursor:pointer}
-.fs-grade-btn.active .rgrade{box-shadow:0 0 0 2px #a78bfa}
-.fs-res-card{position:absolute;top:6px;right:60px;z-index:8;width:min(310px,calc(100% - 72px));display:none;flex-direction:column;background:rgba(15,22,38,.96);backdrop-filter:blur(10px);border:1px solid rgba(167,139,250,.55);border-radius:11px;overflow:hidden;box-shadow:0 12px 34px rgba(0,0,0,.68)}
+.fs-grade-btn{display:inline-flex;align-items:center;gap:5px;padding:2px 6px 2px 3px;border-radius:8px;cursor:pointer;transition:.15s;flex-shrink:0;white-space:nowrap;background:rgba(255,255,255,.04);border:1px solid rgba(51,65,85,.7)}
+.fs-grade-btn:hover{border-color:var(--accent)}
+.fs-grade-btn .rgrade{cursor:pointer;padding:2px 7px;font-size:10.5px}
+.fs-grade-btn .rg-qtr{color:#cbd5e1;font-size:10px;font-weight:700;white-space:nowrap}
+.fs-grade-btn.active{border-color:#a78bfa;box-shadow:0 0 0 1px #a78bfa}
+.fs-res-card{position:absolute;top:6px;right:60px;z-index:8;width:min(350px,calc(100% - 70px));display:none;flex-direction:column;background:linear-gradient(165deg,rgba(30,41,82,.96) 0%,rgba(17,24,46,.98) 58%,rgba(15,23,42,.99) 100%);backdrop-filter:blur(12px);border:1px solid rgba(139,92,246,.58);border-radius:13px;overflow:hidden;box-shadow:0 14px 38px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.04) inset}
 .fs-res-card.show{display:flex}
-.fs-res-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 9px;background:rgba(21,30,51,.95);border-bottom:1px solid var(--border);font-size:11.5px;font-weight:800}
-.fs-res-card .res-strip{border-top:none}
-.fs-res-card .res-cell{padding:5px 7px}
-.fs-res-card .m-val{font-size:11px}
+.fs-res-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;background:linear-gradient(90deg,rgba(139,92,246,.22),rgba(34,211,238,.12));border-bottom:1px solid rgba(139,92,246,.28);font-size:12px;font-weight:800}
+.fs-res-card .res-card-tbl{border-top:none;background:rgba(11,17,32,.72)}
+.fs-res-card .res-card-tbl th,.fs-res-card .res-card-tbl td{padding:6px 8px;font-size:11.5px}
+.fs-res-card .pos,.card-res-modern .pos{color:#34ff9a;text-shadow:0 0 10px rgba(52,255,154,.28)}
+.fs-res-card .neg,.card-res-modern .neg{color:#ff5370;text-shadow:0 0 10px rgba(255,83,112,.28)}
+.fs-res-foot{padding:4px 10px;background:rgba(15,23,42,.88);border-top:1px solid rgba(51,65,85,.45);display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#94a3b8;font-family:var(--mono)}
+.card-res-modern{background:linear-gradient(165deg,rgba(30,41,82,.62) 0%,rgba(15,23,42,.95) 100%);border-top:1px solid rgba(139,92,246,.26)}
+.card-res-modern .res-card-tbl{border-top:none;background:transparent}
+.card-res-modern .res-card-tbl th,.card-res-modern .res-card-tbl td{padding:5px 7px;font-size:11px}
+.card-res-modern .res-meta{background:rgba(15,23,42,.75);border-bottom:1px solid rgba(139,92,246,.2)}
 @media (orientation:landscape) and (max-height:540px){.fs-top{padding:4px 8px;gap:4px}.fs-top .tbtn,.fs-top .seg button{padding:3px 6px;font-size:10.5px}}
 .fs-hud-float.show{display:flex}
 .fs-nav-float{position:absolute;right:62px;bottom:24px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:10px;background:rgba(11,15,23,.84);backdrop-filter:blur(6px);border:1px solid rgba(51,65,85,.75)}
@@ -309,17 +321,26 @@ button{cursor:pointer;border:none;background:none}
 @media(max-width:420px){.feed{grid-template-columns:1fr}}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:13px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s}
 .card:hover{border-color:var(--border2)}
-.card-head{padding:7px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;border-bottom:1px solid rgba(36,49,71,.6)}
-@media(min-width:520px){.card-head{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}
+.card-head{padding:9px 12px 7px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(36,49,71,.6)}
 .card-head-left{min-width:0}
-.card-head-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;text-align:center}
-.card-head-mid .rgrade{padding:2px 7px;font-size:10.5px}
-.card-head-mid .rg-qtr{font-size:9.5px}
+.card-head-mid{display:none;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap;white-space:nowrap}
+.card-head-mid .rgrade{padding:2px 8px;font-size:10.5px}
+.card-head-mid .rg-qtr{font-size:10px;color:#cbd5e1;white-space:nowrap}
+.card-badges-portrait{display:flex}
+@media (orientation:landscape){
+  .card.split-card .card-head{padding:5px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+  .card.split-card .card-head-mid{display:inline-flex}
+  .card.split-card .card-badges-portrait{display:none}
+  body.cols-3 .card.split-card .card-head-mid .rgrade,
+  body.cols-4 .card.split-card .card-head-mid .rgrade{padding:1.5px 5px;font-size:9.5px}
+  body.cols-3 .card.split-card .card-head-mid .rg-qtr,
+  body.cols-4 .card.split-card .card-head-mid .rg-qtr{font-size:9px}
+}
 .sym-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.sym{font-size:14.5px;font-weight:800;letter-spacing:-.01em}
+.sym{font-size:15px;font-weight:800;letter-spacing:-.01em}
 .star-btn{font-size:16px;line-height:1;color:var(--dim);padding:2px 4px}
 .star-btn.starred{color:#facc15}
-.sub-name{font-size:10.5px;color:var(--dim);max-width:185px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub-name{font-size:11px;color:var(--dim);max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .price-col{text-align:right;flex-shrink:0;justify-self:end}
 .price{font-size:15px;font-weight:800}
 .chg{font-size:11px;font-weight:700}
@@ -1129,7 +1150,7 @@ const DRAW_STYLES = [
   {id:'dash',  label:'Dash',   icon:'- - -'},
   {id:'dot',   label:'Circle Dot', icon:'• • •'}
 ];
-const TOUCH_XHAIR_OFFSET_X = 86; // >= 2cm (~76 CSS px) horizontally left of touch point when drawing
+const TOUCH_XHAIR_OFFSET_X = 228; // ~6 cm (6 * 37.8px) horizontally left of touch point when drawing
 function loadDrawings(){
   try{
     const r = JSON.parse(localStorage.getItem('sr_drawings_v1') || 'null');
@@ -7092,6 +7113,7 @@ function cardHTML(s){
         <div class="chg mono ${s.chg1d>=0?'pos':'neg'}">${fmtPct(s.chg1d)}</div>
       </div>
     </div>
+    <div class="badges card-badges-portrait">${resGradeBadgeHTML(s, true)}</div>
     <div class="card-body">
       <div class="card-left">
         ${miniBarHTML(s.symbol)}
@@ -7570,25 +7592,12 @@ function fmtCr(v){
 function cardResHTML(s, mode){
   const r = s.res;
   if(!r || (mode === 'q' && !r.q) || (mode === 'a' && !r.a)){
-    return `<div class="res-strip"><div class="res-meta"><span>${mode==='a'?'Annual':'Quarterly'} results pending</span><span>Run Results workflow</span></div></div>`;
+    return `<div class="card-res-modern"><div class="res-meta"><span>${mode==='a'?'Annual':'Quarterly'} results pending</span><span>Run Results workflow</span></div></div>`;
   }
-  if(mode === 'a'){
-    const [sales, sY, opm, opmP, np, npY, eps, epsY] = r.a;
-    return `<div class="res-strip">
-      <div class="res-meta"><span>Annual: ${r.yl || 'FY'}</span><span>${r.ad ? 'Ann: ' + fmtDate(r.ad) : ''}</span></div>
-      <div class="res-cell"><span class="m-lbl">Sales</span><span class="m-val">${fmtCr(sales)}</span><div class="res-deltas"><span>YoY: ${fmtDeltaPct(sY)}</span></div></div>
-      <div class="res-cell"><span class="m-lbl">OPM %</span><span class="m-val">${opm!=null?fmtNum1(opm)+'%':'—'}</span><div class="res-deltas"><span>Prev FY: ${opmP!=null?fmtNum1(opmP)+'%':'—'}</span></div></div>
-      <div class="res-cell"><span class="m-lbl">Net Profit</span><span class="m-val">${fmtCr(np)}</span><div class="res-deltas"><span>YoY: ${fmtDeltaPct(npY)}</span></div></div>
-      <div class="res-cell"><span class="m-lbl">EPS</span><span class="m-val">${eps!=null?'₹'+eps.toFixed(2):'—'}</span><div class="res-deltas"><span>YoY: ${fmtDeltaPct(epsY)}</span></div></div>
-    </div>`;
-  }
-  const [sales, sQ, sY, opm, opmP, np, npQ, npY, eps, epsQ, epsY] = r.q;
-  return `<div class="res-strip">
-    <div class="res-meta"><span>Qtr: ${r.ql || 'Latest'}</span><span>${r.ad ? 'Ann: ' + fmtDate(r.ad) : ''}</span></div>
-    <div class="res-cell"><span class="m-lbl">Sales</span><span class="m-val">${fmtCr(sales)}</span><div class="res-deltas"><span>Q:${fmtDeltaPct(sQ)}</span><span>Y:${fmtDeltaPct(sY)}</span></div></div>
-    <div class="res-cell"><span class="m-lbl">OPM %</span><span class="m-val">${opm!=null?fmtNum1(opm)+'%':'—'}</span><div class="res-deltas"><span>Prev Q: ${opmP!=null?fmtNum1(opmP)+'%':'—'}</span></div></div>
-    <div class="res-cell"><span class="m-lbl">Net Profit</span><span class="m-val">${fmtCr(np)}</span><div class="res-deltas"><span>Q:${fmtDeltaPct(npQ)}</span><span>Y:${fmtDeltaPct(npY)}</span></div></div>
-    <div class="res-cell"><span class="m-lbl">EPS</span><span class="m-val">${eps!=null?'₹'+eps.toFixed(2):'—'}</span><div class="res-deltas"><span>Q:${fmtDeltaPct(epsQ)}</span><span>Y:${fmtDeltaPct(epsY)}</span></div></div>
+  const periodLbl = mode === 'a' ? ('Annual: ' + (r.yl || 'FY')) : ('Qtr: ' + (r.ql || 'Latest'));
+  return `<div class="card-res-modern">
+    <div class="res-meta"><span>${periodLbl}</span><span>${r.ad ? 'Ann: ' + fmtDate(r.ad) : ''}</span></div>
+    <div class="res-card-tbl">${resultCardTableHTML(s, mode)}</div>
   </div>`;
 }
 
@@ -9379,7 +9388,7 @@ function renderFsResultCard(){
     return;
   }
   gBtn.style.display = 'inline-flex';
-  gBtn.innerHTML = resGradeBadgeHTML(s, false);
+  gBtn.innerHTML = resGradeBadgeHTML(s, true);
   gBtn.classList.toggle('active', !!STATE.fsResOpen);
   if(!STATE.fsResOpen){
     card.classList.remove('show');
@@ -9388,13 +9397,14 @@ function renderFsResultCard(){
   }
   const sym = s.symbol;
   const mode = STATE.cardResMode[sym] || 'q';
+  const r = s.res;
   card.innerHTML = `
     <div class="fs-res-head">
-      <div style="display:flex;align-items:center;gap:6px;min-width:0">
+      <div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap">
         <span style="color:#fff">${sym}</span>
-        ${resGradeBadgeHTML(s, false)}
+        ${resGradeBadgeHTML(s, true)}
       </div>
-      <div style="display:flex;align-items:center;gap:5px">
+      <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
         <div class="mini-seg">
           <button type="button" data-fsrm="q" class="${mode==='q'?'active':''}">Qtr</button>
           <button type="button" data-fsrm="a" class="${mode==='a'?'active':''}">Annual</button>
@@ -9402,7 +9412,8 @@ function renderFsResultCard(){
         <button type="button" id="fsResCloseBtn" class="saved-cf-del" title="Hide">✕</button>
       </div>
     </div>
-    ${cardResHTML(s, mode)}`;
+    <div class="res-card-tbl">${resultCardTableHTML(s, mode)}</div>
+    ${r && r.ad ? `<div class="fs-res-foot"><span>${mode==='a' ? (r.yl || 'Annual') : (r.ql || 'Quarterly')}</span><span>Ann: ${fmtDate(r.ad)}</span></div>` : ''}`;
   card.classList.add('show');
   card.onclick = e => e.stopPropagation();
   card.querySelectorAll('[data-fsrm]').forEach(btn => btn.onclick = e => {
