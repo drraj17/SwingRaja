@@ -6928,6 +6928,7 @@ function computeResultGrade(res){
   const q = res.q;
   const sY = numOrNull(q[2]);
   const hasExplicitEbitda = (res.ebitdaY != null && !isNaN(+res.ebitdaY)) || (q.length > 11 && q[11] != null && !isNaN(+q[11]));
+  const hasExplicitNpPY = (res.npPY != null && !isNaN(+res.npPY)) || (q.length > 12 && q[12] != null && !isNaN(+q[12]));
   const rawEbY = numOrNull(res.ebitdaY != null ? res.ebitdaY : (q.length > 11 ? q[11] : q[7]));
   const epsNow = numOrNull(q[8]);
   const rawEpsY = numOrNull(q[10]);
@@ -6935,9 +6936,9 @@ function computeResultGrade(res){
   const npY = numOrNull(q[7]);
   const npPY = numOrNull(res.npPY != null ? res.npPY : (q.length > 12 ? q[12] : backCalcPrev(npNow, npY)));
   const epsPY = backCalcPrev(epsNow, rawEpsY);
-  // Normalize sign when both current & year-ago are negative (shrinking loss is an improvement, not a decline)
-  const ebY = (!hasExplicitEbitda && npNow != null && npNow < 0 && npPY != null && npPY < 0 && rawEbY != null) ? -rawEbY : rawEbY;
-  const epsY = (epsNow != null && epsNow < 0 && epsPY != null && epsPY < 0 && rawEpsY != null) ? -rawEpsY : rawEpsY;
+  // If explicit q[11]/q[12] are present, fetch_results.py already normalized signs via abs(prev)
+  const ebY = (!hasExplicitEbitda && !hasExplicitNpPY && npNow != null && npNow < 0 && npPY != null && npPY < 0 && rawEbY != null) ? -rawEbY : rawEbY;
+  const epsY = (!hasExplicitNpPY && epsNow != null && epsNow < 0 && epsPY != null && epsPY < 0 && rawEpsY != null) ? -rawEpsY : rawEpsY;
 
   if(res.grade && RES_GRADES.includes(res.grade)){
     return {grade: res.grade, sY, ebY, epsY, npNow, npPY, hasExplicitEbitda, ql: res.ql || ''};
@@ -6945,15 +6946,16 @@ function computeResultGrade(res){
   if(sY == null && ebY == null && epsY == null && npNow == null) return null;
 
   const isLossNow = npNow != null && npNow < 0;
+  const isTurnaround = npNow != null && npNow > 0 && npPY != null && npPY < 0;
   let grade = 'Mixed';
   // 1. Blockbuster: Sales > 20%, EBITDA & EPS each > 30%, and EPS growing faster than sales
-  if(!isLossNow && sY != null && ebY != null && epsY != null && sY > 20 && ebY > 30 && epsY > 30 && epsY > sY){
+  if(!isLossNow && !isTurnaround && sY != null && ebY != null && epsY != null && sY > 20 && ebY > 30 && epsY > 30 && epsY > sY){
     grade = 'Blockbuster';
   // 2. Good: Sales > 15%, EBITDA & EPS each > 20%
-  } else if(!isLossNow && sY != null && ebY != null && epsY != null && sY > 15 && ebY > 20 && epsY > 20){
+  } else if(!isLossNow && !isTurnaround && sY != null && ebY != null && epsY != null && sY > 15 && ebY > 20 && epsY > 20){
     grade = 'Good';
   // 3. Turnaround: Net loss in same quarter a year ago, net profit now
-  } else if(npNow != null && npNow > 0 && npPY != null && npPY < 0){
+  } else if(isTurnaround){
     grade = 'Turnaround';
   } else {
     // 4. Trash: net loss no smaller than a year ago; OR 2 of sales/EBITDA/EPS down > 5%; OR EPS down > 25%
@@ -8303,7 +8305,7 @@ function resultCardTableHTML(s, mode){
   }
   const [sales, sQ, sY, opm, opmP, np, npQ, npY, eps, epsQ, epsY] = r.q;
   const sPQ = backCalcPrev(sales, sQ), sPY = backCalcPrev(sales, sY);
-  const npPQ = backCalcPrev(np, npQ), npPY = backCalcPrev(np, npY);
+  const npPQ = backCalcPrev(np, npQ), npPY = (r.q.length > 12 && r.q[12] != null) ? r.q[12] : backCalcPrev(np, npY);
   const epsPQ = backCalcPrev(eps, epsQ), epsPY = backCalcPrev(eps, epsY);
   const opmDiff = (opm != null && opmP != null) ? (opm - opmP) : null;
   return `<table>
