@@ -73,7 +73,7 @@ button{cursor:pointer;border:none;background:none}
 .toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:11px;margin-bottom:10px}
 .tb-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .seg{display:inline-flex;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px}
-.seg button{padding:4px 9px;border-radius:6px;font-size:11px;font-weight:700;color:var(--muted)}
+.seg button{padding:4px 9px;border-radius:6px;font-size:11px;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:3px}
 .seg button.active{background:var(--surface3);color:var(--text)}
 .tbtn{padding:5px 9px;border-radius:7px;font-size:11px;font-weight:700;border:1px solid var(--border);background:var(--surface2);color:var(--muted)}
 .tbtn.active{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
@@ -291,6 +291,15 @@ button{cursor:pointer;border:none;background:none}
 .dr-act-btn.del:hover{border-color:var(--red);color:var(--red)}
 .dr-sep{width:1px;height:16px;background:var(--border2);flex-shrink:0}
 .dr-hint{font-size:10px;color:#7dd3fc;font-weight:700;padding:0 2px}
+.fs-grade-btn{display:inline-flex;align-items:center;gap:4px;padding:2px;border-radius:8px;cursor:pointer;transition:.15s;flex-shrink:0}
+.fs-grade-btn .rgrade{cursor:pointer}
+.fs-grade-btn.active .rgrade{box-shadow:0 0 0 2px #a78bfa}
+.fs-res-card{position:absolute;top:6px;right:60px;z-index:8;width:min(310px,calc(100% - 72px));display:none;flex-direction:column;background:rgba(15,22,38,.96);backdrop-filter:blur(10px);border:1px solid rgba(167,139,250,.55);border-radius:11px;overflow:hidden;box-shadow:0 12px 34px rgba(0,0,0,.68)}
+.fs-res-card.show{display:flex}
+.fs-res-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 9px;background:rgba(21,30,51,.95);border-bottom:1px solid var(--border);font-size:11.5px;font-weight:800}
+.fs-res-card .res-strip{border-top:none}
+.fs-res-card .res-cell{padding:5px 7px}
+.fs-res-card .m-val{font-size:11px}
 @media (orientation:landscape) and (max-height:540px){.fs-top{padding:4px 8px;gap:4px}.fs-top .tbtn,.fs-top .seg button{padding:3px 6px;font-size:10.5px}}
 .fs-hud-float.show{display:flex}
 .fs-nav-float{position:absolute;right:62px;bottom:24px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:10px;background:rgba(11,15,23,.84);backdrop-filter:blur(6px);border:1px solid rgba(51,65,85,.75)}
@@ -300,13 +309,18 @@ button{cursor:pointer;border:none;background:none}
 @media(max-width:420px){.feed{grid-template-columns:1fr}}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:13px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s}
 .card:hover{border-color:var(--border2)}
-.card-head{padding:10px 12px 8px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(36,49,71,.6)}
-.sym-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.sym{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.card-head{padding:7px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;border-bottom:1px solid rgba(36,49,71,.6)}
+@media(min-width:520px){.card-head{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}
+.card-head-left{min-width:0}
+.card-head-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;text-align:center}
+.card-head-mid .rgrade{padding:2px 7px;font-size:10.5px}
+.card-head-mid .rg-qtr{font-size:9.5px}
+.sym-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.sym{font-size:14.5px;font-weight:800;letter-spacing:-.01em}
 .star-btn{font-size:16px;line-height:1;color:var(--dim);padding:2px 4px}
 .star-btn.starred{color:#facc15}
-.sub-name{font-size:11px;color:var(--dim);max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.price-col{text-align:right;flex-shrink:0}
+.sub-name{font-size:10.5px;color:var(--dim);max-width:185px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.price-col{text-align:right;flex-shrink:0;justify-self:end}
 .price{font-size:15px;font-weight:800}
 .chg{font-size:11px;font-weight:700}
 .pos{color:var(--green)}.neg{color:var(--red)}
@@ -902,21 +916,19 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
         <button data-fsr="780">3Y</button>
         <button data-fsr="1300">5Y</button>
       </div>
-      <button id="fsZoomOut" class="tbtn" title="Zoom out (-)">−</button>
-      <button id="fsZoomIn" class="tbtn" title="Zoom in (+)">+</button>
       <button id="fsZoomRst" class="tbtn" title="Reset pan & zoom">↺</button>
       <button id="fsHaBtn" class="tbtn">HA</button>
       <button id="fsAreaBtn" class="tbtn">Area</button>
       <button id="fsEmaBtn" class="tbtn">EMAs</button>
       <button id="fsVolBtn" class="tbtn">Vol</button>
       <button id="fsDotBtn" class="tbtn" title="Show/hide purple dot (Day chart)">● Dot</button>
-      <button id="fsXhBtn" class="tbtn" title="Toggle touch crosshair">┼</button>
       <div class="seg" id="fsDrawSeg" title="Drawing tools (Fullscreen only)">
-        <button id="fsToolTrend" data-dtool="trend" title="Trendline">╱ Trend</button>
-        <button id="fsToolRay" data-dtool="ray" title="Ray">⟋ Ray</button>
+        <button id="fsToolTrend" data-dtool="trend" title="Trendline" aria-label="Trendline"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="19" x2="20" y2="5"/><circle cx="4" cy="19" r="2.2" fill="currentColor"/><circle cx="20" cy="5" r="2.2" fill="currentColor"/></svg></button>
+        <button id="fsToolRay" data-dtool="ray" title="Horizontal Ray" aria-label="Horizontal Ray"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="2.3" fill="currentColor"/><line x1="7" y1="12" x2="21" y2="12"/></svg></button>
       </div>
       <button id="fsMagBtn" class="tbtn active" title="Magnetic snap to candle OHLC">🧲</button>
     </div>
+    <button type="button" id="fsGradeBtn" class="fs-grade-btn" style="display:none" title="Tap to show/hide results card"></button>
     <button id="fsCloseBtn" class="close-btn" title="Close (Esc)">✕</button>
   </div>
   <div class="fs-canvas-wrap">
@@ -930,6 +942,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       </span>
     </div>
     <div id="fsHud" class="fs-hud-float"></div>
+    <div id="fsResCard" class="fs-res-card"></div>
     <div id="fsDrawBar" class="fs-draw-bar"></div>
     <div class="fs-nav-float">
       <button id="fsPrevBtn" class="fs-nav-btn" title="Previous chart (←)">‹ Prev</button>
@@ -1022,6 +1035,7 @@ const STATE = {
   drawStyle: (function(){ try{ return localStorage.getItem('sr_draw_sty_v1') || 'solid'; }catch(e){ return 'solid'; } })(),
   selDrawId: null,
   fsToolsOpen: false,
+  fsResOpen: false,
   flags: loadFlags(),
   flagSel: new Set(),
   flagOpen: false,
@@ -1115,7 +1129,7 @@ const DRAW_STYLES = [
   {id:'dash',  label:'Dash',   icon:'- - -'},
   {id:'dot',   label:'Circle Dot', icon:'• • •'}
 ];
-const TOUCH_XHAIR_OFFSET_Y = 86; // >= 2cm (~76 CSS px) upward offset from finger
+const TOUCH_XHAIR_OFFSET_X = 86; // >= 2cm (~76 CSS px) horizontally left of touch point when drawing
 function loadDrawings(){
   try{
     const r = JSON.parse(localStorage.getItem('sr_drawings_v1') || 'null');
@@ -5622,9 +5636,11 @@ function drawChart(canvas, stock, opts={}){
     ctx.rect(padL, padT, plotW, plotH);
     ctx.clip();
     for(const dr of symDraws){
-      const a = ptToCanvas(dr.p1), b = ptToCanvas(dr.p2);
+      const a = ptToCanvas(dr.p1);
+      const isSingleRay = dr.type === 'ray' && (dr.single || !dr.p2 || Math.abs((dr.p2.p ?? dr.p1.p) - dr.p1.p) < 1e-6);
+      const b = isSingleRay ? {x: padL + plotW + 20, y: a.y} : ptToCanvas(dr.p2);
       const isSel = !!(opts.isFs && STATE.selDrawId && STATE.selDrawId === dr.id);
-      drawLineGeometry(ctx, dr.type, a.x, a.y, b.x, b.y, dr.color || '#ffffff', dr.style || 'solid', padL, padT, plotW, plotH, isSel);
+      drawLineGeometry(ctx, dr.type, a.x, a.y, b.x, b.y, dr.color || '#ffffff', dr.style || 'solid', padL, padT, plotW, plotH, isSel, isSingleRay);
     }
     ctx.restore();
   }
@@ -5653,18 +5669,23 @@ function drawChart(canvas, stock, opts={}){
   }
 }
 
-function drawLineGeometry(ctx, type, x1, y1, x2, y2, color, style, padL, padT, plotW, plotH, isSel=false){
+function drawLineGeometry(ctx, type, x1, y1, x2, y2, color, style, padL, padT, plotW, plotH, isSel=false, isSingleRay=false){
   let ex = x2, ey = y2;
   if(type === 'ray'){
-    const dx = x2 - x1, dy = y2 - y1;
-    const len = Math.hypot(dx, dy);
-    if(len < 0.5){
+    if(isSingleRay || Math.abs(y2 - y1) < 0.01){
       ex = padL + plotW + 20;
       ey = y1;
     } else {
-      const scale = (plotW + plotH + 400) / len;
-      ex = x1 + dx * scale;
-      ey = y1 + dy * scale;
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if(len < 0.5){
+        ex = padL + plotW + 20;
+        ey = y1;
+      } else {
+        const scale = (plotW + plotH + 400) / len;
+        ex = x1 + dx * scale;
+        ey = y1 + dy * scale;
+      }
     }
   }
   ctx.save();
@@ -5691,7 +5712,8 @@ function drawLineGeometry(ctx, type, x1, y1, x2, y2, color, style, padL, padT, p
   if(isSel){
     ctx.setLineDash([]);
     ctx.lineWidth = 1.5;
-    for(const [hx, hy] of [[x1, y1], [x2, y2]]){
+    const handles = isSingleRay ? [[x1, y1]] : [[x1, y1], [x2, y2]];
+    for(const [hx, hy] of handles){
       ctx.beginPath();
       ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
       ctx.fillStyle = '#0b111e';
@@ -5796,14 +5818,18 @@ function hitTestDrawing(cv, sym, x, y){
   let best = null, bestD = 16;
   for(let i = list.length - 1; i >= 0; i--){
     const dr = list[i];
-    const a = m.ptToCanvas(dr.p1), b = m.ptToCanvas(dr.p2);
+    const a = m.ptToCanvas(dr.p1);
+    const isSingleRay = dr.type === 'ray' && (dr.single || !dr.p2 || Math.abs((dr.p2.p ?? dr.p1.p) - dr.p1.p) < 1e-6);
+    const b = isSingleRay ? {x: m.padL + m.plotW + 20, y: a.y} : m.ptToCanvas(dr.p2);
     // Check handle endpoints first for easy resizing
     const d1 = Math.hypot(x - a.x, y - a.y);
-    const d2 = Math.hypot(x - b.x, y - b.y);
     if(d1 < 18 && d1 < bestD){ best = {dr, part:'p1'}; bestD = d1; continue; }
-    if(d2 < 18 && d2 < bestD){ best = {dr, part:'p2'}; bestD = d2; continue; }
+    if(!isSingleRay){
+      const d2 = Math.hypot(x - b.x, y - b.y);
+      if(d2 < 18 && d2 < bestD){ best = {dr, part:'p2'}; bestD = d2; continue; }
+    }
     let ex = b.x, ey = b.y;
-    if(dr.type === 'ray'){
+    if(dr.type === 'ray' && !isSingleRay){
       const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
       if(len > 0.5){
         const sc = (m.plotW + m.plotH + 400) / len;
@@ -5826,6 +5852,7 @@ window.addEventListener('mousemove', e => {
     const m = cv._meta; if(!m) return;
     const pt = m.canvasToPt(x, Math.max(m.padT, Math.min(m.padT + m.plotH, y)), STATE.drawMagnet);
     d.dr[d.part] = {d: pt.d, off: pt.off, p: pt.p};
+    if(d.dr.type === 'ray' && d.dr.single){ d.dr.p2 = {d: pt.d, off: (pt.off || 0) + 10, p: pt.p}; }
     d.setMoved();
     d.redraw(null);
     return;
@@ -5926,6 +5953,33 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     const m = cv._meta; if(!m || !STATE.drawTool) return;
     const cy = Math.max(m.padT, Math.min(m.padT + m.plotH, y));
     const pt = m.canvasToPt(x, cy, STATE.drawMagnet);
+    // Horizontal Ray: single-point click/tap creates a straight horizontal ray immediately
+    if(STATE.drawTool === 'ray'){
+      const sym = getSym();
+      if(!STATE.drawings[sym]) STATE.drawings[sym] = [];
+      const p1Obj = {d: pt.d, off: pt.off, p: pt.p};
+      const newDr = {
+        id: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type: 'ray',
+        single: true,
+        color: STATE.drawColor,
+        style: STATE.drawStyle,
+        p1: p1Obj,
+        p2: {d: pt.d, off: (pt.off || 0) + 10, p: pt.p}
+      };
+      STATE.drawings[sym].push(newDr);
+      saveDrawings();
+      drawP1 = null;
+      aimCross = null;
+      hasAimed = false;
+      STATE.drawTool = null;
+      STATE.selDrawId = newDr.id;
+      syncFsDrawToolBtns();
+      redraw(null, null);
+      renderFsDrawBar(0);
+      toast('Ray saved');
+      return;
+    }
     if(!drawP1){
       drawP1 = {d: pt.d, off: pt.off, p: pt.p};
       hasAimed = false;
@@ -5953,7 +6007,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       syncFsDrawToolBtns();
       redraw(null, null);
       renderFsDrawBar(0);
-      toast(newDr.type === 'ray' ? 'Ray saved' : 'Trendline saved');
+      toast('Trendline saved');
     }
   };
 
@@ -6092,19 +6146,20 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     }
   }, true);
 
-  // Touch: 2-finger pinch-to-zoom, 1-finger pan, crosshair >= 2cm (86px) above touch point,
-  // and ultra-smooth Fullscreen drawing (drag to aim crosshair 2cm above finger -> tap to place line!)
+  // Touch: 2-finger pinch-to-zoom, 1-finger pan.
+  // Crosshair sits horizontally LEFT of touch point when drawing tool is ON; otherwise directly on touch point!
   let tStartX = 0, tStartY = 0, tStartPan = -3, tMode = '', pinchStartDist = 0, pinchStartZoom = 130, lpTimer = null;
   let tMaxMove = 0, tDragHandle = null;
   const touchDist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
   const clearLP = () => { if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; } };
-  const touchToCrossXY = (t) => {
+  const touchToCrossXY = (t, leftOffset=false) => {
     const rect = cv.getBoundingClientRect();
     const m = cv._meta;
-    const rawX = t.clientX - rect.left;
-    const rawY = t.clientY - rect.top - TOUCH_XHAIR_OFFSET_Y;
+    const rawX = (t.clientX - rect.left) - (leftOffset ? TOUCH_XHAIR_OFFSET_X : 0);
+    const rawY = t.clientY - rect.top;
+    const cx = m ? Math.max(m.padL, Math.min(m.W - m.padR, rawX)) : Math.max(6, rawX);
     const cy = m ? Math.max(m.padT, Math.min(m.padT + m.plotH, rawY)) : Math.max(10, rawY);
-    return {x: rawX, y: cy};
+    return {x: cx, y: cy};
   };
 
   cv.addEventListener('touchstart', e => {
@@ -6184,7 +6239,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       if(tMaxMove > 6){
         moved = true;
         hasAimed = true;
-        const p = touchToCrossXY(t);
+        const p = touchToCrossXY(t, true);
         scheduleOverlay(p.x, p.y);
       }
       return;
@@ -6192,9 +6247,12 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(tMode === 'handle_touch' && tDragHandle){
       e.preventDefault();
       const m = cv._meta; if(!m) return;
-      const p = touchToCrossXY(t);
+      const p = touchToCrossXY(t, true);
       const pt = m.canvasToPt(p.x, p.y, STATE.drawMagnet);
       tDragHandle.dr[tDragHandle.part] = {d: pt.d, off: pt.off, p: pt.p};
+      if(tDragHandle.dr.type === 'ray' && tDragHandle.dr.single){
+        tDragHandle.dr.p2 = {d: pt.d, off: (pt.off || 0) + 10, p: pt.p};
+      }
       redraw(null);
       return;
     }
@@ -6228,7 +6286,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
           if(hasAimed && aimCross){
             commitDrawPointAt(aimCross.x, aimCross.y);
           } else {
-            const p = touchToCrossXY({clientX: tStartX, clientY: tStartY});
+            const p = touchToCrossXY({clientX: tStartX, clientY: tStartY}, true);
             commitDrawPointAt(p.x, p.y);
           }
           moved = true; // prevent synthetic mouse click firing twice
@@ -7020,7 +7078,7 @@ function cardHTML(s){
   return `
   <article class="card split-card ${activeSetup && activeSetup.verdict==='Valid' ? 'v-valid' : (activeSetup && activeSetup.verdict==='Watchlist' ? 'v-watch' : '')}">
     <div class="card-head">
-      <div>
+      <div class="card-head-left">
         <div class="sym-row">
           <span class="sym">${s.symbol}</span>
           <button class="star-btn ${isStarred(s.symbol)?'starred':''}" data-star="${s.symbol}">${isStarred(s.symbol)?'★':'☆'}</button>
@@ -7028,12 +7086,12 @@ function cardHTML(s){
         </div>
         <div class="sub-name">${s.name}</div>
       </div>
+      <div class="card-head-mid">${resGradeBadgeHTML(s, true)}</div>
       <div class="price-col">
         <div class="price mono">${fmtP(s.lastClose)}</div>
         <div class="chg mono ${s.chg1d>=0?'pos':'neg'}">${fmtPct(s.chg1d)}</div>
       </div>
     </div>
-    <div class="badges">${resGradeBadgeHTML(s, true)}</div>
     <div class="card-body">
       <div class="card-left">
         ${miniBarHTML(s.symbol)}
@@ -9106,38 +9164,58 @@ document.getElementById('resLoadMoreBtn').onclick = function(){
   // Update button state on tab switch as well
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setTimeout(updateScrollUI, 60)));
 
-  // Android landscape fullscreen helper (hides Android status/notification bar on gesture in landscape)
-  let _userExitedFsInLandscape = false;
-  function requestFsSafe(){
+  // Force Android Fullscreen in Landscape automatically (and always allow re-entry after exiting!)
+  let _lastFsReqMs = 0;
+  function isFsActive(){
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function isMobileLandscape(){
+    const isLand = window.innerWidth > window.innerHeight;
+    const isTouch = (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    return isLand && isTouch;
+  }
+  function requestFsSafe(force=false){
+    if(isFsActive()) return;
+    const now = Date.now();
+    if(!force && now - _lastFsReqMs < 350) return;
+    _lastFsReqMs = now;
     const el = document.documentElement;
     const req = el.requestFullscreen || el.webkitRequestFullscreen;
-    if(!req || document.fullscreenElement || document.webkitFullscreenElement) return;
+    if(!req) return;
     try{
       const p = req.call(el, {navigationUI: 'hide'});
       if(p && typeof p.catch === 'function') p.catch(() => {});
-    }catch(e){}
+    }catch(e){
+      try{ req.call(el); }catch(err){}
+    }
   }
   window._tryEnterFullscreen = requestFsSafe;
-  function isMobileLandscape(){
-    return window.matchMedia && window.matchMedia('(orientation: landscape) and (pointer: coarse)').matches;
+  window._isMobileLandscape = isMobileLandscape;
+
+  function checkLandscapeFs(){
+    if(isMobileLandscape()){
+      if(!isFsActive()) requestFsSafe(true);
+    } else if(isFsActive() && !document.getElementById('fsModal')?.classList.contains('open')){
+      const ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if(ex) try{ ex.call(document).catch(()=>{}); }catch(e){}
+    }
   }
-  document.addEventListener('fullscreenchange', () => {
-    if(!document.fullscreenElement && isMobileLandscape()){
-      _userExitedFsInLandscape = true;
+  window.addEventListener('orientationchange', () => setTimeout(checkLandscapeFs, 80));
+  window.addEventListener('resize', () => { if(isMobileLandscape() && !isFsActive()) requestFsSafe(false); }, {passive:true});
+  document.addEventListener('visibilitychange', () => { if(!document.hidden && isMobileLandscape() && !isFsActive()) requestFsSafe(true); });
+  if(screen.orientation && screen.orientation.addEventListener){
+    screen.orientation.addEventListener('change', () => setTimeout(checkLandscapeFs, 60));
+  }
+  // Re-enter native Android fullscreen automatically on any user gesture in landscape (even after exiting!)
+  const reEnterOnGesture = () => {
+    if(isMobileLandscape() && !isFsActive()){
+      requestFsSafe(false);
     }
-  });
-  window.addEventListener('orientationchange', () => {
-    _userExitedFsInLandscape = false;
-    if(!isMobileLandscape() && document.fullscreenElement && !document.getElementById('fsModal')?.classList.contains('open')){
-      try{ document.exitFullscreen().catch(()=>{}); }catch(e){}
-    }
-  });
-  // First touch/click in mobile landscape triggers native Android fullscreen (hides notification bar)
-  document.addEventListener('pointerdown', () => {
-    if(isMobileLandscape() && !_userExitedFsInLandscape && !document.fullscreenElement){
-      requestFsSafe();
-    }
-  }, {passive:true});
+  };
+  document.addEventListener('pointerdown', reEnterOnGesture, {capture:true, passive:true});
+  document.addEventListener('touchend', reEnterOnGesture, {capture:true, passive:true});
+  document.addEventListener('click', reEnterOnGesture, {capture:true, passive:true});
+  if(isMobileLandscape()) setTimeout(() => requestFsSafe(true), 200);
 })();
 
 document.getElementById('resSortSel').onchange = e => { STATE.resSort = e.target.value; renderResultsAnnouncedTable(); };
@@ -9221,7 +9299,7 @@ function renderFsDrawBar(step=0){
   const curCol = selDr ? (selDr.color || '#ffffff') : STATE.drawColor;
   const curSty = selDr ? (selDr.style || 'solid') : STATE.drawStyle;
   const hintTxt = STATE.drawTool
-    ? (step === 1 ? 'Set Point 2 → Tap' : `Set Point 1 (${STATE.drawTool === 'ray' ? 'Ray' : 'Trendline'}) → Tap`)
+    ? (STATE.drawTool === 'ray' ? 'Tap to place Ray' : (step === 1 ? 'Set Point 2 → Tap' : 'Set Point 1 → Tap'))
     : (selDr ? `${selDr.type === 'ray' ? 'Ray' : 'Trendline'} selected` : '');
 
   bar.innerHTML = `
@@ -9288,6 +9366,58 @@ function renderFsDrawBar(step=0){
   };
 }
 
+function renderFsResultCard(){
+  const card = document.getElementById('fsResCard');
+  const gBtn = document.getElementById('fsGradeBtn');
+  const s = STATE.fsList[STATE.fsIndex];
+  if(!card || !gBtn) return;
+  if(!s || s.isSectorIndex){
+    gBtn.style.display = 'none';
+    gBtn.classList.remove('active');
+    card.classList.remove('show');
+    card.innerHTML = '';
+    return;
+  }
+  gBtn.style.display = 'inline-flex';
+  gBtn.innerHTML = resGradeBadgeHTML(s, false);
+  gBtn.classList.toggle('active', !!STATE.fsResOpen);
+  if(!STATE.fsResOpen){
+    card.classList.remove('show');
+    card.innerHTML = '';
+    return;
+  }
+  const sym = s.symbol;
+  const mode = STATE.cardResMode[sym] || 'q';
+  card.innerHTML = `
+    <div class="fs-res-head">
+      <div style="display:flex;align-items:center;gap:6px;min-width:0">
+        <span style="color:#fff">${sym}</span>
+        ${resGradeBadgeHTML(s, false)}
+      </div>
+      <div style="display:flex;align-items:center;gap:5px">
+        <div class="mini-seg">
+          <button type="button" data-fsrm="q" class="${mode==='q'?'active':''}">Qtr</button>
+          <button type="button" data-fsrm="a" class="${mode==='a'?'active':''}">Annual</button>
+        </div>
+        <button type="button" id="fsResCloseBtn" class="saved-cf-del" title="Hide">✕</button>
+      </div>
+    </div>
+    ${cardResHTML(s, mode)}`;
+  card.classList.add('show');
+  card.onclick = e => e.stopPropagation();
+  card.querySelectorAll('[data-fsrm]').forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    STATE.cardResMode[sym] = btn.dataset.fsrm;
+    renderFsResultCard();
+  });
+  const cb = document.getElementById('fsResCloseBtn');
+  if(cb) cb.onclick = e => {
+    e.stopPropagation();
+    STATE.fsResOpen = false;
+    renderFsResultCard();
+  };
+}
+
 function openFullscreenChart(sym){
   let list, idx;
   if(STATE.secIndexMap && STATE.secIndexMap.has(sym)){
@@ -9322,25 +9452,29 @@ function openFullscreenChart(sym){
   STATE.drawTool = null;
   STATE.selDrawId = null;
   STATE.fsToolsOpen = false;
+  STATE.fsResOpen = false;
   const _fcv = document.getElementById('fsCanvas'); if(_fcv && _fcv._resetDrawSession) _fcv._resetDrawSession(false);
   document.getElementById('fsModal').classList.add('open');
   document.body.style.overflow = 'hidden';
-  if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window._tryEnterFullscreen){
-    window._tryEnterFullscreen();
+  if(((navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) && window._tryEnterFullscreen){
+    window._tryEnterFullscreen(true);
   }
   requestAnimationFrame(renderFullscreenChart);
 }
 function closeFullscreenChart(){
   STATE.drawTool = null;
   STATE.selDrawId = null;
+  STATE.fsResOpen = false;
   const _fcv = document.getElementById('fsCanvas'); if(_fcv && _fcv._resetDrawSession) _fcv._resetDrawSession(false);
   document.getElementById('fsModal').classList.remove('open');
   document.body.style.overflow = '';
   STATE.fsIndex = -1;
   syncFsDrawToolBtns();
   renderFsDrawBar(0);
-  if(document.fullscreenElement && !(window.matchMedia && window.matchMedia('(orientation: landscape) and (pointer: coarse)').matches)){
-    try{ document.exitFullscreen().catch(()=>{}); }catch(e){}
+  renderFsResultCard();
+  if((document.fullscreenElement || document.webkitFullscreenElement) && !(window._isMobileLandscape && window._isMobileLandscape())){
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if(ex) try{ ex.call(document).catch(()=>{}); }catch(e){}
   }
   redrawVisibleCharts();
 }
@@ -9383,8 +9517,8 @@ function renderFullscreenChart(){
   document.getElementById('fsEmaBtn').classList.toggle('active', STATE.showEma);
   document.getElementById('fsVolBtn').classList.toggle('active', STATE.showVol);
   document.getElementById('fsDotBtn').classList.toggle('active', STATE.showDot);
-  document.getElementById('fsXhBtn').classList.toggle('active', STATE.xhairLock);
   syncFsDrawToolBtns();
+  renderFsResultCard();
 
   const cv = document.getElementById('fsCanvas');
   const hud = document.getElementById('fsHud');
@@ -9405,7 +9539,16 @@ document.getElementById('fsSym').onclick = e => {
   document.getElementById('fsInfoFloat').classList.toggle('expanded', STATE.fsToolsOpen);
 };
 
-// Drawing tool toggles (Fullscreen only: Trendline & Ray + Magnet)
+// Toggle small Result Card when clicking Result Grade badge above fullscreen chart
+document.getElementById('fsGradeBtn').onclick = e => {
+  e.stopPropagation();
+  const s = STATE.fsList[STATE.fsIndex];
+  if(!s || s.isSectorIndex) return;
+  STATE.fsResOpen = !STATE.fsResOpen;
+  renderFsResultCard();
+};
+
+// Drawing tool toggles (Fullscreen only: Trendline & Single-Point Horizontal Ray + Magnet)
 document.querySelectorAll('#fsDrawSeg button').forEach(b => b.onclick = () => {
   const tool = b.dataset.dtool;
   STATE.selDrawId = null;
@@ -9449,18 +9592,6 @@ document.querySelectorAll('#fsRngSeg button').forEach(b => b.onclick = () => {
   delete STATE.chartZoom[s.symbol];
   renderFullscreenChart();
 });
-document.getElementById('fsZoomIn').onclick = () => {
-  const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
-  const v = getChartView(s.symbol);
-  STATE.chartZoom[s.symbol] = Math.max(20, Math.round((STATE.chartZoom[s.symbol] || v.range) * 0.78));
-  renderFullscreenChart();
-};
-document.getElementById('fsZoomOut').onclick = () => {
-  const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
-  const v = getChartView(s.symbol);
-  STATE.chartZoom[s.symbol] = Math.min(1500, Math.round((STATE.chartZoom[s.symbol] || v.range) * 1.28));
-  renderFullscreenChart();
-};
 document.getElementById('fsZoomRst').onclick = () => {
   const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
   STATE.chartPan[s.symbol] = -3;
@@ -9494,12 +9625,6 @@ document.getElementById('fsDotBtn').onclick = () => {
   document.getElementById('dotBtn').classList.toggle('active', STATE.showDot);
   renderFullscreenChart();
 };
-document.getElementById('fsXhBtn').onclick = () => {
-  STATE.xhairLock = !STATE.xhairLock;
-  document.querySelectorAll('[data-cxh]').forEach(b => b.classList.toggle('active', STATE.xhairLock));
-  document.getElementById('fsXhBtn').classList.toggle('active', STATE.xhairLock);
-  toast(STATE.xhairLock ? 'Crosshair mode ON — drag on chart to measure' : 'Crosshair mode OFF — swipe to pan chart');
-};
 window.addEventListener('keydown', e => {
   const fs = document.getElementById('fsModal');
   if(!fs || !fs.classList.contains('open')) return;
@@ -9510,6 +9635,9 @@ window.addEventListener('keydown', e => {
       const cv = document.getElementById('fsCanvas');
       if(cv && cv._resetDrawSession) cv._resetDrawSession(false);
       renderFsDrawBar(0);
+    } else if(STATE.fsResOpen){
+      STATE.fsResOpen = false;
+      renderFsResultCard();
     } else {
       closeFullscreenChart();
     }
@@ -9522,8 +9650,18 @@ window.addEventListener('keydown', e => {
   }
   else if(e.key === 'ArrowLeft'){ fsSwitchBy(-1); }
   else if(e.key === 'ArrowRight'){ fsSwitchBy(1); }
-  else if(e.key === '+' || e.key === '=') document.getElementById('fsZoomIn').click();
-  else if(e.key === '-') document.getElementById('fsZoomOut').click();
+  else if(e.key === '+' || e.key === '='){
+    const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
+    const v = getChartView(s.symbol);
+    STATE.chartZoom[s.symbol] = Math.max(20, Math.round((STATE.chartZoom[s.symbol] || v.range) * 0.78));
+    renderFullscreenChart();
+  }
+  else if(e.key === '-'){
+    const s = STATE.fsList[STATE.fsIndex]; if(!s) return;
+    const v = getChartView(s.symbol);
+    STATE.chartZoom[s.symbol] = Math.min(1500, Math.round((STATE.chartZoom[s.symbol] || v.range) * 1.28));
+    renderFullscreenChart();
+  }
 });
 
 loadAuxMaps();
