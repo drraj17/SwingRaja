@@ -5790,38 +5790,14 @@ function drawLineGeometry(ctx, type, x1, y1, x2, y2, color, style, padL, padT, p
 function drawChartOverlay(ctx, m, cross, preview, isFs){
   const {vis, padL, padR, plotW, plotH, padT, padB, W, H, xOf, pOfY, stepW} = m;
 
-  // Live drawing preview (anchor dot on Point 1, plus live line while moving to Point 2)
-  if(preview && preview.p1){
+  // Live 1px drawing preview while setting Point 2
+  if(preview && preview.p1 && preview.p2){
     ctx.save();
     ctx.beginPath();
     ctx.rect(padL, padT, plotW, plotH);
     ctx.clip();
-    if(preview.p2){
-      drawLineGeometry(ctx, preview.type, preview.p1.x, preview.p1.y, preview.p2.x, preview.p2.y, preview.color, preview.style, padL, padT, plotW, plotH, false, preview.type === 'ray');
-    }
-    const pts = preview.p2 && preview.type === 'trend' ? [preview.p1, preview.p2] : [preview.p1];
-    ctx.setLineDash([]);
-    ctx.lineWidth = 1.6;
-    for(const pt of pts){
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#0b111e';
-      ctx.fill();
-      ctx.strokeStyle = preview.color || '#ffffff';
-      ctx.stroke();
-    }
+    drawLineGeometry(ctx, preview.type, preview.p1.x, preview.p1.y, preview.p2.x, preview.p2.y, preview.color, preview.style, padL, padT, plotW, plotH, false);
     ctx.restore();
-    // Live right-axis price pill for trendline endpoint when crosshair is hidden
-    const activeEnd = preview.p2 || preview.p1;
-    if(!cross && activeEnd && activeEnd.y >= padT && activeEnd.y <= padT + plotH){
-      const ep = pOfY(activeEnd.y);
-      ctx.fillStyle = preview.color || '#ffffff';
-      ctx.fillRect(W - padR + 1, activeEnd.y - 8, padR - 2, 16);
-      const darkT = ['#ffffff','#b8c4d4','#fff000','#facc15','#00f0ff','#22d3ee','#00ff88','#10b981','#ff9500'].includes(String(preview.color || '#ffffff').toLowerCase());
-      ctx.fillStyle = darkT ? '#070b14' : '#ffffff';
-      ctx.font = 'bold 10px ui-monospace,monospace';
-      ctx.fillText(ep.toFixed(ep > 1000 ? 0 : 1), W - padR + 4, activeEnd.y + 3.5);
-    }
   }
 
   // Clean Horizontal + Vertical Crosshair Overlay (NO extra dot or ring!)
@@ -6044,54 +6020,25 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     return {x, y: cy};
   };
   const buildPreview = (cross) => {
-    if(!cv._isFs || !STATE.drawTool || !cv._meta) return null;
-    if(STATE.drawTool === 'trend'){
-      if(drawP1){
-        const p1c = cv._meta.ptToCanvas(drawP1);
-        const p2c = cross ? {x: cross.x, y: cross.snappedY != null ? cross.snappedY : cross.y} : null;
-        return {
-          type: 'trend',
-          color: STATE.drawColor,
-          style: STATE.drawStyle,
-          p1: p1c,
-          p2: p2c
-        };
-      }
-      if(cross){
-        return {
-          type: 'trend',
-          color: STATE.drawColor,
-          style: STATE.drawStyle,
-          p1: {x: cross.x, y: cross.snappedY != null ? cross.snappedY : cross.y},
-          p2: null
-        };
-      }
-      return null;
-    }
-    if(STATE.drawTool === 'ray' && cross){
-      const ry = cross.snappedY != null ? cross.snappedY : cross.y;
-      return {
-        type: 'ray',
-        color: STATE.drawColor,
-        style: STATE.drawStyle,
-        p1: {x: cross.x, y: ry},
-        p2: {x: cv._meta.padL + cv._meta.plotW + 20, y: ry}
-      };
-    }
-    return null;
+    if(!cv._isFs || !STATE.drawTool || !drawP1 || !cross || !cv._meta) return null;
+    const p1c = cv._meta.ptToCanvas(drawP1);
+    return {
+      type: STATE.drawTool,
+      color: STATE.drawColor,
+      style: STATE.drawStyle,
+      p1: p1c,
+      p2: {x: cross.x, y: cross.snappedY != null ? cross.snappedY : cross.y}
+    };
   };
   const renderOverlaySmooth = (cross) => {
     const sc = cross ? computeSnappedCross(cross.x, cross.y) : null;
-    const prev = buildPreview(sc);
-    // When drawing Trendline, do NOT show crosshair lines — line follows touch/cursor directly
-    const showCross = (cv._isFs && STATE.drawTool === 'trend') ? null : sc;
+    const prev = sc ? buildPreview(sc) : null;
     if(cv._isFs && cv._baseSnap){
-      fastFsOverlay(cv, showCross, prev);
+      fastFsOverlay(cv, sc, prev);
     } else {
-      redraw(showCross, prev);
+      redraw(sc, prev);
     }
-    // Only show OHLC when long-press crosshair is ON (NEVER when drawing tool is active)
-    if(showCross && !STATE.drawTool) updateHudFromCross(showCross);
+    if(sc && !STATE.drawTool) updateHudFromCross(sc);
     else clearHud();
     return sc;
   };
@@ -6133,7 +6080,6 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       STATE.drawTool = null;
       STATE.selDrawId = newDr.id;
       syncFsDrawToolBtns();
-      clearHud();
       redraw(null, null);
       renderFsDrawBar(0);
       toast('Ray saved');
@@ -6164,7 +6110,6 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       STATE.drawTool = null;
       STATE.selDrawId = newDr.id;
       syncFsDrawToolBtns();
-      clearHud();
       redraw(null, null);
       renderFsDrawBar(0);
       toast('Trendline saved');
@@ -6185,28 +6130,27 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
 
   // Expose reset/show-center-crosshair helper for drawing tool buttons
   cv._resetDrawSession = (showInitialCross=false) => {
-    if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
     drawP1 = null;
     aimCross = null;
     hasAimed = false;
     pendingCross = null;
     cv._pinnedCross = null;
     if(_activeCrossCv === cv) _activeCrossCv = null;
-    clearHud();
     redraw(null, null);
-    // Show center aiming crosshair ONLY for Ray (Trendline follows direct touch point without crosshair)
-    if(showInitialCross && STATE.drawTool === 'ray' && cv._meta){
+    if(showInitialCross && cv._meta){
       const m = cv._meta;
       const initX = m.padL + m.plotW * 0.5;
       const initY = m.padT + m.plotH * 0.5;
       const sc = renderOverlaySmooth({x: initX, y: initY});
       aimCross = sc;
-      hasAimed = false;
+      hasAimed = true;
+    } else {
+      clearHud();
     }
   };
   cv._redrawBase = () => {
     redraw(null, null);
-    if(cv._isFs && STATE.drawTool && (aimCross || drawP1)){
+    if(cv._isFs && STATE.drawTool && aimCross){
       renderOverlaySmooth(aimCross);
     }
   };
@@ -6362,10 +6306,9 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
   }, true);
 
   // Touch: 2-finger pinch-to-zoom, 1-finger pan, crosshair ONLY on long press!
-  // Ray drawing: crosshair sits 6 cm horizontally LEFT of touch point.
-  // Trendline drawing: line directly follows exact touch point (no crosshair offset).
+  // Crosshair sits horizontally LEFT of touch point when drawing tool is ON; otherwise directly on touch point.
   let tStartX = 0, tStartY = 0, tStartPan = -3, tMode = '', pinchStartDist = 0, pinchStartZoom = 130, lpTimer = null;
-  let tMaxMove = 0, tDragHandle = null, lastDrawTouch = null;
+  let tMaxMove = 0, tDragHandle = null;
   const touchDist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
   const clearLP = () => { if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; } };
   const touchToCrossXY = (t, leftOffset=false) => {
@@ -6398,16 +6341,9 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     moved = false;
     dismissedCrossOnDown = false;
 
-    // Fullscreen Drawing Mode on touch
+    // Fullscreen Drawing Mode on touch: drag moves crosshair (6cm left of finger), tap sets point
     if(cv._isFs && STATE.drawTool){
       tMode = 'draw_touch';
-      lastDrawTouch = {clientX: t.clientX, clientY: t.clientY};
-      clearHud();
-      if(STATE.drawTool === 'trend'){
-        // Immediately follow exact touch point (no crosshair offset)
-        const p = touchToCrossXY(t, false);
-        scheduleOverlay(p.x, p.y);
-      }
       return;
     }
 
@@ -6426,7 +6362,6 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
         tMode = 'handle_touch';
         tDragHandle = hit;
         moved = true;
-        clearHud();
         return;
       }
     }
@@ -6466,22 +6401,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
 
     if(tMode === 'draw_touch'){
       e.preventDefault();
-      lastDrawTouch = {clientX: t.clientX, clientY: t.clientY};
-      if(STATE.drawTool === 'trend'){
-        if(tMaxMove > 6){
-          moved = true;
-          // If user presses & drags directly from Point 1, anchor Point 1 at touchstart point
-          if(!drawP1 && cv._meta){
-            const p0 = touchToCrossXY({clientX: tStartX, clientY: tStartY}, false);
-            const pt0 = cv._meta.canvasToPt(p0.x, p0.y, STATE.drawMagnet);
-            drawP1 = {d: pt0.d, off: pt0.off, p: pt0.p};
-            renderFsDrawBar(1);
-          }
-          const p = touchToCrossXY(t, false);
-          scheduleOverlay(p.x, p.y);
-        }
-      } else if(tMaxMove > 6){
-        // Ray: crosshair sits 6 cm horizontally left of finger
+      if(tMaxMove > 6){
         moved = true;
         hasAimed = true;
         const p = touchToCrossXY(t, true);
@@ -6492,8 +6412,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(tMode === 'handle_touch' && tDragHandle){
       e.preventDefault();
       const m = cv._meta; if(!m) return;
-      // Trendline handles follow exact touch point; Ray handle keeps 6 cm left offset
-      const p = touchToCrossXY(t, tDragHandle.dr.type === 'ray');
+      const p = touchToCrossXY(t, true);
       const pt = m.canvasToPt(p.x, p.y, STATE.drawMagnet);
       tDragHandle.dr[tDragHandle.part] = {d: pt.d, off: pt.off, p: pt.p};
       if(tDragHandle.dr.type === 'ray' && tDragHandle.dr.single){
@@ -6528,30 +6447,15 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(e.touches.length < 2 && tMode === 'pinch') tMode = '';
     if(e.touches.length === 0){
       if(tMode === 'draw_touch'){
-        if(STATE.drawTool === 'trend'){
-          if(tMaxMove <= 10){
-            // Tap sets Point 1 (or Point 2 if Point 1 already placed) directly at touch point
-            const p = touchToCrossXY({clientX: tStartX, clientY: tStartY}, false);
-            commitDrawPointAt(p.x, p.y);
-          } else if(drawP1 && lastDrawTouch){
-            // Drag & release finishes Point 2 right at release touch point
-            const p = touchToCrossXY(lastDrawTouch, false);
+        if(tMaxMove <= 10){
+          if(hasAimed && aimCross){
+            commitDrawPointAt(aimCross.x, aimCross.y);
+          } else {
+            const p = touchToCrossXY({clientX: tStartX, clientY: tStartY}, true);
             commitDrawPointAt(p.x, p.y);
           }
           moved = true;
-        } else {
-          // Ray: tap confirms aimed crosshair (or 6 cm left of tap point)
-          if(tMaxMove <= 10){
-            if(hasAimed && aimCross){
-              commitDrawPointAt(aimCross.x, aimCross.y);
-            } else {
-              const p = touchToCrossXY({clientX: tStartX, clientY: tStartY}, true);
-              commitDrawPointAt(p.x, p.y);
-            }
-            moved = true;
-          }
         }
-        lastDrawTouch = null;
       } else if(tMode === 'handle_touch'){
         saveDrawings();
         tDragHandle = null;
@@ -9559,7 +9463,7 @@ function renderFsDrawBar(step=0){
   const curCol = selDr ? (selDr.color || '#ffffff') : STATE.drawColor;
   const curSty = selDr ? (selDr.style || 'solid') : STATE.drawStyle;
   const hintTxt = STATE.drawTool
-    ? (STATE.drawTool === 'ray' ? 'Drag to aim · Tap to place Ray' : (step === 1 ? 'Drag or tap Point 2' : 'Drag or tap to draw Trendline'))
+    ? (STATE.drawTool === 'ray' ? 'Tap to place Ray' : (step === 1 ? 'Set Point 2 → Tap' : 'Set Point 1 → Tap'))
     : (selDr ? `${selDr.type === 'ray' ? 'Ray' : 'Trendline'} selected` : '');
 
   bar.innerHTML = `
@@ -9820,7 +9724,7 @@ document.querySelectorAll('#fsDrawSeg button').forEach(b => b.onclick = () => {
   const hud = document.getElementById('fsHud');
   if(hud){ hud.textContent = ''; hud.classList.remove('show'); }
   const cv = document.getElementById('fsCanvas');
-  if(cv && cv._resetDrawSession) cv._resetDrawSession(STATE.drawTool === 'ray');
+  if(cv && cv._resetDrawSession) cv._resetDrawSession(!!STATE.drawTool);
   renderFsDrawBar(0);
 });
 document.getElementById('fsMagBtn').onclick = () => {
