@@ -4881,12 +4881,7 @@ function renderCFPanel(){
         </span>
         <button class="btn-sm cf-del">✕</button></div>`;
     }
-    if(r.f === 'stage'){
-    const sel = Array.isArray(r.st) ? r.st : [];
-    const tag = sel.length === ALL_STAGE_IDS.length ? 'All' : (sel.length <= 3 ? sel.join('/') : `${sel.length} stages`);
-    return `Stage: ${tag}`;
-  }
-  if(r.f === 'hv'){
+    if(r.f === 'hv'){
       const sel = Array.isArray(r.hv) ? r.hv : [];
       const allOn = ['HVQ','HVY','HVE'].every(t => sel.includes(t));
       return `<div class="rule-row" data-i="${i}">${fSel}
@@ -5841,37 +5836,175 @@ function drawChart(canvas, stock, opts={}){
     ctx.restore();
   }
 
-  // Map date (+ optional bar offset past last bar) to canvas X coordinate
-  function dateToGlobalIdx(dateStr, off=0){
-    if(!dateStr || !rawBars.length) return 0;
-    const is1h = tf === '1H';
-    const key = is1h ? String(dateStr) : String(dateStr).slice(0, 10);
-    const keyOf = i => is1h ? String(rawBars[i][0]) : String(rawBars[i][0]).slice(0, 10);
+  // Map date (+ timeframe-normalized calendar offset) consistently across 1H / D / W / M charts
+  const barDaysOf = t => (t === 'M' ? 30.4375 : (t === 'W' ? 7 : (t === '1H' ? 0.224 : 1.4)));
+  function offsetInCurTf(pt){
+    if(pt && pt.offDays != null && !isNaN(pt.offDays)) return pt.offDays / barDaysOf(tf);
+    if(pt && pt.off){
+      const srcTf = pt.tf || 'D';
+      return (pt.off * barDaysOf(srcTf)) / barDaysOf(tf);
+    }
+    return 0;
+  }
+  function resolveExactDailyDate(bar, price, snapKind){
+    if((tf !== 'W' && tf !== 'M') || !stock.bars || !stock.bars.length) return bar[0];
+    const daily = stock.bars;
+    const endDate = String(bar[0]).slice(0, 10);
+    // Binary search last daily bar <= endDate
+    let lo = 0, hi = daily.length - 1, idx = hi;
+    while(lo <= hi){
+      const mid = (lo + hi) >> 1;
+      const md = String(daily[mid][0]).slice(0, 10);
+      if(md === endDate){ idx = mid; break; }
+      if(md < endDate){ lo = mid + 1; idx = mid; } else { hi = mid - 1; }
+    }
+    const targetBkt = tf === 'M' ? endDate.slice(0, 7) : isoWeekKey(endDate);
+    const bktMatch = ds => (tf === 'M' ? ds.slice(0, 7) : isoWeekKey(ds)) === targetBkt;
+    // Collect all daily bars belonging to this week/month bucket
+    let startI = idx;
+    while(startI > 0 && bktMatch(String(daily[startI - 1][0]).slice(0, 10))) startI--;
+    let endI = idx;
+    while(endI < daily.length - 1 && bktMatch(String(daily[endI + 1][0]).slice(0, 10))) endI++;
+    if(startI > endI || !bktMatch(String(daily[startI][0]).slice(0, 10))) return bar[0];
+    if(snapKind === 'H'){
+      let bestI = startI, bestH = -Infinity;
+      for(let i = startI; i <= endI; i++){ if(daily[i][2] > bestH){ bestH = daily[i][2]; bestI = i; } }
+      return daily[bestI][0];
+    }
+    if(snapKind === 'L'){
+      let bestI = startI, bestL = Infinity;
+      for(let i = startI; i <= endI; i++){ if(daily[i][3] < bestL){ bestL = daily[i][3]; bestI = i; } }
+      return daily[bestI][0];
+    }
+    if(snapKind === 'O') return daily[startI][0];
+    if(snapKind === 'C') return daily[endI][0];
+    // Unsnapped price: pick daily bar inside bucket whose range contains or is closest to price
+    let bestI = (startI + endI) >> 1, bestD = Infinity;
+    for(let i = startI; i <= endI; i++){
+      const db = daily[i];
+      const dist = (price >= db[3] && price <= db[2]) ? 0 : Math.min(Math.abs(price - db[2]), Math.abs(price - db[3]));
+      if(dist < bestD){ bestD = dist; bestI = i; }
+    }
+    return daily[bestI][0];
+  }
+  function dateToGlobalIdx(pt){
+    if(!pt || !pt.d || !rawBars.length) return 0;
     const lastIdx = rawBars.length - 1;
-    const firstKey = keyOf(0), lastKey = keyOf(lastIdx);
-    if(key <= firstKey) return 0 + (off || 0);
-    if(key >= lastKey) return lastIdx + (off || 0);
+    const extraOff = offsetInCurTf(pt);
+    const rawStr = String(pt.d);
+    const keyDate = rawStr.slice(0, 10);
+    const firstDate = String(rawBars[0][0]).slice(0, 10);
+    const lastDate = String(rawBars[lastIdx][0]).slice(0, 10);
+
+    if(tf === 'M'){
+      const keyYM = keyDate.slice(0, 7);
+      const firstYM = firstDate.slice(0, 7), lastYM = lastDate.slice(0, 7);
+      if(keyYM < firstYM) return ((dayNumOf(keyDate) - dayNumOf(firstDate)) / 30.4375) + extraOff;
+      if(keyYM > lastYM) return lastIdx + ((dayNumOf(keyDate) - dayNumOf(lastDate)) / 30.4375) + extraOff;
+      let lo = 0, hi = lastIdx;
+      while(lo <= hi){
+        const mid = (lo + hi) >> 1;
+        const mym = String(rawBars[mid][0]).slice(0, 7);
+        if(mym === keyYM) return mid + extraOff;
+        if(mym < keyYM) lo = mid + 1; else hi = mid - 1;
+      }
+      if(hi >= 0 && lo <= lastIdx && hi !== lo){
+        const dHi = dayNumOf(String(rawBars[hi][0]).slice(0, 10));
+        const dLo = dayNumOf(String(rawBars[lo][0]).slice(0, 10));
+        const span = dLo - dHi;
+        const frac = span > 0 ? Math.max(0, Math.min(1, (dayNumOf(keyDate) - dHi) / span)) : 0;
+        return hi + frac + extraOff;
+      }
+      return Math.max(0, Math.min(lastIdx, hi)) + extraOff;
+    }
+
+    if(tf === 'W'){
+      const keyWk = isoWeekKey(keyDate);
+      const firstWk = isoWeekKey(firstDate), lastWk = isoWeekKey(lastDate);
+      if(keyWk < firstWk) return ((dayNumOf(keyDate) - dayNumOf(firstDate)) / 7) + extraOff;
+      if(keyWk > lastWk) return lastIdx + ((dayNumOf(keyDate) - dayNumOf(lastDate)) / 7) + extraOff;
+      let lo = 0, hi = lastIdx;
+      while(lo <= hi){
+        const mid = (lo + hi) >> 1;
+        const mwk = isoWeekKey(String(rawBars[mid][0]).slice(0, 10));
+        if(mwk === keyWk) return mid + extraOff;
+        if(mwk < keyWk) lo = mid + 1; else hi = mid - 1;
+      }
+      if(hi >= 0 && lo <= lastIdx && hi !== lo){
+        const dHi = dayNumOf(String(rawBars[hi][0]).slice(0, 10));
+        const dLo = dayNumOf(String(rawBars[lo][0]).slice(0, 10));
+        const span = dLo - dHi;
+        const frac = span > 0 ? Math.max(0, Math.min(1, (dayNumOf(keyDate) - dHi) / span)) : 0;
+        return hi + frac + extraOff;
+      }
+      return Math.max(0, Math.min(lastIdx, hi)) + extraOff;
+    }
+
+    if(tf === '1H'){
+      if(keyDate < firstDate) return ((dayNumOf(keyDate) - dayNumOf(firstDate)) / 0.224) + extraOff;
+      if(keyDate > lastDate) return lastIdx + ((dayNumOf(keyDate) - dayNumOf(lastDate)) / 0.224) + extraOff;
+      if(rawStr.length > 10){
+        let lo = 0, hi = lastIdx;
+        while(lo <= hi){
+          const mid = (lo + hi) >> 1;
+          const mk = String(rawBars[mid][0]);
+          if(mk === rawStr) return mid + extraOff;
+          if(mk < rawStr) lo = mid + 1; else hi = mid - 1;
+        }
+        return Math.max(0, Math.min(lastIdx, hi >= 0 ? hi : 0)) + extraOff;
+      }
+      // Date-only point from D/W/M: find intraday bars on that date and match closest to pt.p
+      let lo = 0, hi = lastIdx, hit = -1;
+      while(lo <= hi){
+        const mid = (lo + hi) >> 1;
+        const md = String(rawBars[mid][0]).slice(0, 10);
+        if(md === keyDate){ hit = mid; break; }
+        if(md < keyDate) lo = mid + 1; else hi = mid - 1;
+      }
+      if(hit >= 0){
+        let sI = hit, eI = hit;
+        while(sI > 0 && String(rawBars[sI - 1][0]).slice(0, 10) === keyDate) sI--;
+        while(eI < lastIdx && String(rawBars[eI + 1][0]).slice(0, 10) === keyDate) eI++;
+        let bestI = (sI + eI) >> 1, bestD = Infinity;
+        for(let i = sI; i <= eI; i++){
+          const b = rawBars[i];
+          const dist = (pt.p >= b[3] && pt.p <= b[2]) ? 0 : Math.min(Math.abs(pt.p - b[2]), Math.abs(pt.p - b[3]));
+          if(dist < bestD){ bestD = dist; bestI = i; }
+        }
+        return bestI + extraOff;
+      }
+      if(hi >= 0 && lo <= lastIdx && hi !== lo){
+        const dHi = dayNumOf(String(rawBars[hi][0]).slice(0, 10));
+        const dLo = dayNumOf(String(rawBars[lo][0]).slice(0, 10));
+        const span = dLo - dHi;
+        const frac = span > 0 ? Math.max(0, Math.min(1, (dayNumOf(keyDate) - dHi) / span)) : 0;
+        return hi + frac + extraOff;
+      }
+      return Math.max(0, Math.min(lastIdx, hi)) + extraOff;
+    }
+
+    // Daily ('D')
+    if(keyDate < firstDate) return ((dayNumOf(keyDate) - dayNumOf(firstDate)) / 1.4) + extraOff;
+    if(keyDate > lastDate) return lastIdx + ((dayNumOf(keyDate) - dayNumOf(lastDate)) / 1.4) + extraOff;
     let lo = 0, hi = lastIdx;
     while(lo <= hi){
       const mid = (lo + hi) >> 1;
-      const mk = keyOf(mid);
-      if(mk === key) return mid + (off || 0);
-      if(mk < key) lo = mid + 1; else hi = mid - 1;
+      const md = String(rawBars[mid][0]).slice(0, 10);
+      if(md === keyDate) return mid + extraOff;
+      if(md < keyDate) lo = mid + 1; else hi = mid - 1;
     }
-    // Interpolate smoothly between hi and lo when viewing across different timeframes
     if(hi >= 0 && lo <= lastIdx && hi !== lo){
-      const dHi = dayNumOf(keyOf(hi).slice(0,10));
-      const dLo = dayNumOf(keyOf(lo).slice(0,10));
-      const dCur = dayNumOf(key.slice(0,10));
+      const dHi = dayNumOf(String(rawBars[hi][0]).slice(0, 10));
+      const dLo = dayNumOf(String(rawBars[lo][0]).slice(0, 10));
       const span = dLo - dHi;
-      const frac = span > 0 ? Math.max(0, Math.min(1, (dCur - dHi) / span)) : 0;
-      return hi + frac + (off || 0);
+      const frac = span > 0 ? Math.max(0, Math.min(1, (dayNumOf(keyDate) - dHi) / span)) : 0;
+      return hi + frac + extraOff;
     }
-    return Math.max(0, Math.min(lastIdx, hi)) + (off || 0);
+    return Math.max(0, Math.min(lastIdx, hi)) + extraOff;
   }
   function ptToCanvas(pt){
-    const gi = dateToGlobalIdx(pt.d, pt.off || 0);
-    return {x: xOf(gi - startIdx), y: yOf(pt.p)};
+    const gi = dateToGlobalIdx(pt);
+    return {x: xOf(gi - startIdx), y: yOf(pt.p), gi};
   }
   function canvasToPt(cx, cy, snapOHLC=false){
     const rawSlot = (cx - padL) / stepW - 0.5;
@@ -5879,31 +6012,34 @@ function drawChart(canvas, stock, opts={}){
     let price = pOfY(cy);
     let sx = padL + (slot + 0.5) * stepW;
     let sy = cy;
-    let dStr, off = 0;
+    let dStr, off = 0, offDays = 0;
     if(slot >= 0 && slot < vis.length){
       const b = vis[slot];
-      dStr = b[0];
+      let snapKind = '';
       if(snapOHLC){
-        const cands = [b[1], b[2], b[3], b[4]];
+        const cands = [['O', b[1]], ['H', b[2]], ['L', b[3]], ['C', b[4]]];
         let bestP = price, bestDist = 34;
-        for(const cp of cands){
+        for(const [k, cp] of cands){
           const dist = Math.abs(yOf(cp) - cy);
-          if(dist < bestDist){ bestDist = dist; bestP = cp; }
+          if(dist < bestDist){ bestDist = dist; bestP = cp; snapKind = k; }
         }
         price = bestP;
         sy = yOf(price);
       }
+      dStr = resolveExactDailyDate(b, price, snapKind);
     } else if(slot < 0){
       const gi = Math.max(0, startIdx + slot);
       dStr = rawBars[gi][0];
       off = (startIdx + slot) - gi;
+      offDays = +(off * barDaysOf(tf)).toFixed(2);
     } else {
       const lastVisIdx = startIdx + vis.length - 1;
       const clampedLast = Math.min(rawBars.length - 1, lastVisIdx);
       dStr = rawBars[clampedLast][0];
       off = (startIdx + slot) - clampedLast;
+      offDays = +(off * barDaysOf(tf)).toFixed(2);
     }
-    return {d: dStr, off, p: +price.toFixed(2), x: sx, y: sy};
+    return {d: dStr, off, offDays, tf, p: +price.toFixed(2), x: sx, y: sy};
   }
 
   // Render saved drawings (shown on BOTH small cards and fullscreen chart; clipped to plot area)
@@ -5915,9 +6051,19 @@ function drawChart(canvas, stock, opts={}){
     ctx.rect(padL, padT, plotW, plotH);
     ctx.clip();
     for(const dr of symDraws){
-      const a = ptToCanvas(dr.p1);
+      let a = ptToCanvas(dr.p1);
       const isSingleRay = dr.type === 'ray' && (dr.single || !dr.p2 || Math.abs((dr.p2.p ?? dr.p1.p) - dr.p1.p) < 1e-6);
-      const b = isSingleRay ? {x: padL + plotW + 20, y: a.y} : ptToCanvas(dr.p2);
+      let b = isSingleRay ? {x: padL + plotW + 20, y: a.y} : ptToCanvas(dr.p2);
+      // If a short Daily trendline has both points in the exact same Week/Month bucket, preserve left-to-right slant inside the bar
+      if(!isSingleRay && dr.type === 'trend' && Math.abs(a.x - b.x) < 0.5 && dr.p1 && dr.p2 && dr.p1.d && dr.p2.d && dr.p1.d !== dr.p2.d){
+        const d1 = dayNumOf(String(dr.p1.d).slice(0, 10)), d2 = dayNumOf(String(dr.p2.d).slice(0, 10));
+        if(d1 !== d2){
+          const dir = d2 > d1 ? 1 : -1;
+          const halfSpread = Math.min(stepW * 0.35, 6);
+          a = {x: a.x - dir * halfSpread, y: a.y};
+          b = {x: b.x + dir * halfSpread, y: b.y};
+        }
+      }
       const isSel = !!(opts.isFs && STATE.selDrawId && STATE.selDrawId === dr.id);
       drawLineGeometry(ctx, dr.type, a.x, a.y, b.x, b.y, dr.color || '#ffffff', dr.style || 'solid', padL, padT, plotW, plotH, isSel, isSingleRay);
       if(dr.type === 'ray'){
@@ -6046,22 +6192,29 @@ function drawLineGeometry(ctx, type, x1, y1, x2, y2, color, style, padL, padT, p
 function drawChartOverlay(ctx, m, cross, preview, isFs){
   const {vis, padL, padR, plotW, plotH, padT, padB, W, H, xOf, pOfY, stepW} = m;
 
-  // Live drawing preview while setting Point 2
-  if(preview && preview.p1 && preview.p2){
+  // Live drawing preview: Point 1 dot appears immediately on first click; line appears only once swiping/moving to Point 2
+  if(preview && preview.p1){
     ctx.save();
     ctx.beginPath();
     ctx.rect(padL, padT, plotW, plotH);
     ctx.clip();
-    drawLineGeometry(ctx, preview.type, preview.p1.x, preview.p1.y, preview.p2.x, preview.p2.y, preview.color, preview.style, padL, padT, plotW, plotH, false);
+    if(preview.p2){
+      drawLineGeometry(ctx, preview.type, preview.p1.x, preview.p1.y, preview.p2.x, preview.p2.y, preview.color, preview.style, padL, padT, plotW, plotH, false);
+    }
     if(preview.type === 'trend'){
+      const col = preview.color || '#ffffff';
       ctx.setLineDash([]);
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.arc(preview.p1.x, preview.p1.y, 5, 0, Math.PI * 2);
+      ctx.arc(preview.p1.x, preview.p1.y, 5.5, 0, Math.PI * 2);
       ctx.fillStyle = '#0b111e';
       ctx.fill();
-      ctx.strokeStyle = preview.color || '#ffffff';
+      ctx.strokeStyle = col;
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(preview.p1.x, preview.p1.y, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -6214,8 +6367,8 @@ window.addEventListener('mousemove', e => {
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     const m = cv._meta; if(!m) return;
     const pt = m.canvasToPt(x, Math.max(m.padT, Math.min(m.padT + m.plotH, y)), STATE.drawMagnet);
-    d.dr[d.part] = {d: pt.d, off: pt.off, p: pt.p};
-    if(d.dr.type === 'ray' && d.dr.single){ d.dr.p2 = {d: pt.d, off: (pt.off || 0) + 10, p: pt.p}; }
+    d.dr[d.part] = {d: pt.d, off: pt.off, offDays: pt.offDays, tf: pt.tf, p: pt.p};
+    if(d.dr.type === 'ray' && d.dr.single){ d.dr.p2 = {d: pt.d, off: (pt.off || 0) + 10, offDays: (pt.offDays || 0) + 14, tf: pt.tf, p: pt.p}; }
     d.setMoved();
     d.redraw(null);
     return;
@@ -6247,7 +6400,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
   if(cv._bound) return;
   cv._bound = true;
   let moved = false, rafId = 0, pendingCross = null;
-  let drawP1 = null, aimCross = null, hasAimed = false;
+  let drawP1 = null, aimCross = null, hasAimed = false, drawP1Moved = false, p1ClickX = 0, p1ClickY = 0;
 
   const getSym = () => cv._stock.symbol;
   const clearHud = () => {
@@ -6299,7 +6452,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       color: STATE.drawColor,
       style: STATE.drawStyle,
       p1: p1c,
-      p2: {x: cross.x, y: cross.snappedY != null ? cross.snappedY : cross.y}
+      p2: drawP1Moved ? {x: cross.x, y: cross.snappedY != null ? cross.snappedY : cross.y} : null
     };
   };
   const renderOverlaySmooth = (cross) => {
@@ -6334,7 +6487,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(STATE.drawTool === 'ray'){
       const sym = getSym();
       if(!STATE.drawings[sym]) STATE.drawings[sym] = [];
-      const p1Obj = {d: pt.d, off: pt.off, p: pt.p};
+      const p1Obj = {d: pt.d, off: pt.off, offDays: pt.offDays, tf: pt.tf, p: pt.p};
       const newDr = {
         id: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         type: 'ray',
@@ -6342,11 +6495,14 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
         color: STATE.drawColor,
         style: STATE.drawStyle,
         p1: p1Obj,
-        p2: {d: pt.d, off: (pt.off || 0) + 10, p: pt.p}
+        p2: {d: pt.d, off: (pt.off || 0) + 10, offDays: (pt.offDays || 0) + 14, tf: pt.tf, p: pt.p}
       };
       STATE.drawings[sym].push(newDr);
       saveDrawings();
+      if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+      pendingCross = null;
       drawP1 = null;
+      drawP1Moved = false;
       aimCross = null;
       hasAimed = false;
       STATE.drawTool = null;
@@ -6358,8 +6514,12 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       return;
     }
     if(!drawP1){
-      drawP1 = {d: pt.d, off: pt.off, p: pt.p};
+      if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+      pendingCross = null;
+      drawP1 = {d: pt.d, off: pt.off, offDays: pt.offDays, tf: pt.tf, p: pt.p};
+      drawP1Moved = false;
       hasAimed = false;
+      p1ClickX = x; p1ClickY = y;
       renderFsDrawBar(1);
       aimCross = {x: pt.x, y: pt.y, snappedY: pt.y, snappedP: pt.p, pt};
       renderOverlaySmooth(aimCross);
@@ -6372,7 +6532,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
         color: STATE.drawColor,
         style: STATE.drawStyle,
         p1: drawP1,
-        p2: {d: pt.d, off: pt.off, p: pt.p}
+        p2: {d: pt.d, off: pt.off, offDays: pt.offDays, tf: pt.tf, p: pt.p}
       };
       STATE.drawings[sym].push(newDr);
       saveDrawings();
@@ -6380,6 +6540,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       pendingCross = null;
       cv._pinnedCross = null;
       drawP1 = null;
+      drawP1Moved = false;
       aimCross = null;
       hasAimed = false;
       STATE.drawTool = null;
@@ -6406,7 +6567,9 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
 
   // Expose reset/show-center-crosshair helper for drawing tool buttons
   cv._resetDrawSession = (showInitialCross=false) => {
+    if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
     drawP1 = null;
+    drawP1Moved = false;
     aimCross = null;
     hasAimed = false;
     pendingCross = null;
@@ -6445,7 +6608,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
   let lastTouchMs = 0;
 
   cv.addEventListener('mousedown', e => {
-    if(e.button !== 0 || (Date.now() - lastTouchMs < 450)) return;
+    if(e.button !== 0 || (Date.now() - lastTouchMs < 750)) return;
     moved = false;
     dismissedCrossOnDown = false;
     const rect = cv.getBoundingClientRect();
@@ -6517,10 +6680,16 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
 
   // Only show crosshair on mousemove when drawing tool is active (normal hover never shows crosshair)
   cv.addEventListener('mousemove', e => {
+    if(Date.now() - lastTouchMs < 750) return;
     if(_activeDrag && _activeDrag.cv === cv) return;
     if(!(cv._isFs && STATE.drawTool)) return;
     const rect = cv.getBoundingClientRect();
-    scheduleOverlay(e.clientX - rect.left, e.clientY - rect.top);
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if(drawP1 && !drawP1Moved){
+      if(Math.hypot(mx - p1ClickX, my - p1ClickY) <= 4) return;
+      drawP1Moved = true;
+    }
+    scheduleOverlay(mx, my);
   });
   cv.addEventListener('mouseleave', () => {
     if(cv._pinnedCross || (cv._isFs && STATE.drawTool)) return;
@@ -6709,6 +6878,7 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       if(tMaxMove > 6){
         moved = true;
         hasAimed = true;
+        if(drawP1) drawP1Moved = true;
         const p = touchToCrossXY(t, true);
         scheduleOverlay(p.x, p.y);
       }
@@ -6722,9 +6892,9 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
       if(isTrend && tMaxMove <= 4) return;
       const p = touchToCrossXY(t, !isTrend);
       const pt = m.canvasToPt(p.x, p.y, STATE.drawMagnet);
-      tDragHandle.dr[tDragHandle.part] = {d: pt.d, off: pt.off, p: pt.p};
+      tDragHandle.dr[tDragHandle.part] = {d: pt.d, off: pt.off, offDays: pt.offDays, tf: pt.tf, p: pt.p};
       if(tDragHandle.dr.type === 'ray' && tDragHandle.dr.single){
-        tDragHandle.dr.p2 = {d: pt.d, off: (pt.off || 0) + 10, p: pt.p};
+        tDragHandle.dr.p2 = {d: pt.d, off: (pt.off || 0) + 10, offDays: (pt.offDays || 0) + 14, tf: pt.tf, p: pt.p};
       }
       redraw(null);
       return;
@@ -6755,14 +6925,19 @@ function attachChartInteraction(cv, stock, hudEl, isFs=false){
     if(e.touches.length < 2 && tMode === 'pinch') tMode = '';
     if(e.touches.length === 0){
       if(tMode === 'draw_touch'){
+        if(e.cancelable) e.preventDefault();
         if(tMaxMove <= 10){
-          if(hasAimed && aimCross){
+          if(STATE.drawTool === 'trend' && drawP1 && !drawP1Moved){
+            // Wait for user to swipe crosshair to Point 2 before finishing trendline
+            moved = true;
+          } else if(hasAimed && aimCross){
             commitDrawPointAt(aimCross.x, aimCross.y);
+            moved = true;
           } else {
             const p = touchToCrossXY({clientX: tStartX, clientY: tStartY}, true);
             commitDrawPointAt(p.x, p.y);
+            moved = true;
           }
-          moved = true;
         }
       } else if(tMode === 'handle_touch'){
         saveDrawings();
@@ -7174,6 +7349,11 @@ function formatCfChipLabel(r){
     epsQoQ:'EPS QoQ', epsYoY:'EPS YoY'
   };
   const lbl = shortMap[r.f] || (f ? f.label : r.f);
+  if(r.f === 'stage'){
+    const sel = Array.isArray(r.st) ? r.st : [];
+    const tag = sel.length === ALL_STAGE_IDS.length ? 'All' : (sel.length <= 3 ? sel.join('/') : `${sel.length} stages`);
+    return `Stage: ${tag}`;
+  }
   if(r.f === 'hv'){
     const sel = Array.isArray(r.hv) ? r.hv : [];
     const tag = sel.length === 3 ? 'All' : sel.join('/');
