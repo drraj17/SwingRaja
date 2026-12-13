@@ -326,7 +326,9 @@ button{cursor:pointer;border:none;background:none}
 .card-head-mid{display:none;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap;white-space:nowrap}
 .card-head-mid .rgrade{padding:2px 8px;font-size:10.5px}
 .card-head-mid .rg-qtr{font-size:10px;color:#cbd5e1;white-space:nowrap}
-.card-badges-portrait{display:flex}
+.card-head-mid .st-badge{padding:2px 7px;font-size:10px}
+.card-badges-portrait{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.badge-left{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 @media (orientation:landscape){
   .card.split-card .card-head{padding:5px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
   .card.split-card .card-head-mid{display:inline-flex}
@@ -335,7 +337,24 @@ button{cursor:pointer;border:none;background:none}
   body.cols-4 .card.split-card .card-head-mid .rgrade{padding:1.5px 5px;font-size:9.5px}
   body.cols-3 .card.split-card .card-head-mid .rg-qtr,
   body.cols-4 .card.split-card .card-head-mid .rg-qtr{font-size:9px}
+  body.cols-3 .card.split-card .card-head-mid .st-badge,
+  body.cols-4 .card.split-card .card-head-mid .st-badge{padding:1.5px 5px;font-size:9px}
 }
+/* Weinstein Stage Badges */
+.st-badge{display:inline-flex;align-items:center;gap:4px;padding:2.5px 8px;border-radius:7px;font-size:10.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap;flex-shrink:0;border:1px solid transparent}
+.st-1A{background:#748591;color:#fff;border-color:rgba(255,255,255,.18)}
+.st-1B{background:#a8b3bc;color:#0f172a;border-color:rgba(255,255,255,.25)}
+.st-2A{background:#48a05d;color:#fff;border-color:rgba(134,239,172,.35)}
+.st-2B{background:#77ba84;color:#07170d;border-color:rgba(134,239,172,.35)}
+.st-2W{background:#b3dbb9;color:#0f2916;border-color:#f59e0b}
+.st-3A{background:#f2be38;color:#1a1302;border-color:rgba(254,240,138,.4)}
+.st-3B{background:#f6d870;color:#1a1302;border-color:rgba(254,240,138,.4)}
+.st-4A{background:#d1453e;color:#fff;border-color:rgba(252,165,165,.32)}
+.st-4B{background:#de7972;color:#fff;border-color:rgba(252,165,165,.32)}
+.st-4Bm{background:#a04eb8;color:#fff;border-color:rgba(233,213,255,.35)}
+.fs-stage-wrap{display:inline-flex;align-items:center;flex-shrink:0}
+.cf-st-lbl{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;user-select:none;border:1px solid transparent}
+.cf-st-lbl input[type=checkbox]{width:13px;height:13px;padding:0;margin:0;accent-color:#0f172a;cursor:pointer;flex-shrink:0}
 .sym-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .sym{font-size:15px;font-weight:800;letter-spacing:-.01em}
 .star-btn{font-size:16px;line-height:1;color:var(--dim);padding:2px 4px}
@@ -667,6 +686,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
         <option value="rs">Sort: RS Score</option>
         <option value="rvol">Sort: RVOL</option>
         <option value="mc">Sort: Market Cap</option>
+        <option value="stage">Sort: Stage</option>
         <option value="sym">Sort: A–Z</option>
         <option value="wl_order">Sort: Watchlist Order</option>
       </select>
@@ -679,6 +699,24 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
         <option value="Mixed">Grade: Mixed</option>
         <option value="Trash">Grade: Trash</option>
         <option value="none">Grade: No Result</option>
+      </select>
+      <select id="stageSel" class="sel" title="Filter by Weinstein Stage">
+        <option value="all">Stage: All</option>
+        <option value="1">Stage 1 (All)</option>
+        <option value="1A">Stage 1A</option>
+        <option value="1B">Stage 1B</option>
+        <option value="2">Stage 2 (All)</option>
+        <option value="2A">Stage 2A</option>
+        <option value="2B">Stage 2B</option>
+        <option value="2 (warning)">Stage 2 (warning)</option>
+        <option value="3">Stage 3 (All)</option>
+        <option value="3A">Stage 3A</option>
+        <option value="3B">Stage 3B</option>
+        <option value="4">Stage 4 (All)</option>
+        <option value="4A">Stage 4A</option>
+        <option value="4B">Stage 4B</option>
+        <option value="4B-">Stage 4B-</option>
+        <option value="none">Stage: N/A</option>
       </select>
     </div>
   </div>
@@ -951,6 +989,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
       <button id="fsMagBtn" class="tbtn active" title="Magnetic snap to candle OHLC">🧲</button>
     </div>
     <button type="button" id="fsGradeBtn" class="fs-grade-btn" style="display:none" title="Tap to show/hide results card"></button>
+    <span id="fsStageBadge" class="fs-stage-wrap" style="display:none"></span>
     <button id="fsCloseBtn" class="close-btn" title="Close (Esc)">✕</button>
   </div>
   <div class="fs-canvas-wrap">
@@ -1067,6 +1106,7 @@ const STATE = {
   fsIndex: -1,
   sort: 'conf',
   gradeFilter: 'all',
+  stageFilter: 'all',
   search: '',
   shownCount: 20,
   retView: 'charts',
@@ -1526,6 +1566,175 @@ for(const g of CHART_PATTERNS) for(const it of g.items) CHART_PAT_MAP[it.id] = i
 const ALL_CHART_PAT_IDS = CHART_PATTERNS.flatMap(g => g.items.map(it => it.id));
 function isAllPatternsSelected(){
   return ALL_CHART_PAT_IDS.length > 0 && ALL_CHART_PAT_IDS.every(id => STATE.patSel.has(id));
+}
+
+// ================= WEINSTEIN STAGE ANALYSIS (CALCULATION ONLY — NOT DRAWN ON CHART) =================
+const STAGE_SUBS = [
+  {id:'1A',          stage:1, rank:1,  cls:'st-1A',  label:'Stage 1A',          short:'1A',   desc:'Early base: stock has just stopped falling.'},
+  {id:'1B',          stage:1, rank:2,  cls:'st-1B',  label:'Stage 1B',          short:'1B',   desc:'Late base: within 5% of breakout level and 10W SMA > 30W SMA.'},
+  {id:'2A',          stage:2, rank:3,  cls:'st-2A',  label:'Stage 2A',          short:'2A',   desc:'Early uptrend: first 13 weeks after breakout above rising 30W SMA.'},
+  {id:'2B',          stage:2, rank:4,  cls:'st-2B',  label:'Stage 2B',          short:'2B',   desc:'Mature uptrend: more than 13 weeks in Stage 2.'},
+  {id:'2 (warning)', stage:2, rank:5,  cls:'st-2W',  label:'Stage 2 (warning)', short:'2W',   desc:'After a 25%+ run above 30W SMA, closed below 10W SMA.'},
+  {id:'3A',          stage:3, rank:6,  cls:'st-3A',  label:'Stage 3A',          short:'3A',   desc:'Early top: first 13 weeks of the topping range.'},
+  {id:'3B',          stage:3, rank:7,  cls:'st-3B',  label:'Stage 3B',          short:'3B',   desc:'Long top: stock keeps swinging inside the topping range.'},
+  {id:'4A',          stage:4, rank:8,  cls:'st-4A',  label:'Stage 4A',          short:'4A',   desc:'Early decline: first 13 weeks below topping range.'},
+  {id:'4B',          stage:4, rank:9,  cls:'st-4B',  label:'Stage 4B',          short:'4B',   desc:'Mature decline: more than 13 weeks in Stage 4.'},
+  {id:'4B-',         stage:4, rank:10, cls:'st-4Bm', label:'Stage 4B-',         short:'4B-',  desc:'Down 50%+ from 2-year high, now back above a rising 10W SMA.'}
+];
+const STAGE_SUB_MAP = {};
+for(const st of STAGE_SUBS) STAGE_SUB_MAP[st.id] = st;
+const ALL_STAGE_IDS = STAGE_SUBS.map(x => x.id);
+
+function computeWeinsteinStage(wk){
+  if(!wk || wk.length < 34) return null;
+  const wn = wk.length;
+  const wHighs = new Float64Array(wn);
+  const wLows = new Float64Array(wn);
+  const wCloses = new Float64Array(wn);
+  for(let i = 0; i < wn; i++){
+    wHighs[i] = wk[i][2];
+    wLows[i] = wk[i][3];
+    wCloses[i] = wk[i][4];
+  }
+  const sma10 = calcSMA(wCloses, 10);
+  const sma30 = calcSMA(wCloses, 30);
+
+  const maxHighRange = (a, b) => {
+    let mx = -Infinity;
+    for(let k = Math.max(0, a); k <= Math.min(wn - 1, b); k++) if(wHighs[k] > mx) mx = wHighs[k];
+    return mx;
+  };
+  const minLowRange = (a, b) => {
+    let mn = Infinity;
+    for(let k = Math.max(0, a); k <= Math.min(wn - 1, b); k++) if(wLows[k] < mn) mn = wLows[k];
+    return mn;
+  };
+
+  // Seed initial stage at i0 = 33 (first bar with valid 30W SMA & 4-week slope)
+  const i0 = 33;
+  const sl0 = sma30[i0 - 4] > 0 ? ((sma30[i0] - sma30[i0 - 4]) / sma30[i0 - 4]) * 100 : 0;
+  let stage = 1, stageStartIdx = i0, stage2MaxExt = 0;
+  if(wCloses[i0] > sma30[i0] && sl0 > 0.50){
+    stage = 2;
+    stage2MaxExt = sma30[i0] > 0 ? ((wHighs[i0] - sma30[i0]) / sma30[i0]) * 100 : 0;
+  } else if(wCloses[i0] < sma30[i0] && sl0 < -0.50){
+    stage = 4;
+  } else if(sl0 >= 0 && wCloses[i0] >= sma30[i0] * 0.96){
+    stage = 3;
+  } else {
+    stage = 1;
+  }
+
+  for(let i = i0 + 1; i < wn; i++){
+    const s30 = sma30[i], s30p1 = sma30[i - 1], s30p4 = sma30[i - 4];
+    const s10 = sma10[i], s10p1 = sma10[i - 1];
+    const wc = wCloses[i];
+    const slope30 = s30p4 > 0 ? ((s30 - s30p4) / s30p4) * 100 : 0;
+    const sma30Rising = slope30 > 0.50 && s30 >= s30p1;
+    const sma30TurnUp = s30 > s30p1 && slope30 > 0.15;
+    const sma30Falling = slope30 < -0.50 && s30 <= s30p1;
+    const sma30NotRising = slope30 <= 0.50 && s30 <= s30p1 * 1.001;
+    const sma30NotFalling = slope30 >= -0.50;
+
+    if(stage === 4){
+      // Stage 4 -> Stage 1: after a fall, 30W goes flat and stock stops making new lows
+      const recLo4 = minLowRange(i - 3, i);
+      const prevLo12 = minLowRange(i - 15, i - 4);
+      const stoppedFalling = recLo4 >= prevLo12 * 0.995;
+      if(wc > s30 && sma30Rising && wc > maxHighRange(i - 20, i - 1)){
+        stage = 2;
+        stageStartIdx = i;
+        stage2MaxExt = s30 > 0 ? ((wHighs[i] - s30) / s30) * 100 : 0;
+      } else if(sma30NotFalling && stoppedFalling){
+        stage = 1;
+        stageStartIdx = i;
+      }
+    } else if(stage === 1){
+      // Base range prior to bar i
+      const bFrom = (i - stageStartIdx >= 6) ? Math.max(stageStartIdx, i - 40) : Math.max(0, i - 13);
+      const baseTop = maxHighRange(bFrom, i - 1);
+      const baseFloor = minLowRange(Math.max(stageStartIdx, i - 26), i - 1);
+      if(wc > baseTop && wc > s30 && (sma30Rising || sma30TurnUp)){
+        // Stage 1 -> Stage 2: closes above top of base, above a rising 30W average
+        stage = 2;
+        stageStartIdx = i;
+        stage2MaxExt = s30 > 0 ? ((wHighs[i] - s30) / s30) * 100 : 0;
+      } else if(wc < baseFloor && wc < s30 && sma30Falling){
+        // Failed base -> back to Stage 4
+        stage = 4;
+        stageStartIdx = i;
+      }
+    } else if(stage === 2){
+      const curExt = s30 > 0 ? ((wHighs[i] - s30) / s30) * 100 : 0;
+      if(curExt > stage2MaxExt) stage2MaxExt = curExt;
+      // Stage 2 -> Stage 3: 30W stops rising, OR closes below 30W for 2 weeks while 10W turns down
+      const twoWksBelow = wc < s30 && wCloses[i - 1] < s30p1 && s10 < s10p1;
+      if((sma30NotRising && (i - stageStartIdx) >= 2) || twoWksBelow){
+        stage = 3;
+        stageStartIdx = i;
+      }
+    } else if(stage === 3){
+      // Topping range prior to bar i
+      const tFrom = (i - stageStartIdx >= 4) ? Math.max(stageStartIdx, i - 26) : Math.max(0, i - 10);
+      const topFloor = minLowRange(tFrom, i - 1);
+      const topCeiling = maxHighRange(tFrom, i - 1);
+      if((wc < topFloor && wc < s30) || (wc < s30 && wCloses[i - 1] < s30p1 && sma30Falling && wc <= topFloor * 1.01)){
+        // Stage 3 -> Stage 4: closes below bottom of topping range
+        stage = 4;
+        stageStartIdx = i;
+      } else if(wc > topCeiling && wc > s30 && sma30Rising){
+        // Re-accumulation breakout -> Stage 2
+        stage = 2;
+        stageStartIdx = i;
+        stage2MaxExt = s30 > 0 ? ((wHighs[i] - s30) / s30) * 100 : 0;
+      }
+    }
+  }
+
+  // Classify sub-stage at latest week
+  const li = wn - 1;
+  const wks = li - stageStartIdx;
+  const c = wCloses[li], s30 = sma30[li], s10 = sma10[li], s10Prev = sma10[li - 1];
+  let sub = '1A', breakoutLvl = null;
+
+  if(stage === 1){
+    const bFrom = (wks >= 6) ? Math.max(stageStartIdx, li - 40) : Math.max(0, li - 13);
+    breakoutLvl = maxHighRange(bFrom, li);
+    sub = (breakoutLvl > 0 && c >= breakoutLvl * 0.95 && s10 > s30) ? '1B' : '1A';
+  } else if(stage === 2){
+    if(stage2MaxExt >= 25 && c < s10) sub = '2 (warning)';
+    else if(wks <= 13) sub = '2A';
+    else sub = '2B';
+  } else if(stage === 3){
+    sub = wks <= 13 ? '3A' : '3B';
+  } else {
+    const hi2y = maxHighRange(Math.max(0, li - 103), li);
+    const dd2y = hi2y > 0 ? ((hi2y - c) / hi2y) * 100 : 0;
+    if(dd2y >= 50 && c > s10 && s10 > s10Prev) sub = '4B-';
+    else if(wks <= 13) sub = '4A';
+    else sub = '4B';
+  }
+
+  const meta = STAGE_SUB_MAP[sub];
+  return {
+    stage,
+    sub,
+    label: meta.label,
+    cls: meta.cls,
+    rank: meta.rank,
+    desc: meta.desc,
+    weeks: wks,
+    startDate: wk[stageStartIdx][0],
+    ext30: s30 > 0 ? ((c - s30) / s30) * 100 : 0,
+    breakoutLvl
+  };
+}
+
+function stageBadgeHTML(s){
+  const st = s && s.stage;
+  if(!st) return '';
+  const tip = `${st.label} (${st.weeks}w since ${fmtDate(st.startDate)}) · ${st.desc}`;
+  return `<span class="st-badge ${st.cls}" title="${tip}">${st.label}</span>`;
 }
 
 function evaluateStock(stock, niftyMap, marketRegime){
@@ -2679,9 +2888,11 @@ function evaluateStock(stock, niftyMap, marketRegime){
     return hits;
   }
   const patterns = evalChartPatterns();
+  const stage = computeWeinsteinStage(getWk());
 
   return {
     ...stock,
+    stage,
     lastClose: c,
     lastDate: d,
     chg1d,
@@ -4443,6 +4654,7 @@ const CF_FIELDS = [
   {id:'emaCross', label:'Custom EMA Cross',        type:'emaCross'},
   {id:'rs',      label:'RS Score (1\u201399)',    get:s=>s.rs},
   {id:'rvol',    label:'RVOL (x)',               get:s=>s.rvol},
+  {id:'stage',   label:'Stage (1A – 4B-)',              type:'stage'},
   {id:'hv',      label:'High Volume (HVQ / HVY / HVE)', type:'hv'},
   {id:'price',   label:'Price (\u20b9)',          get:s=>s.lastClose},
   {id:'chg1d',   label:'1D Change %',            get:s=>s.chg1d},
@@ -4492,7 +4704,7 @@ function saveSavedCF(silent=false){
 function computeCfAvail(){
   STATE.cfAvail = {};
   for(const f of CF_FIELDS){
-    if(f.type === 'priceEma' || f.type === 'emaDist' || f.type === 'emaCross' || f.type === 'hv'){ STATE.cfAvail[f.id] = STATE.stocks.length > 0; }
+    if(f.type === 'priceEma' || f.type === 'emaDist' || f.type === 'emaCross' || f.type === 'hv' || f.type === 'stage'){ STATE.cfAvail[f.id] = STATE.stocks.length > 0; }
     else if(f.type === 'date'){ STATE.cfAvail[f.id] = STATE.stocks.some(s => !!f.get(s)); }
     else { STATE.cfAvail[f.id] = STATE.stocks.some(s => { const v = f.get(s); return v != null && !isNaN(v); }); }
   }
@@ -4508,6 +4720,7 @@ function cfRuleOk(r){
   if(r.f === 'priceEma') return cfNum(r.v) && +r.v >= 2;
   if(r.f === 'emaDist') return cfNum(r.p) && +r.p >= 2 && cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2));
   if(r.f === 'emaCross') return cfNum(r.v) && cfNum(r.v2) && +r.v >= 2 && +r.v2 >= 2;
+  if(r.f === 'stage') return Array.isArray(r.st) && r.st.length > 0;
   if(r.f === 'hv') return Array.isArray(r.hv) && r.hv.length > 0;
   return cfNum(r.v) && (r.op !== 'between' || cfNum(r.v2));
 }
@@ -4569,6 +4782,13 @@ function passCF(s){
         }
         if(!hit) return false;
       }
+      continue;
+    }
+
+    if(f.type === 'stage'){
+      const sel = Array.isArray(r.st) ? r.st : [];
+      if(!sel.length) continue;
+      if(!s.stage || !sel.includes(s.stage.sub)) return false;
       continue;
     }
 
@@ -4651,7 +4871,22 @@ function renderCFPanel(){
         ${isCross ? `<span style="font-size:12px;color:var(--muted)">in last</span><input type="number" min="1" max="60" class="cf-lb" value="${r.lb ?? 5}" style="width:54px"><span style="font-size:12px;color:var(--muted)">d</span>` : ''}
         <button class="btn-sm cf-del">✕</button></div>`;
     }
-    if(r.f === 'hv'){
+    if(r.f === 'stage'){
+      const sel = Array.isArray(r.st) ? r.st : [];
+      const allOn = ALL_STAGE_IDS.every(t => sel.includes(t));
+      return `<div class="rule-row" data-i="${i}">${fSel}
+        <span class="cf-hv-wrap">
+          <label class="cf-hv-lbl"><input type="checkbox" class="cf-st-all" ${allOn?'checked':''}> All</label>
+          ${STAGE_SUBS.map(st => `<label class="cf-st-lbl ${st.cls}" title="${st.desc}"><input type="checkbox" class="cf-st-chk" value="${st.id}" ${sel.includes(st.id)?'checked':''}> ${st.id}</label>`).join('')}
+        </span>
+        <button class="btn-sm cf-del">✕</button></div>`;
+    }
+    if(r.f === 'stage'){
+    const sel = Array.isArray(r.st) ? r.st : [];
+    const tag = sel.length === ALL_STAGE_IDS.length ? 'All' : (sel.length <= 3 ? sel.join('/') : `${sel.length} stages`);
+    return `Stage: ${tag}`;
+  }
+  if(r.f === 'hv'){
       const sel = Array.isArray(r.hv) ? r.hv : [];
       const allOn = ['HVQ','HVY','HVE'].every(t => sel.includes(t));
       return `<div class="rule-row" data-i="${i}">${fSel}
@@ -4701,6 +4936,7 @@ function renderCFPanel(){
       else if(nf === 'priceEma'){ r.op = 'above'; r.v = 20; r.v2 = ''; }
       else if(nf === 'emaDist'){ r.op = 'between'; r.p = 20; r.v = -2; r.v2 = 5; }
       else if(nf === 'emaCross'){ r.op = 'cross_up'; r.v = 10; r.v2 = 200; r.lb = 5; }
+      else if(nf === 'stage'){ r.st = ['1B','2A']; r.op = ''; r.v = ''; r.v2 = ''; }
       else if(nf === 'hv'){ r.hv = ['HVQ','HVY','HVE']; r.lb = 5; r.op = ''; r.v = ''; r.v2 = ''; }
       else { if(!['>','>=','<','<=','between'].includes(r.op)) r.op = '>='; }
       saveCF(); renderCFPanel();
@@ -4710,6 +4946,16 @@ function renderCFPanel(){
     const v2 = row.querySelector('.cf-v2'); if(v2) v2.oninput = e => { r.v2 = e.target.value; saveCF(); };
     const lb = row.querySelector('.cf-lb'); if(lb) lb.oninput = e => { r.lb = e.target.value; saveCF(); };
     const ep = row.querySelector('.cf-p'); if(ep) ep.oninput = e => { r.p = e.target.value; saveCF(); };
+    const stAll = row.querySelector('.cf-st-all');
+    if(stAll) stAll.onchange = () => {
+      r.st = stAll.checked ? [...ALL_STAGE_IDS] : [];
+      saveCF(); renderCFPanel();
+    };
+    row.querySelectorAll('.cf-st-chk').forEach(cb => cb.onchange = () => {
+      r.st = [...row.querySelectorAll('.cf-st-chk:checked')].map(x => x.value);
+      if(stAll) stAll.checked = ALL_STAGE_IDS.every(t => r.st.includes(t));
+      saveCF();
+    });
     const hvAll = row.querySelector('.cf-hv-all');
     if(hvAll) hvAll.onchange = () => {
       r.hv = hvAll.checked ? ['HVQ','HVY','HVE'] : [];
@@ -4994,6 +5240,15 @@ function baseStocks(skipPatterns=false){
   if(STATE.tab !== 'results' && STATE.gradeFilter && STATE.gradeFilter !== 'all'){
     arr = arr.filter(s => STATE.gradeFilter === 'none' ? !s.resGrade : !!(s.resGrade && s.resGrade.grade === STATE.gradeFilter));
   }
+  if(STATE.tab !== 'results' && STATE.stageFilter && STATE.stageFilter !== 'all'){
+    const sf = STATE.stageFilter;
+    arr = arr.filter(s => {
+      if(sf === 'none') return !s.stage;
+      if(!s.stage) return false;
+      if(sf === '1' || sf === '2' || sf === '3' || sf === '4') return String(s.stage.stage) === sf;
+      return s.stage.sub === sf;
+    });
+  }
   return arr;
 }
 // Stage 1 (Returns tab): return rules
@@ -5067,6 +5322,7 @@ function getFilteredStocks(forReturns=false){
     if(STATE.sort === 'rs') return (b.rs||0) - (a.rs||0);
     if(STATE.sort === 'rvol') return b.rvol - a.rvol;
     if(STATE.sort === 'mc') return (b.mc||0) - (a.mc||0);
+    if(STATE.sort === 'stage') return (a.stage ? a.stage.rank : 99) - (b.stage ? b.stage.rank : 99) || ((b.rs||0) - (a.rs||0));
     if(STATE.setup1wSel.size && !selSet.size){
       const w1a = bestSelected1wSetup(a), w1b = bestSelected1wSetup(b);
       const rk = st => !st ? 0 : ((st.status === 'Entry Triggered' || st.status === 'Breakout This Week') ? 3 : (st.status === 'Valid' ? 2 : 1));
@@ -5222,8 +5478,8 @@ function fmtSyms(arr){
 function csvOf(list){
   const esc = v => { v = (v == null || (typeof v === 'number' && isNaN(v))) ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const f = (v, d=2) => (v == null || isNaN(v)) ? '' : (+v).toFixed(d);
-  const head = ['Symbol','Name','Macro Sector','Sector','Industry','Basic Industry','Close','1D %','1W %','1M %','3M %','6M %','1Y %','RS Score','RVOL','Mkt Cap (Cr)','Promoter %','Prom QoQ','Prom 3Y','FII %','FII QoQ','FII 3Y','DII %','DII QoQ','DII 3Y','Best Setup','Verdict','Pivot','Confidence','Volume Tag','Marked'];
-  const rows = list.map(s => [s.symbol, s.name, (s.cls && s.cls.macro) || '', (s.cls && s.cls.sector) || s.sec || '', (s.cls && s.cls.industry) || '', (s.cls && s.cls.basic) || '', f(s.lastClose), f(s.chg1d), f(s.ret1w), f(s.ret1m), f(s.ret3m), f(s.ret6m), f(s.ret1y), s.rs, f(s.rvol), s.mc, s.sh?f(s.sh.prom):'', s.sh?f(s.sh.promQ):'', s.sh?f(s.sh.prom3y):'', s.sh?f(s.sh.fii):'', s.sh?f(s.sh.fiiQ):'', s.sh?f(s.sh.fii3y):'', s.sh?f(s.sh.dii):'', s.sh?f(s.sh.diiQ):'', s.sh?f(s.sh.dii3y):'', s.best ? s.best.name : '', s.best ? s.best.verdict : '', s.best && s.best.pivot ? f(s.best.pivot) : '', s.best ? s.best.conf : s.overallConf, s.hv ? s.hv.tag : '', STATE.marked.has(s.symbol) ? 'Yes' : ''].map(esc).join(','));
+  const head = ['Symbol','Name','Macro Sector','Sector','Industry','Basic Industry','Close','1D %','1W %','1M %','3M %','6M %','1Y %','RS Score','RVOL','Mkt Cap (Cr)','Promoter %','Prom QoQ','Prom 3Y','FII %','FII QoQ','FII 3Y','DII %','DII QoQ','DII 3Y','Stage','Best Setup','Verdict','Pivot','Confidence','Volume Tag','Marked'];
+  const rows = list.map(s => [s.symbol, s.name, (s.cls && s.cls.macro) || '', (s.cls && s.cls.sector) || s.sec || '', (s.cls && s.cls.industry) || '', (s.cls && s.cls.basic) || '', f(s.lastClose), f(s.chg1d), f(s.ret1w), f(s.ret1m), f(s.ret3m), f(s.ret6m), f(s.ret1y), s.rs, f(s.rvol), s.mc, s.sh?f(s.sh.prom):'', s.sh?f(s.sh.promQ):'', s.sh?f(s.sh.prom3y):'', s.sh?f(s.sh.fii):'', s.sh?f(s.sh.fiiQ):'', s.sh?f(s.sh.fii3y):'', s.sh?f(s.sh.dii):'', s.sh?f(s.sh.diiQ):'', s.sh?f(s.sh.dii3y):'', s.stage ? s.stage.label : '', s.best ? s.best.name : '', s.best ? s.best.verdict : '', s.best && s.best.pivot ? f(s.best.pivot) : '', s.best ? s.best.conf : s.overallConf, s.hv ? s.hv.tag : '', STATE.marked.has(s.symbol) ? 'Yes' : ''].map(esc).join(','));
   return [head.join(','), ...rows].join('\n');
 }
 function downloadText(name, text){
@@ -6573,6 +6829,7 @@ function hasAnyActiveFilter(){
     || STATE.setup1wSel.size > 0
     || STATE.entry1hSel.size > 0 || STATE.emac1hSub !== 'any'
     || (STATE.gradeFilter && STATE.gradeFilter !== 'all')
+    || (STATE.stageFilter && STATE.stageFilter !== 'all')
     || activeResFilterCount() > 0;
 }
 
@@ -6591,6 +6848,7 @@ function clearAllFiltersAndSetups(){
   STATE.swingSub = {patterns:'any', returns:'any'};
   STATE.emacSub = {patterns:'any', returns:'any'};
   STATE.gradeFilter = 'all';
+  STATE.stageFilter = 'all';
   STATE.resF = {datePreset:'all', dateFrom:'', dateTo:'', grade:'all', mcMin:'', promMin:'', fiiMin:'', diiMin:'', sChgMin:'', npChgMin:'', epsChgMin:'', chgBasis:'qoq'};
   STATE.cfOpen = false;
   STATE.patOpen = false;
@@ -6986,6 +7244,11 @@ function getActiveFilterChips(){
   if(STATE.gradeFilter && STATE.gradeFilter !== 'all'){
     chips.push({kind:'gradeFilter', key:STATE.gradeFilter, label:'Grade: ' + (STATE.gradeFilter === 'none' ? 'No Result' : STATE.gradeFilter), cls:'af-cf'});
   }
+  if(STATE.stageFilter && STATE.stageFilter !== 'all'){
+    const sf = STATE.stageFilter;
+    const lbl = sf === 'none' ? 'Stage: N/A' : (['1','2','3','4'].includes(sf) ? `Stage ${sf} (All)` : `Stage ${sf}`);
+    chips.push({kind:'stageFilter', key:sf, label:lbl, cls:'af-cf'});
+  }
   // 5. Result Filters
   const rf = STATE.resF;
   if(rf.datePreset !== 'all'){
@@ -7036,6 +7299,8 @@ function removeActiveFilterChip(kind, key){
     STATE.emac1hSub = 'any';
   } else if(kind === 'gradeFilter'){
     STATE.gradeFilter = 'all';
+  } else if(kind === 'stageFilter'){
+    STATE.stageFilter = 'all';
   } else if(kind === 'resF'){
     if(key === 'datePreset'){ STATE.resF.datePreset = 'all'; STATE.resF.dateFrom = ''; STATE.resF.dateTo = ''; } else if(key === 'grade'){ STATE.resF.grade = 'all'; }
     else { STATE.resF[key] = ''; }
@@ -7313,13 +7578,13 @@ function cardHTML(s){
         </div>
         <div class="sub-name">${s.name}</div>
       </div>
-      <div class="card-head-mid">${resGradeBadgeHTML(s, true)}</div>
+      <div class="card-head-mid">${resGradeBadgeHTML(s, true)}${stageBadgeHTML(s)}</div>
       <div class="price-col">
         <div class="price mono">${fmtP(s.lastClose)}</div>
         <div class="chg mono ${s.chg1d>=0?'pos':'neg'}">${fmtPct(s.chg1d)}</div>
       </div>
     </div>
-    <div class="badges card-badges-portrait">${resGradeBadgeHTML(s, true)}</div>
+    <div class="badges card-badges-portrait"><span class="badge-left">${resGradeBadgeHTML(s, true)}</span>${stageBadgeHTML(s)}</div>
     <div class="card-body">
       <div class="card-left">
         ${miniBarHTML(s.symbol)}
@@ -7578,7 +7843,7 @@ function renderReturns(){
     feed.style.display = 'none'; tbl.style.display = 'block';
     if(!list.length){ tbl.innerHTML = `<div class="empty">No stocks match.</div>`; return; }
     tbl.innerHTML = `<table>
-      <thead><tr><th>Symbol</th><th>Close</th><th>1D%</th><th>1W%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>1Y%</th><th>RS</th><th>RVOL</th><th>Mkt Cap</th><th>Prom (QoQ)</th><th>FII (QoQ)</th><th>DII (QoQ)</th><th>Best Setup</th><th>Conf</th></tr></thead>
+      <thead><tr><th>Symbol</th><th>Close</th><th>1D%</th><th>1W%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>1Y%</th><th>RS</th><th>RVOL</th><th>Mkt Cap</th><th>Prom (QoQ)</th><th>FII (QoQ)</th><th>DII (QoQ)</th><th>Stage</th><th>Best Setup</th><th>Conf</th></tr></thead>
       <tbody>${list.slice(0,100).map(s=>`
         <tr style="cursor:pointer" data-open="${s.symbol}">
           <td style="white-space:nowrap"><strong>${s.symbol}</strong> ${hvChip(s)} ${symTools(s.symbol)}</td>
@@ -7595,6 +7860,7 @@ function renderReturns(){
           <td class="mono">${s.sh?fmtSHCell(s.sh.prom, s.sh.promQ):'—'}</td>
           <td class="mono">${s.sh?fmtSHCell(s.sh.fii, s.sh.fiiQ):'—'}</td>
           <td class="mono">${s.sh?fmtSHCell(s.sh.dii, s.sh.diiQ):'—'}</td>
+          <td>${stageBadgeHTML(s) || '—'}</td>
           <td>${s.best?`${s.best.name} (${s.best.verdict})`:'—'}</td>
           <td class="mono">${s.overallConf}/10</td>
         </tr>`).join('')}
@@ -7623,6 +7889,12 @@ function renderAll(){
     gSel.style.display = isSec ? 'none' : '';
     gSel.value = STATE.gradeFilter || 'all';
     gSel.classList.toggle('active', !!(STATE.gradeFilter && STATE.gradeFilter !== 'all'));
+  }
+  const stSel = document.getElementById('stageSel');
+  if(stSel){
+    stSel.style.display = isSec ? 'none' : '';
+    stSel.value = STATE.stageFilter || 'all';
+    stSel.classList.toggle('active', !!(STATE.stageFilter && STATE.stageFilter !== 'all'));
   }
   if(STATE.tab === 'patterns') renderPatterns();
   else if(STATE.tab === 'sectors'){ if(STATE.secDirty) computeSectors(); renderSectors(); }
@@ -8556,6 +8828,11 @@ document.getElementById('dotBtn').onclick = e => { STATE.showDot = !STATE.showDo
 document.getElementById('sortSel').onchange = e => { STATE.sort = e.target.value; renderAll(); };
 document.getElementById('gradeSel').onchange = e => {
   STATE.gradeFilter = e.target.value;
+  STATE.shownCount = 20;
+  renderAll();
+};
+document.getElementById('stageSel').onchange = e => {
+  STATE.stageFilter = e.target.value;
   STATE.shownCount = 20;
   renderAll();
 };
@@ -9585,17 +9862,24 @@ function renderFsDrawBar(step=0){
 function renderFsResultCard(){
   const card = document.getElementById('fsResCard');
   const gBtn = document.getElementById('fsGradeBtn');
+  const stEl = document.getElementById('fsStageBadge');
   const s = STATE.fsList[STATE.fsIndex];
   if(!card || !gBtn) return;
   if(!s || s.isSectorIndex){
     gBtn.style.display = 'none';
     gBtn.classList.remove('active');
+    if(stEl){ stEl.style.display = 'none'; stEl.innerHTML = ''; }
     card.classList.remove('show');
     card.innerHTML = '';
     return;
   }
   gBtn.style.display = 'inline-flex';
   gBtn.innerHTML = resGradeBadgeHTML(s, true);
+  if(stEl){
+    const sb = stageBadgeHTML(s);
+    stEl.style.display = sb ? 'inline-flex' : 'none';
+    stEl.innerHTML = sb;
+  }
   gBtn.classList.toggle('active', !!STATE.fsResOpen);
   if(!STATE.fsResOpen){
     card.classList.remove('show');
