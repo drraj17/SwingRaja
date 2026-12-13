@@ -523,6 +523,32 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
 .sync-dot.remote{display:grid;background:#22d3ee}
 .sync-banner{display:none;max-width:1280px;margin:8px auto 0;padding:7px 12px;border-radius:10px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.4);color:#a5f3fc;font-size:12px;font-weight:600;align-items:center;justify-content:space-between;gap:8px}
 .sync-banner.show{display:flex}
+/* GitHub Actions Workflow Runner */
+.wf-dot{position:absolute;top:-4px;right:-4px;min-width:14px;height:14px;border-radius:999px;font-size:9px;font-weight:900;display:none;place-items:center;padding:0 3px;color:#0b0f17}
+.wf-dot.running{display:grid;background:#f59e0b;animation:wfPulse 1.4s ease-in-out infinite}
+.wf-dot.ok{display:grid;background:#10b981}
+.wf-dot.err{display:grid;background:#f43f5e;color:#fff}
+@keyframes wfPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.18);opacity:.72}}
+.wf-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,.85);border:1px solid var(--border);margin-bottom:7px}
+.wf-row:last-child{margin-bottom:0}
+.wf-row-info{min-width:0;flex:1}
+.wf-row-name{font-size:12.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-row-sub{font-size:10.5px;color:var(--dim);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-run-btn{padding:5px 11px;border-radius:8px;font-size:11.5px;font-weight:800;background:var(--grad);color:#fff;flex-shrink:0;display:inline-flex;align-items:center;gap:4px;transition:.15s}
+.wf-run-btn:hover:not(:disabled){filter:brightness(1.15)}
+.wf-run-btn:disabled{opacity:.45;cursor:not-allowed}
+.wf-status-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;flex-shrink:0}
+.wf-st-run{background:rgba(245,158,11,.18);color:#fbbf24;border:1px solid rgba(245,158,11,.45)}
+.wf-st-ok{background:rgba(16,185,129,.18);color:#34d399;border:1px solid rgba(16,185,129,.42)}
+.wf-st-err{background:rgba(244,63,94,.18);color:#fb7185;border:1px solid rgba(244,63,94,.42)}
+.wf-st-dim{background:rgba(100,116,139,.18);color:var(--muted);border:1px solid var(--border)}
+.wf-run-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(11,16,28,.75);border:1px solid rgba(36,49,71,.7);margin-bottom:5px;font-size:11.5px}
+.wf-run-item:last-child{margin-bottom:0}
+.wf-run-link{color:var(--blue);text-decoration:none;font-weight:700;font-size:11px;padding:2px 6px;border-radius:6px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3)}
+.wf-run-link:hover{background:rgba(56,189,248,.24)}
+.wf-cfg-toggle{font-size:11px;font-weight:700;color:var(--blue);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.wf-inline-grid{display:grid;grid-template-columns:1fr 96px;gap:6px}
+
 .pat-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
 .pat-cat{margin-bottom:12px}
 .pat-cat:last-child{margin-bottom:0}
@@ -597,6 +623,10 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
     </div>
     <div class="header-right">
       <span id="statusPill" class="pill load">Loading…</span>
+      <button id="wfBtn" class="icon-btn" title="Run GitHub Actions Workflow" style="position:relative">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span id="wfDot" class="wf-dot"></span>
+      </button>
       <button id="syncBtn" class="icon-btn" title="Backup, Restore & GitHub Sync" style="position:relative">☁<span id="syncDot" class="sync-dot"></span></button>
       <button id="refreshBtn" class="icon-btn" title="Refresh EOD Data">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
@@ -928,6 +958,64 @@ body{background:radial-gradient(900px 420px at 8% -8%,rgba(139,92,246,.22),trans
   </div>
 </div>
 
+
+<!-- GITHUB ACTIONS WORKFLOW RUNNER MODAL -->
+<div id="wfModal" class="modal-bg">
+  <div class="modal wl-modal" style="max-width:480px">
+    <div class="modal-head">
+      <strong>Run GitHub Workflows</strong>
+      <button id="closeWfBtn" class="close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="sync-box" id="wfCfgBox">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+          <span style="font-size:12px;font-weight:700">Repository &amp; Fine-Grained Token</span>
+          <button type="button" id="wfCfgToggleBtn" class="wf-cfg-toggle" style="display:none">Hide</button>
+        </div>
+        <div id="wfCfgFields">
+          <div class="wf-inline-grid">
+            <div>
+              <label for="wfRepoInp">Repository (owner/repo)</label>
+              <input id="wfRepoInp" type="text" placeholder="username/swing-raja">
+            </div>
+            <div>
+              <label for="wfBranchInp">Branch</label>
+              <input id="wfBranchInp" type="text" placeholder="main">
+            </div>
+          </div>
+          <label for="wfTokenInp">Fine-Grained Token (Actions: Read &amp; Write)</label>
+          <input id="wfTokenInp" type="password" placeholder="github_pat_...">
+          <div style="display:flex;gap:6px;align-items:center">
+            <button type="button" class="btn-sm primary" id="wfSaveLoadBtn" style="flex:1">Save &amp; Load Workflows</button>
+            <button type="button" class="btn-sm" id="wfClearCfgBtn" title="Clear saved Actions token" style="color:var(--red)">Clear</button>
+          </div>
+        </div>
+        <div id="wfStatusMsg" style="font-size:11px;color:var(--muted);margin-top:6px"></div>
+      </div>
+
+      <div class="sync-box" id="wfListBox">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:700">Available Workflows</span>
+          <label style="display:inline-flex;align-items:center;gap:5px;margin:0;font-size:11px;color:var(--muted);cursor:pointer">
+            <input type="checkbox" id="wfAutoReloadChk" checked style="width:13px;height:13px;margin:0;accent-color:var(--accent)">
+            Auto-refresh data on finish
+          </label>
+        </div>
+        <div id="wfListWrap"><div style="font-size:12px;color:var(--dim)">Enter your repository &amp; fine-grained token above, then click <strong>Save &amp; Load Workflows</strong>.</div></div>
+      </div>
+
+      <div class="sync-box" style="margin-bottom:0">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:700">Recent Runs</span>
+          <button type="button" class="btn-sm" id="wfRefreshRunsBtn" style="padding:3px 8px;font-size:11px">↻ Check Status</button>
+        </div>
+        <div id="wfRunsWrap"><div style="font-size:12px;color:var(--dim)">No runs loaded yet.</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--dim);margin-top:8px">Token stays strictly in this browser's localStorage and is never included in exported backups or Gist sync.</div>
+    </div>
+  </div>
+</div>
+
 <!-- CUSTOM INDUSTRY MANAGER MODAL -->
 <div id="ciModal" class="modal-bg">
   <div class="modal wl-modal">
@@ -1049,6 +1137,7 @@ const STATE = {
   customIndustries: loadCustomIndustries(),
   ciEditId: null,
   ghSync: loadGhSync(),
+  ghWf: loadGhWf(),
   syncDirty: (function(){ try{ return localStorage.getItem('sr_sync_dirty') === '1'; }catch(e){ return false; } })(),
   syncRemoteNewer: false,
   syncRemoteTime: '',
@@ -1330,6 +1419,32 @@ function loadGhSync(){
 }
 function saveGhSync(){
   try{ localStorage.setItem('sr_gh_sync_v1', JSON.stringify(STATE.ghSync)); }catch(e){}
+}
+function detectGhRepoFromUrl(){
+  try{
+    const host = (location.hostname || '').toLowerCase();
+    if(host.endsWith('.github.io')){
+      const owner = host.slice(0, -'.github.io'.length);
+      const seg = (location.pathname || '').split('/').filter(Boolean)[0] || '';
+      if(owner && seg) return owner + '/' + seg;
+      if(owner) return owner + '/' + owner + '.github.io';
+    }
+  }catch(e){}
+  return '';
+}
+function loadGhWf(){
+  const autoRepo = detectGhRepoFromUrl();
+  try{
+    const raw = localStorage.getItem('sr_gh_wf_v1');
+    if(raw){
+      const p = JSON.parse(raw);
+      return {token: p.token || '', repo: p.repo || autoRepo, branch: p.branch || 'main', autoReload: p.autoReload !== false};
+    }
+  }catch(e){}
+  return {token:'', repo:autoRepo, branch:'main', autoReload:true};
+}
+function saveGhWf(){
+  try{ localStorage.setItem('sr_gh_wf_v1', JSON.stringify(STATE.ghWf)); }catch(e){}
 }
 function markSyncDirty(){
   STATE.syncDirty = true;
@@ -8116,8 +8231,8 @@ function applyShareholding(stocks){
     } : null;
   }
 }
-async function loadAuxMaps(){
-  const fetchJ = url => fetch(url, {cache:'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
+async function loadAuxMaps(force=false){
+  const fetchJ = url => fetch(url, {cache: force ? 'reload' : 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
   const [indJ, resJ, shJ] = await Promise.all([
     fetchJ('./data/industry.json'),
     fetchJ('./data/results.json'),
@@ -10354,6 +10469,311 @@ window.addEventListener('keydown', e => {
     renderFullscreenChart();
   }
 });
+
+
+// ================= GITHUB ACTIONS WORKFLOW RUNNER =================
+const WF_STATE = {
+  workflows: [],
+  runs: [],
+  cfgCollapsed: false,
+  pollTimer: null,
+  pollCount: 0,
+  trackedTriggeredAt: 0,
+  trackedWfName: '',
+  reloadedRunIds: new Set()
+};
+
+function ghWfHeaders(token){
+  return {
+    'Authorization': 'Bearer ' + token,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'Content-Type': 'application/json'
+  };
+}
+function fmtAgoShort(iso){
+  if(!iso) return '';
+  const diff = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
+  if(isNaN(diff)) return '';
+  if(diff < 60) return diff + 's ago';
+  if(diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if(diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  return Math.floor(diff / 86400) + 'd ago';
+}
+function updateWfDot(){
+  const dot = document.getElementById('wfDot');
+  const btn = document.getElementById('wfBtn');
+  if(!dot || !btn) return;
+  const activeRun = WF_STATE.runs.find(r => r.status === 'queued' || r.status === 'in_progress' || r.status === 'waiting');
+  if(activeRun){
+    dot.className = 'wf-dot running';
+    dot.textContent = '•';
+    btn.title = `Workflow running: ${activeRun.name} (${activeRun.status})`;
+  } else if(WF_STATE.trackedTriggeredAt){
+    dot.className = 'wf-dot running';
+    dot.textContent = '•';
+    btn.title = 'Workflow queued — waiting for GitHub Actions...';
+  } else {
+    const latest = WF_STATE.runs[0];
+    if(latest && latest.conclusion === 'failure'){
+      dot.className = 'wf-dot err';
+      dot.textContent = '!';
+      btn.title = `Last run failed: ${latest.name}`;
+    } else {
+      dot.className = 'wf-dot';
+      dot.textContent = '';
+      btn.title = 'Run GitHub Actions Workflow';
+    }
+  }
+}
+function setWfCfgCollapsed(collapsed){
+  WF_STATE.cfgCollapsed = collapsed;
+  const fields = document.getElementById('wfCfgFields');
+  const tog = document.getElementById('wfCfgToggleBtn');
+  if(fields) fields.style.display = collapsed ? 'none' : 'block';
+  if(tog){
+    tog.style.display = (STATE.ghWf.token && STATE.ghWf.repo) ? 'inline-flex' : 'none';
+    tog.textContent = collapsed ? 'Edit Token / Repo' : 'Hide';
+  }
+}
+function renderWfWorkflows(){
+  const wrap = document.getElementById('wfListWrap');
+  if(!wrap) return;
+  if(!WF_STATE.workflows.length){
+    wrap.innerHTML = `<div style="font-size:12px;color:var(--dim)">No dispatchable workflows loaded yet. Make sure your token has <strong>Actions: Read and write</strong> on this repository.</div>`;
+    return;
+  }
+  wrap.innerHTML = WF_STATE.workflows.map(w => {
+    const fname = (w.path || '').split('/').pop() || w.path || '';
+    const isRunning = WF_STATE.runs.some(r => r.workflow_id === w.id && (r.status === 'queued' || r.status === 'in_progress' || r.status === 'waiting'));
+    return `<div class="wf-row">
+      <div class="wf-row-info">
+        <div class="wf-row-name">${w.name}</div>
+        <div class="wf-row-sub">${fname}${isRunning ? ' · running…' : ''}</div>
+      </div>
+      <button type="button" class="wf-run-btn" data-run-wf="${w.id}" data-run-name="${w.name.replace(/"/g,'&quot;')}" ${isRunning?'disabled':''}>${isRunning ? '⏳ Running' : '▶ Run'}</button>
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('[data-run-wf]').forEach(b => b.onclick = () => triggerGhWorkflow(+b.dataset.runWf, b.dataset.runName, b));
+}
+function renderWfRuns(){
+  const wrap = document.getElementById('wfRunsWrap');
+  if(!wrap) return;
+  if(!WF_STATE.runs.length){
+    wrap.innerHTML = `<div style="font-size:12px;color:var(--dim)">No recent workflow runs found.</div>`;
+    return;
+  }
+  wrap.innerHTML = WF_STATE.runs.slice(0, 6).map(r => {
+    let cls = 'wf-st-dim', txt = r.status || 'unknown';
+    if(r.status === 'queued' || r.status === 'waiting'){ cls = 'wf-st-run'; txt = 'Queued'; }
+    else if(r.status === 'in_progress'){ cls = 'wf-st-run'; txt = 'Running'; }
+    else if(r.status === 'completed'){
+      if(r.conclusion === 'success'){ cls = 'wf-st-ok'; txt = 'Success'; }
+      else if(r.conclusion === 'failure'){ cls = 'wf-st-err'; txt = 'Failed'; }
+      else { cls = 'wf-st-dim'; txt = r.conclusion || 'Done'; }
+    }
+    return `<div class="wf-run-item">
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.name || 'Workflow'}</div>
+        <div style="font-size:10px;color:var(--dim);font-family:var(--mono)">${fmtAgoShort(r.updated_at || r.created_at)} · ${r.event || ''}</div>
+      </div>
+      <span class="wf-status-pill ${cls}">${txt}</span>
+      ${r.html_url ? `<a class="wf-run-link" href="${r.html_url}" target="_blank" rel="noopener" title="Open logs on GitHub">↗</a>` : ''}
+    </div>`;
+  }).join('');
+}
+function stopWfPolling(){
+  if(WF_STATE.pollTimer){ clearTimeout(WF_STATE.pollTimer); WF_STATE.pollTimer = null; }
+}
+function scheduleWfPoll(delayMs=10000){
+  stopWfPolling();
+  if(WF_STATE.pollCount >= 80){ WF_STATE.trackedTriggeredAt = 0; updateWfDot(); return; }
+  WF_STATE.pollTimer = setTimeout(async () => {
+    WF_STATE.pollCount++;
+    await fetchGhRuns(true);
+  }, delayMs);
+}
+async function fetchGhRuns(fromPoll=false){
+  const {token, repo} = STATE.ghWf;
+  if(!token || !repo || !repo.includes('/')) return;
+  try{
+    const r = await fetch(`https://api.github.com/repos/${repo}/actions/runs?per_page=8&_=${Date.now()}`, {
+      headers: ghWfHeaders(token),
+      cache: 'no-store'
+    });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const runs = (j.workflow_runs || []).filter(x => x.path !== 'dynamic/pages/pages-build-deployment');
+    const pagesRuns = (j.workflow_runs || []).filter(x => x.path === 'dynamic/pages/pages-build-deployment');
+    WF_STATE.runs = runs;
+    renderWfRuns();
+    renderWfWorkflows();
+
+    const anyActive = runs.some(x => x.status === 'queued' || x.status === 'in_progress' || x.status === 'waiting')
+      || pagesRuns.some(x => x.status === 'queued' || x.status === 'in_progress');
+
+    // Check if a run we triggered has now finished successfully
+    if(WF_STATE.trackedTriggeredAt){
+      const finishedRun = runs.find(x =>
+        x.status === 'completed'
+        && Date.parse(x.created_at) >= WF_STATE.trackedTriggeredAt - 15000
+        && !WF_STATE.reloadedRunIds.has(x.id)
+      );
+      if(finishedRun){
+        const pagesDeploying = pagesRuns.some(x => x.status === 'queued' || x.status === 'in_progress');
+        if(finishedRun.conclusion === 'success' && !pagesDeploying){
+          WF_STATE.reloadedRunIds.add(finishedRun.id);
+          WF_STATE.trackedTriggeredAt = 0;
+          stopWfPolling();
+          const stEl = document.getElementById('wfStatusMsg');
+          if(STATE.ghWf.autoReload){
+            if(stEl) stEl.textContent = `✓ ${finishedRun.name} completed — refreshing data…`;
+            toast(`${finishedRun.name} done! Reloading latest data…`);
+            setTimeout(async () => {
+              await Promise.all([initData(true), loadAuxMaps(true)]);
+              if(stEl) stEl.textContent = `✓ ${finishedRun.name} completed & data synced (${new Date().toLocaleTimeString()})`;
+            }, 6000);
+          } else {
+            if(stEl) stEl.textContent = `✓ ${finishedRun.name} completed. Tap ↻ to refresh data.`;
+            toast(`${finishedRun.name} completed!`);
+          }
+        } else if(finishedRun.conclusion && finishedRun.conclusion !== 'success'){
+          WF_STATE.reloadedRunIds.add(finishedRun.id);
+          WF_STATE.trackedTriggeredAt = 0;
+          stopWfPolling();
+          const stEl = document.getElementById('wfStatusMsg');
+          if(stEl) stEl.textContent = `✕ ${finishedRun.name} finished with status: ${finishedRun.conclusion}`;
+          toast(`Workflow ${finishedRun.conclusion}: ${finishedRun.name}`);
+        } else if(pagesDeploying){
+          const stEl = document.getElementById('wfStatusMsg');
+          if(stEl) stEl.textContent = `⏳ ${finishedRun.name} succeeded — waiting for GitHub Pages deploy…`;
+          scheduleWfPoll(10000);
+        }
+      } else if(anyActive || (Date.now() - WF_STATE.trackedTriggeredAt < 90000)){
+        scheduleWfPoll(10000);
+      } else {
+        WF_STATE.trackedTriggeredAt = 0;
+        stopWfPolling();
+      }
+    } else if(anyActive && document.getElementById('wfModal').classList.contains('open')){
+      scheduleWfPoll(12000);
+    } else if(!anyActive){
+      stopWfPolling();
+    }
+    updateWfDot();
+  }catch(err){
+    if(!fromPoll){
+      const stEl = document.getElementById('wfStatusMsg');
+      if(stEl) stEl.textContent = 'Status check failed: ' + err.message;
+    }
+  }
+}
+async function loadGhWorkflows(){
+  const {token, repo} = STATE.ghWf;
+  const stEl = document.getElementById('wfStatusMsg');
+  if(!repo || !repo.includes('/')){ if(stEl) stEl.textContent = 'Enter repository as owner/repo (e.g. myuser/swing-raja).'; return false; }
+  if(!token){ if(stEl) stEl.textContent = 'Paste your fine-grained GitHub token (Actions: Read & Write).'; return false; }
+  if(stEl) stEl.textContent = 'Loading workflows from GitHub…';
+  try{
+    const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows`, {
+      headers: ghWfHeaders(token),
+      cache: 'no-store'
+    });
+    if(!r.ok){
+      if(r.status === 401) throw new Error('Invalid or expired token (HTTP 401)');
+      if(r.status === 403) throw new Error('Token missing Actions permission (HTTP 403)');
+      if(r.status === 404) throw new Error('Repo not found or token not granted access to ' + repo + ' (HTTP 404)');
+      throw new Error('HTTP ' + r.status);
+    }
+    const j = await r.json();
+    WF_STATE.workflows = (j.workflows || []).filter(w =>
+      w.state === 'active' && w.path && !w.path.startsWith('dynamic/')
+    );
+    setWfCfgCollapsed(true);
+    if(stEl) stEl.textContent = `Connected to ${repo} (${STATE.ghWf.branch}) · ${WF_STATE.workflows.length} workflow${WF_STATE.workflows.length===1?'':'s'} ready.`;
+    renderWfWorkflows();
+    await fetchGhRuns(false);
+    return true;
+  }catch(err){
+    if(stEl) stEl.textContent = 'Error: ' + err.message;
+    toast('Workflow load failed: ' + err.message);
+    return false;
+  }
+}
+async function triggerGhWorkflow(wfId, wfName, btnEl){
+  const {token, repo, branch} = STATE.ghWf;
+  const stEl = document.getElementById('wfStatusMsg');
+  if(!token || !repo){ toast('Configure repo & token first'); return; }
+  if(btnEl){ btnEl.disabled = true; btnEl.textContent = 'Starting…'; }
+  if(stEl) stEl.textContent = `Triggering "${wfName}" on ${branch}…`;
+  try{
+    const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wfId}/dispatches`, {
+      method: 'POST',
+      headers: ghWfHeaders(token),
+      body: JSON.stringify({ ref: branch || 'main' })
+    });
+    if(r.status === 204 || r.ok){
+      WF_STATE.trackedTriggeredAt = Date.now();
+      WF_STATE.trackedWfName = wfName;
+      WF_STATE.pollCount = 0;
+      if(stEl) stEl.textContent = `▶ Triggered "${wfName}"! Polling live status…`;
+      toast(`Started workflow: ${wfName}`);
+      updateWfDot();
+      scheduleWfPoll(4500);
+    } else {
+      let msg = 'HTTP ' + r.status;
+      try{ const errJ = await r.json(); if(errJ && errJ.message) msg += ' — ' + errJ.message; }catch(e){}
+      if(r.status === 403) msg = 'Token needs "Actions: Read and write" permission on this repo (HTTP 403)';
+      if(r.status === 422) msg = `Workflow must have "workflow_dispatch:" enabled on branch "${branch}" (HTTP 422)`;
+      throw new Error(msg);
+    }
+  }catch(err){
+    if(stEl) stEl.textContent = 'Trigger failed: ' + err.message;
+    toast('Trigger failed: ' + err.message);
+    if(btnEl){ btnEl.disabled = false; btnEl.textContent = '▶ Run'; }
+  }
+}
+function openWfModal(){
+  document.getElementById('wfRepoInp').value = STATE.ghWf.repo || detectGhRepoFromUrl() || '';
+  document.getElementById('wfBranchInp').value = STATE.ghWf.branch || 'main';
+  document.getElementById('wfTokenInp').value = STATE.ghWf.token || '';
+  document.getElementById('wfAutoReloadChk').checked = STATE.ghWf.autoReload !== false;
+  const hasCfg = !!(STATE.ghWf.token && STATE.ghWf.repo);
+  setWfCfgCollapsed(hasCfg && WF_STATE.workflows.length > 0);
+  document.getElementById('wfModal').classList.add('open');
+  if(hasCfg){
+    if(!WF_STATE.workflows.length) loadGhWorkflows();
+    else fetchGhRuns(false);
+  }
+}
+document.getElementById('wfBtn').onclick = openWfModal;
+document.getElementById('closeWfBtn').onclick = () => document.getElementById('wfModal').classList.remove('open');
+document.getElementById('wfModal').onclick = e => { if(e.target.id === 'wfModal') e.target.classList.remove('open'); };
+document.getElementById('wfCfgToggleBtn').onclick = () => setWfCfgCollapsed(!WF_STATE.cfgCollapsed);
+document.getElementById('wfAutoReloadChk').onchange = e => { STATE.ghWf.autoReload = e.target.checked; saveGhWf(); };
+document.getElementById('wfSaveLoadBtn').onclick = () => {
+  STATE.ghWf.repo = document.getElementById('wfRepoInp').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+  STATE.ghWf.branch = document.getElementById('wfBranchInp').value.trim() || 'main';
+  STATE.ghWf.token = document.getElementById('wfTokenInp').value.trim();
+  saveGhWf();
+  loadGhWorkflows();
+};
+document.getElementById('wfClearCfgBtn').onclick = () => {
+  STATE.ghWf.token = '';
+  saveGhWf();
+  WF_STATE.workflows = [];
+  WF_STATE.runs = [];
+  WF_STATE.trackedTriggeredAt = 0;
+  stopWfPolling();
+  document.getElementById('wfTokenInp').value = '';
+  document.getElementById('wfStatusMsg').textContent = 'Actions token cleared from this browser.';
+  setWfCfgCollapsed(false);
+  renderWfWorkflows();
+  renderWfRuns();
+  updateWfDot();
+  toast('Actions token cleared');
+};
+document.getElementById('wfRefreshRunsBtn').onclick = () => fetchGhRuns(false);
 
 loadAuxMaps();
 initData(false);
