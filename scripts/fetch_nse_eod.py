@@ -20,14 +20,12 @@ CUSTOM_WATCHLIST = [
 ]
 
 # ==========================================
-# 2. UNIVERSE & HISTORY SETTINGS (5-YEAR EOD + 3-MONTH 1H)
+# 2. UNIVERSE & HISTORY SETTINGS (5-YEAR EOD)
 # ==========================================
 MIN_PRICE = 20           # Minimum closing price (INR)
 MIN_TURNOVER_CR = 0.5    # Minimum 20-day avg daily turnover in ₹ Cr (0.5 Cr keeps mobile fast)
 HISTORY_PERIOD = "5y"    # Full 5-year daily history for Multi-Year Breakout (104/156/260 weeks)
 MAX_BARS = 1300          # ~5.2 years of daily trading sessions
-HOURLY_PERIOD = "3mo"    # ~63 trading days (~440 hourly candles, enough to warm up 200 EMA on 1H)
-MAX_1H_BARS = 460
 BATCH_SIZE = 80          # Symbols per yfinance batch
 
 HEADERS = {
@@ -93,7 +91,7 @@ def get_nse_equity_list():
     return {s: {"name": s, "listingDate": ""} for s in CUSTOM_WATCHLIST}
 
 
-def extract_bars(sub_df, max_bars=MAX_BARS, intraday=False):
+def extract_bars(sub_df, max_bars=MAX_BARS):
     sub_df = sub_df.dropna(subset=["Open", "High", "Low", "Close", "Volume"]).tail(max_bars)
     bars = []
     for idx, row in sub_df.iterrows():
@@ -104,47 +102,9 @@ def extract_bars(sub_df, max_bars=MAX_BARS, intraday=False):
         v = int(row["Volume"].iloc[0] if hasattr(row["Volume"], "iloc") else row["Volume"])
         if c <= 0 or h < l:
             continue
-        ts = idx
-        if intraday:
-            try:
-                if getattr(ts, "tzinfo", None) is not None:
-                    ts = ts.tz_convert("Asia/Kolkata")
-            except Exception:
-                pass
-            label = ts.strftime("%Y-%m-%d %H:%M")
-        else:
-            label = ts.strftime("%Y-%m-%d")
+        label = idx.strftime("%Y-%m-%d")
         bars.append([label, round(o, 2), round(h, 2), round(l, 2), round(c, 2), v])
     return bars
-
-
-def backfill_daily_from_1h(daily_bars, hourly_bars):
-    """If 1H bars contain newer trading day(s) than daily bars, aggregate those 1H bars into daily OHLCV."""
-    if not daily_bars or not hourly_bars:
-        return daily_bars, 0
-    last_d = daily_bars[-1][0]
-    by_day = {}
-    for b in hourly_bars:
-        day = b[0][:10]
-        if day > last_d:
-            by_day.setdefault(day, []).append(b)
-    if not by_day:
-        return daily_bars, 0
-
-    added = 0
-    for day in sorted(by_day.keys()):
-        day_bars = by_day[day]
-        o = day_bars[0][1]
-        h = max(x[2] for x in day_bars)
-        l = min(x[3] for x in day_bars)
-        c = day_bars[-1][4]
-        v = sum(x[5] for x in day_bars)
-        if c > 0 and h >= l:
-            daily_bars.append([day, round(o, 2), round(h, 2), round(l, 2), round(c, 2), int(v)])
-            added += 1
-    if len(daily_bars) > MAX_BARS:
-        daily_bars = daily_bars[-MAX_BARS:]
-    return daily_bars, added
 
 
 def fetch_nifty_index():
@@ -156,17 +116,6 @@ def fetch_nifty_index():
         bars = extract_bars(df)
         if not bars:
             return None
-
-        # Backfill today's NIFTY daily bar from 1H if Yahoo's daily bar hasn't finalized yet
-        try:
-            df_1h = yf.download("^NSEI", period="5d", interval="1h", auto_adjust=True, progress=False)
-            if not df_1h.empty:
-                h_bars = extract_bars(df_1h, max_bars=60, intraday=True)
-                bars, added = backfill_daily_from_1h(bars, h_bars)
-                if added:
-                    print(f"NIFTY 50: backfilled {added} daily bar(s) from 1H ({bars[-1][0]})")
-        except Exception:
-            pass
 
         closes = [b[4] for b in bars]
         ema50 = closes[0]
@@ -281,44 +230,6 @@ def fetch_mcap_cr(args):
     return sym, None
 
 
-def fetch_1h_bars_map(symbols):
-    """Fetch 3-month 1H bars for the filtered liquid NSE universe."""
-    bars_map = {}
-    if not symbols:
-        return bars_map
-    total_batches = (len(symbols) - 1) // BATCH_SIZE + 1
-    for i in range(0, len(symbols), BATCH_SIZE):
-        batch = symbols[i : i + BATCH_SIZE]
-        yf_tickers = [f"{s}.NS" for s in batch]
-        print(f"[1H] Batch {i // BATCH_SIZE + 1}/{total_batches} ({len(batch)} symbols)...")
-        try:
-            df = yf.download(
-                tickers=yf_tickers,
-                period=HOURLY_PERIOD,
-                interval="1h",
-                group_by="ticker",
-                auto_adjust=True,
-                threads=True,
-                progress=False,
-            )
-        except Exception as e:
-            print(f"[1H] Batch error: {e}")
-            continue
-
-        for sym in batch:
-            tkr = f"{sym}.NS"
-            try:
-                sub = df[tkr] if len(batch) > 1 else df
-                bars = extract_bars(sub, max_bars=MAX_1H_BARS, intraday=True)
-                if len(bars) >= 5:
-                    bars_map[sym] = bars
-            except Exception:
-                continue
-
-        time.sleep(1.0)
-    return bars_map
-
-
 def fetch_all_eod():
     gz_path = os.path.join("data", "eod_data.json.gz")
     prev_mcap_map = load_prev_mcap_map(gz_path)
@@ -389,21 +300,6 @@ def fetch_all_eod():
 
         time.sleep(1.2)
 
-    # Fetch 1H bars BEFORE saving daily data so any lagging daily candle is backfilled from 1H
-    bars_1h_map = fetch_1h_bars_map([s["s"] for s in stocks_out])
-
-    backfilled_stocks = 0
-    for s in stocks_out:
-        h_bars = bars_1h_map.get(s["s"])
-        if h_bars:
-            s["b"], added = backfill_daily_from_1h(s["b"], h_bars)
-            if added:
-                backfilled_stocks += 1
-            if s["b"] and s["b"][-1][0] > latest_date:
-                latest_date = s["b"][-1][0]
-    if backfilled_stocks:
-        print(f"Backfilled missing latest daily bar from 1H for {backfilled_stocks}/{len(stocks_out)} stocks")
-
     print(f"Fetching market caps for {len(stocks_out)} stocks...")
     mcap_args = [(s["s"], s["b"][-1][4], prev_mcap_map.get(s["s"])) for s in stocks_out]
     with ThreadPoolExecutor(max_workers=5) as ex:
@@ -435,22 +331,6 @@ def fetch_all_eod():
     gz_mb = os.path.getsize(gz_path) / (1024 * 1024)
     raw_mb = len(raw_bytes) / (1024 * 1024)
     print(f"Saved {len(stocks_out)} NSE stocks to {gz_path} ({gz_mb:.2f} MB gzipped from {raw_mb:.2f} MB)")
-
-    payload_1h = {
-        "v": 1,
-        "interval": "1h",
-        "tradingDate": final_date,
-        "updatedAt": updated_at,
-        "count": len(bars_1h_map),
-        "bars": bars_1h_map,
-    }
-    gz_1h_path = os.path.join("data", "eod_1h.json.gz")
-    raw_1h_bytes = json.dumps(payload_1h, separators=(",", ":")).encode("utf-8")
-    with gzip.open(gz_1h_path, "wb", compresslevel=9) as f:
-        f.write(raw_1h_bytes)
-    gz_1h_mb = os.path.getsize(gz_1h_path) / (1024 * 1024)
-    raw_1h_mb = len(raw_1h_bytes) / (1024 * 1024)
-    print(f"Saved 1H bars for {len(bars_1h_map)} NSE stocks to {gz_1h_path} ({gz_1h_mb:.2f} MB gzipped from {raw_1h_mb:.2f} MB)")
 
 
 if __name__ == "__main__":
