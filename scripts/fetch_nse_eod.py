@@ -20,10 +20,10 @@ CUSTOM_WATCHLIST = [
 ]
 
 # ==========================================
-# 2. UNIVERSE & HISTORY SETTINGS (5-YEAR EOD)
+# 2. UNIVERSE & HISTORY SETTINGS (5-YEAR DAILY EOD)
 # ==========================================
 MIN_PRICE = 20           # Minimum closing price (INR)
-MIN_TURNOVER_CR = 0.5    # Minimum 20-day avg daily turnover in ₹ Cr (0.5 Cr keeps mobile fast)
+MIN_TURNOVER_CR = 0.5    # Minimum 20-day avg daily turnover in INR Cr
 HISTORY_PERIOD = "5y"    # Full 5-year daily history for Multi-Year Breakout (104/156/260 weeks)
 MAX_BARS = 1300          # ~5.2 years of daily trading sessions
 BATCH_SIZE = 80          # Symbols per yfinance batch
@@ -33,6 +33,43 @@ HEADERS = {
                   "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
     "Accept": "text/csv,application/json,*/*"
 }
+
+# Official NSE Constituent CSVs for Sidebar Universe Index Filters
+INDEX_CONSTITUENT_URLS = {
+    "N500":  ["https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv"],
+    "N50":   ["https://nsearchives.nseindia.com/content/indices/ind_nifty50list.csv"],
+    "NN50":  ["https://nsearchives.nseindia.com/content/indices/ind_niftynext50list.csv"],
+    "M150":  ["https://nsearchives.nseindia.com/content/indices/ind_niftymidcap150list.csv"],
+    "S250":  ["https://nsearchives.nseindia.com/content/indices/ind_niftysmallcap250list.csv"],
+    "MC250": [
+        "https://nsearchives.nseindia.com/content/indices/ind_niftymicrocap250_list.csv",
+        "https://nsearchives.nseindia.com/content/indices/ind_niftymicrocap250list.csv",
+    ],
+}
+
+# Full Set of Chartable & Live-Trackable NSE Indices (Broad + Sectoral)
+# Each entry: (Symbol, Display Name, Category, [Yahoo candidate tickers], Optional constituent tag for synthetic fallback)
+NSE_INDICES_SPEC = [
+    ("NIFTY 50",       "Nifty 50 Index",           "broad",  ["^NSEI"],                         "N50"),
+    ("NIFTY NEXT 50",  "Nifty Next 50 Index",      "broad",  ["^NSMIDCP"],                      "NN50"),
+    ("NIFTY 500",      "Nifty 500 Index",          "broad",  ["^CRSLDX"],                       "N500"),
+    ("BANK NIFTY",     "Nifty Bank Index",         "broad",  ["^NSEBANK"],                      None),
+    ("MIDCAP 150",     "Nifty Midcap 150 Index",   "broad",  ["NIFTYMIDCAP150.NS", "^NSEMDCP50"], "M150"),
+    ("SMALLCAP 250",   "Nifty Smallcap 250 Index", "broad",  ["NIFTYSMLCAP250.NS", "^CNXSC"],   "S250"),
+    ("MICROCAP 250",   "Nifty Microcap 250 Index", "broad",  [],                                "MC250"),
+    ("INDIA VIX",      "India VIX Volatility",     "broad",  ["^INDIAVIX"],                     None),
+    ("NIFTY IT",       "Nifty IT Index",           "sector", ["^CNXIT"],                        None),
+    ("NIFTY PHARMA",   "Nifty Pharma Index",       "sector", ["^CNXPHARMA"],                    None),
+    ("NIFTY AUTO",     "Nifty Auto Index",         "sector", ["^CNXAUTO"],                      None),
+    ("NIFTY FMCG",     "Nifty FMCG Index",         "sector", ["^CNXFMCG"],                      None),
+    ("NIFTY METAL",    "Nifty Metal Index",        "sector", ["^CNXMETAL"],                     None),
+    ("NIFTY ENERGY",   "Nifty Energy Index",       "sector", ["^CNXENERGY"],                    None),
+    ("NIFTY REALTY",   "Nifty Realty Index",       "sector", ["^CNXREALTY"],                    None),
+    ("NIFTY INFRA",    "Nifty Infra Index",        "sector", ["^CNXINFRA"],                     None),
+    ("NIFTY FIN SERV", "Nifty Financial Services", "sector", ["^CNXFIN"],                       None),
+    ("NIFTY PSU BANK", "Nifty PSU Bank Index",     "sector", ["^CNXPSUBANK"],                   None),
+    ("NIFTY MEDIA",    "Nifty Media Index",        "sector", ["^CNXMEDIA"],                     None),
+]
 
 
 def parse_listing_date(raw):
@@ -91,15 +128,44 @@ def get_nse_equity_list():
     return {s: {"name": s, "listingDate": ""} for s in CUSTOM_WATCHLIST}
 
 
+def get_index_memberships():
+    """Fetch official NSE constituent CSVs -> ({sym: [tags]}, {tag: set(syms)})."""
+    sym_tags = {}
+    tag_sets = {}
+    for code, urls in INDEX_CONSTITUENT_URLS.items():
+        syms = set()
+        for url in urls:
+            try:
+                resp = requests.get(url, headers=HEADERS, timeout=25)
+                resp.raise_for_status()
+                df = pd.read_csv(io.StringIO(resp.text))
+                df.columns = [c.strip().upper() for c in df.columns]
+                if "SYMBOL" in df.columns:
+                    for raw_s in df["SYMBOL"].dropna():
+                        s = str(raw_s).strip().upper()
+                        if s:
+                            syms.add(s)
+                if syms:
+                    print(f"Index {code}: loaded {len(syms)} constituents from {url}")
+                    break
+            except Exception as e:
+                print(f"Index {code} failed {url}: {e}")
+        tag_sets[code] = syms
+        for s in syms:
+            sym_tags.setdefault(s, []).append(code)
+    return sym_tags, tag_sets
+
+
 def extract_bars(sub_df, max_bars=MAX_BARS):
-    sub_df = sub_df.dropna(subset=["Open", "High", "Low", "Close", "Volume"]).tail(max_bars)
+    sub_df = sub_df.dropna(subset=["Open", "High", "Low", "Close"]).tail(max_bars)
     bars = []
     for idx, row in sub_df.iterrows():
         o = float(row["Open"].iloc[0] if hasattr(row["Open"], "iloc") else row["Open"])
         h = float(row["High"].iloc[0] if hasattr(row["High"], "iloc") else row["High"])
         l = float(row["Low"].iloc[0] if hasattr(row["Low"], "iloc") else row["Low"])
         c = float(row["Close"].iloc[0] if hasattr(row["Close"], "iloc") else row["Close"])
-        v = int(row["Volume"].iloc[0] if hasattr(row["Volume"], "iloc") else row["Volume"])
+        v_raw = row["Volume"].iloc[0] if hasattr(row["Volume"], "iloc") else row["Volume"]
+        v = 0 if pd.isna(v_raw) else max(0, int(v_raw))
         if c <= 0 or h < l:
             continue
         label = idx.strftime("%Y-%m-%d")
@@ -107,17 +173,95 @@ def extract_bars(sub_df, max_bars=MAX_BARS):
     return bars
 
 
-def fetch_nifty_index():
-    """Fetch 5-year NIFTY 50 (^NSEI) data for global market regime & RS line calculation."""
-    try:
-        df = yf.download("^NSEI", period=HISTORY_PERIOD, interval="1d", auto_adjust=True, progress=False)
-        if df.empty:
-            return None
-        bars = extract_bars(df)
-        if not bars:
-            return None
+def build_synthetic_index_bars(stocks_out, member_syms, max_bars=MAX_BARS):
+    """Build an equal-weighted daily OHLC index (base 1000) from constituent stocks when Yahoo lacks a direct ticker."""
+    if not member_syms:
+        return []
+    members = [s for s in stocks_out if s["s"] in member_syms and len(s.get("b") or []) >= 20]
+    if len(members) < 5:
+        return []
 
-        closes = [b[4] for b in bars]
+    by_date = {}
+    for st in members:
+        b = st["b"]
+        for i in range(1, len(b)):
+            pc = b[i - 1][4]
+            if pc <= 0:
+                continue
+            d, o, h, l, c, v = b[i]
+            rec = by_date.get(d)
+            if rec is None:
+                rec = [0.0, 0.0, 0.0, 0.0, 0, 0]
+                by_date[d] = rec
+            rec[0] += (o - pc) / pc
+            rec[1] += (h - pc) / pc
+            rec[2] += (l - pc) / pc
+            rec[3] += (c - pc) / pc
+            rec[4] += v
+            rec[5] += 1
+
+    dates = sorted(by_date.keys())[-max_bars:]
+    out = []
+    val = 1000.0
+    for d in dates:
+        ro, rh, rl, rc, vsum, cnt = by_date[d]
+        if cnt < 5:
+            continue
+        bo = val * (1.0 + ro / cnt)
+        bh = val * (1.0 + rh / cnt)
+        bl = val * (1.0 + rl / cnt)
+        bc = val * (1.0 + rc / cnt)
+        bh = max(bh, bo, bc)
+        bl = min(bl, bo, bc)
+        if bc > 0:
+            out.append([d, round(bo, 2), round(bh, 2), round(bl, 2), round(bc, 2), int(vsum)])
+            val = bc
+    return out
+
+
+def fetch_all_indices(stocks_out, tag_sets):
+    """Fetch 5-year daily OHLCV for all Broad + Sectoral NSE indices (with synthetic fallback where needed)."""
+    indices_out = []
+    nifty_bars = None
+
+    for sym, name, cat, yt_list, fallback_tag in NSE_INDICES_SPEC:
+        bars = []
+        used_yt = ""
+        for yt in yt_list:
+            try:
+                df = yf.download(yt, period=HISTORY_PERIOD, interval="1d", auto_adjust=True, progress=False)
+                if df is not None and not df.empty:
+                    b = extract_bars(df)
+                    if len(b) >= 30:
+                        bars = b
+                        used_yt = yt
+                        break
+            except Exception as e:
+                print(f"Index {sym} ({yt}) error: {e}")
+
+        if not bars and fallback_tag and fallback_tag in tag_sets:
+            bars = build_synthetic_index_bars(stocks_out, tag_sets[fallback_tag])
+            if bars:
+                print(f"Index {sym}: built synthetic 5Y index ({len(bars)} bars) from {fallback_tag}")
+
+        if bars:
+            if sym == "NIFTY 50":
+                nifty_bars = bars
+            indices_out.append({
+                "s": sym,
+                "n": name,
+                "cat": cat,
+                "yt": used_yt,
+                "b": bars,
+            })
+            print(f"Index {sym}: {len(bars)} daily bars (last {bars[-1][0]} @ {bars[-1][4]})")
+        else:
+            print(f"Index {sym}: skipped (no data)")
+
+    # Build global market regime info from NIFTY 50 bars
+    market_info = None
+    if nifty_bars:
+        closes = [b[4] for b in nifty_bars]
         ema50 = closes[0]
         k50 = 2 / 51.0
         for c in closes[1:]:
@@ -133,17 +277,16 @@ def fetch_nifty_index():
         else:
             regime = "NEUTRAL / CHOPPY"
 
-        return {
+        market_info = {
             "symbol": "NIFTY 50",
             "regime": regime,
             "close": round(last_c, 2),
             "ema50": round(ema50, 2),
             "sma200": round(sma200, 2),
-            "bars": [[b[0], b[4]] for b in bars]
+            "bars": [[b[0], b[4]] for b in nifty_bars],
         }
-    except Exception as e:
-        print(f"NIFTY fetch error: {e}")
-        return None
+
+    return indices_out, market_info
 
 
 SECTOR_URLS = [
@@ -195,7 +338,6 @@ def fetch_mcap_cr(args):
     sym, last_close, prev_info = args
     t = yf.Ticker(f"{sym}.NS")
 
-    # 1. Fast path: fast_info marketCap or shares * last_close
     try:
         fi = t.fast_info
         mc = fi.get("marketCap") if hasattr(fi, "get") else getattr(fi, "market_cap", None)
@@ -207,7 +349,6 @@ def fetch_mcap_cr(args):
     except Exception:
         pass
 
-    # 2. Fallback path: Ticker.info (handles small-caps, new IPOs, and transient fast_info gaps)
     try:
         time.sleep(0.35)
         info = t.info or {}
@@ -220,7 +361,6 @@ def fetch_mcap_cr(args):
     except Exception:
         pass
 
-    # 3. Last-known cached mcap adjusted by price ratio
     if prev_info:
         prev_mc, prev_close = prev_info
         if prev_close and prev_close > 0 and last_close > 0:
@@ -241,8 +381,13 @@ def fetch_all_eod():
         if s not in symbol_meta:
             symbol_meta[s] = {"name": s, "listingDate": ""}
 
+    sym_idx_tags, idx_tag_sets = get_index_memberships()
+    all_idx_members = set().union(*idx_tag_sets.values()) if idx_tag_sets else set()
+    for s in all_idx_members:
+        if s not in symbol_meta:
+            symbol_meta[s] = {"name": s, "listingDate": ""}
+
     sector_map = get_sector_map()
-    market_info = fetch_nifty_index()
     all_symbols = sorted(symbol_meta.keys())
     stocks_out = []
     latest_date = ""
@@ -279,7 +424,8 @@ def fetch_all_eod():
                 recent20 = bars[-20:]
                 avg_turnover_cr = sum(b[4] * b[5] for b in recent20) / max(1, len(recent20)) / 1e7
 
-                if sym not in custom_set:
+                # Always keep Custom Watchlist & official Nifty 500/Microcap 250 constituents
+                if sym not in custom_set and sym not in all_idx_members:
                     if last_close < MIN_PRICE or avg_turnover_cr < MIN_TURNOVER_CR:
                         continue
 
@@ -287,14 +433,18 @@ def fetch_all_eod():
                     latest_date = bars[-1][0]
 
                 meta = symbol_meta.get(sym, {})
-                stocks_out.append({
+                rec = {
                     "s": sym,
                     "n": meta.get("name", sym),
                     "ld": meta.get("listingDate", ""),
                     "w": 1 if sym in custom_set else 0,
                     "sec": sector_map.get(sym, ""),
-                    "b": bars
-                })
+                    "b": bars,
+                }
+                tags = sym_idx_tags.get(sym)
+                if tags:
+                    rec["idx"] = tags
+                stocks_out.append(rec)
             except Exception:
                 continue
 
@@ -311,17 +461,21 @@ def fetch_all_eod():
             missing_mc += 1
     print(f"Market cap populated for {len(stocks_out) - missing_mc}/{len(stocks_out)} stocks ({missing_mc} missing)")
 
+    print("Fetching 5-year NSE Broad & Sectoral Indices...")
+    indices_out, market_info = fetch_all_indices(stocks_out, idx_tag_sets)
+
     os.makedirs("data", exist_ok=True)
     updated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     final_date = latest_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     payload = {
-        "v": 3,
+        "v": 4,
         "tradingDate": final_date,
         "updatedAt": updated_at,
         "count": len(stocks_out),
         "market": market_info,
-        "stocks": stocks_out
+        "indices": indices_out,
+        "stocks": stocks_out,
     }
 
     raw_bytes = json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -330,7 +484,7 @@ def fetch_all_eod():
 
     gz_mb = os.path.getsize(gz_path) / (1024 * 1024)
     raw_mb = len(raw_bytes) / (1024 * 1024)
-    print(f"Saved {len(stocks_out)} NSE stocks to {gz_path} ({gz_mb:.2f} MB gzipped from {raw_mb:.2f} MB)")
+    print(f"Saved {len(stocks_out)} NSE stocks + {len(indices_out)} indices to {gz_path} ({gz_mb:.2f} MB gzipped from {raw_mb:.2f} MB)")
 
 
 if __name__ == "__main__":
